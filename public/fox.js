@@ -1,4 +1,4 @@
-// A tiny 3D fox standing on the line of a task: dances and runs off when the task is done,
+// A small 3D fox on two legs standing on the line of a task: dances and runs off when the task is done,
 // hangs its head and trudges away when the mark is removed. three.js is loaded only when the mascot is on.
 (() => {
   const SRC = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
@@ -22,17 +22,19 @@
     renderer.domElement.className = 'fox';
     renderer.domElement.setAttribute('aria-hidden', 'true');
     scene = new T.Scene();
-    camera = new T.PerspectiveCamera(24, 1.4, 1, 50);
-    camera.position.set(0, 2.6, 8.6);
-    camera.lookAt(0, 1.25, 0);
-    scene.add(new T.HemisphereLight(0xffffff, 0x8a5a3c, 0.85));
+    // looks straight ahead: the ground (y = 0) is at 95% of the canvas height
+    camera = new T.PerspectiveCamera(24, 1, 1, 50);
+    camera.position.set(0, 1.35, 7.06);
+    camera.lookAt(0, 1.35, 0);
+    scene.add(new T.HemisphereLight(0xffffff, 0x9a6a4a, 0.85));
     const sun = new T.DirectionalLight(0xffffff, 0.55);
     sun.position.set(3, 5, 4);
     scene.add(sun);
 
     const mat = (color) => new T.MeshLambertMaterial({ color });
-    const orange = mat(0xf47b20), white = mat(0xfff4e6), dark = mat(0x3a2318);
-    const ball = new T.SphereGeometry(1, 24, 18);
+    const orange = mat(0xf58a2e), white = mat(0xfff4e6), dark = mat(0x4a2b1c),
+      teal = mat(0x1fa89a), pink = mat(0xff8f8f), gold = mat(0xffd34d);
+    const ball = new T.SphereGeometry(1, 28, 20);
     const mesh = (parent, geometry, material, [x, y, z], [sx, sy, sz] = [1, 1, 1]) => {
       const m = new T.Mesh(geometry, material);
       m.position.set(x, y, z);
@@ -48,68 +50,151 @@
     };
 
     fox = group(scene, 0, 0, 0);
-    mesh(fox, ball, orange, [0, 0.78, -0.1], [0.48, 0.46, 0.6]);
-    mesh(fox, ball, white, [0, 0.7, 0.2], [0.33, 0.36, 0.36]);
 
-    const head = group(fox, 0, 1.42, 0.25);
-    mesh(head, ball, orange, [0, 0, 0], [0.68, 0.56, 0.54]);
-    for (const x of [-0.3, 0.3]) mesh(head, ball, white, [x, -0.18, 0.28], [0.34, 0.24, 0.26]); // cheeks
-    const snout = mesh(head, new T.ConeGeometry(0.24, 0.42, 20), white, [0, -0.14, 0.62]);
-    snout.rotation.x = Math.PI / 2;
-    mesh(head, ball, dark, [0, -0.12, 0.85], [0.09, 0.08, 0.08]);
-    const eyes = [-0.27, 0.27].map((x) => mesh(head, ball, dark, [x, 0.07, 0.49], [0.09, 0.12, 0.07]));
-    for (const x of [-0.25, 0.31]) mesh(head, ball, white, [x, 0.12, 0.56], [0.03, 0.03, 0.02]); // glints
+    const hips = group(fox, 0, 0.86, 0);
+    mesh(hips, ball, teal, [0, 0.02, 0], [0.25, 0.18, 0.2]); // shorts
+    const chest = group(hips, 0, 0.1, 0); // bends and twists above the waist
+    mesh(chest, ball, orange, [0, 0.24, 0], [0.27, 0.36, 0.21]);
+    mesh(chest, ball, white, [0, 0.2, 0.1], [0.17, 0.27, 0.14]);
+    const collar = mesh(chest, new T.TorusGeometry(0.16, 0.055, 10, 24), teal, [0, 0.54, 0]);
+    collar.rotation.x = Math.PI / 2;
+    mesh(chest, ball, gold, [0, 0.49, 0.21], [0.055, 0.055, 0.045]); // bell
+
+    const head = group(chest, 0, 0.55, 0);
+    mesh(head, ball, orange, [0, 0.4, 0], [0.52, 0.44, 0.42]);
+    for (const x of [-0.22, 0.22]) mesh(head, ball, white, [x, 0.27, 0.2], [0.27, 0.2, 0.22]); // cheeks
+    mesh(head, ball, white, [0, 0.27, 0.38], [0.17, 0.12, 0.17]); // muzzle
+    mesh(head, ball, dark, [0, 0.32, 0.55], [0.06, 0.045, 0.04]);
+    const mouth = mesh(head, ball, dark, [0, 0.2, 0.52], [0.055, 0.03, 0.03]);
+    for (const x of [-0.32, 0.32]) mesh(head, ball, pink, [x, 0.29, 0.355], [0.075, 0.045, 0.035]); // blush
+    const eyes = [-0.19, 0.19].map((x) => {
+      const eye = group(head, x, 0.47, 0.385);
+      mesh(eye, ball, dark, [0, 0, 0], [0.085, 0.115, 0.055]);
+      mesh(eye, ball, white, [0.025, 0.04, 0.05], [0.03, 0.035, 0.015]);
+      mesh(eye, ball, white, [-0.028, -0.035, 0.05], [0.014, 0.014, 0.008]);
+      return eye;
+    });
+    mesh(head, ball, orange, [0, 0.82, 0.08], [0.09, 0.14, 0.09]).rotation.z = -0.35; // tuft
     const ears = [-1, 1].map((side) => {
-      const ear = group(head, side * 0.38, 0.38, -0.02);
-      mesh(ear, new T.ConeGeometry(0.24, 0.6, 4), orange, [0, 0.24, 0]);
-      mesh(ear, new T.ConeGeometry(0.13, 0.36, 4), dark, [0, 0.18, 0.11]);
+      const ear = group(head, side * 0.3, 0.7, -0.02);
+      mesh(ear, new T.ConeGeometry(0.18, 0.46, 16), orange, [0, 0.2, 0]);
+      mesh(ear, new T.ConeGeometry(0.095, 0.28, 16), pink, [0, 0.16, 0.1]);
+      mesh(ear, new T.ConeGeometry(0.075, 0.17, 16), dark, [0, 0.37, 0]);
       return ear;
     });
 
-    const legs = [[-0.26, 0.22], [0.26, 0.22], [-0.28, -0.45], [0.28, -0.45]].map(([x, z]) => {
-      const leg = group(fox, x, 0.55, z); // rotates around the hip
-      mesh(leg, new T.CylinderGeometry(0.13, 0.11, 0.42, 12), orange, [0, -0.2, 0]);
-      mesh(leg, ball, dark, [0, -0.45, 0.04], [0.14, 0.11, 0.17]);
-      return leg;
+    // a limb of two bones with rounded joints, posed every frame by reach()
+    const bone = (material, r1, r2) => {
+      const g = group(fox, 0, 0, 0);
+      mesh(g, new T.CylinderGeometry(r2, r1, 1, 14), material, [0, 0.5, 0]);
+      return g;
+    };
+    const limb = (r, length, end, endScale, upperMat) => ({
+      length, upper: bone(upperMat, r, r * 0.85), lower: bone(orange, r * 0.85, r * 0.7),
+      joint: mesh(fox, ball, orange, [0, 0, 0], [r * 0.85, r * 0.85, r * 0.85]),
+      top: mesh(fox, ball, upperMat, [0, 0, 0], [r, r, r]),
+      end: mesh(fox, ball, end, [0, 0, 0], endScale),
+    });
+    const arms = [0, 1].map(() => limb(0.085, 0.34, dark, [0.095, 0.095, 0.085], orange));
+    const legs = [0, 1].map(() => limb(0.11, 0.41, dark, [0.13, 0.085, 0.19], teal));
+
+    // a chain of joints: each follows the one before with a delay, so the tail flows
+    const tail = [];
+    let link = group(hips, 0, 0, -0.16);
+    [0.13, 0.19, 0.23, 0.22, 0.17, 0.1].forEach((r, i) => {
+      mesh(link, ball, i > 3 ? white : orange, [0, 0, -0.09], [r, r, r * 1.3]);
+      tail.push(link);
+      link = group(link, 0, 0, -0.18);
     });
 
-    const tail = group(fox, 0, 0.75, -0.6);
-    [[0, 0.05, -0.16, 0.2], [0, 0.22, -0.38, 0.29], [0, 0.48, -0.52, 0.33], [0, 0.78, -0.55, 0.28]]
-      .forEach(([x, y, z, r]) => mesh(tail, ball, orange, [x, y, z], [r, r, r]));
-    mesh(tail, ball, white, [0, 1.05, -0.5], [0.2, 0.24, 0.2]);
-
-    parts = { head, ears, eyes, legs, tail };
+    parts = { hips, chest, head, mouth, ears, eyes, arms, legs, tail };
   }
 
   const clamp = (x) => Math.max(0, Math.min(1, x));
-  const ease = (x) => x * x * (3 - 2 * x);
+  const ease = (x) => x * x * x * (x * (x * 6 - 15) + 10); // starts and stops softly
+  const span = (s, from, to) => ease(clamp((s - from) / (to - from)));
+  const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+
+  // bends a two-bone limb so that it starts at "from" and ends at "to"; "pole" is where the joint points
+  function reach(limb, from, to, pole) {
+    const T = window.THREE, l = limb.length;
+    const dir = to.clone().sub(from);
+    const d = Math.min(dir.length(), l * 1.999);
+    dir.normalize();
+    const side = pole.clone().addScaledVector(dir, -pole.dot(dir)).normalize();
+    const joint = from.clone().addScaledVector(dir, d / 2).addScaledVector(side, Math.sqrt(l * l - d * d / 4));
+    const end = from.clone().addScaledVector(dir, d);
+    for (const [bone, a, b] of [[limb.upper, from, joint], [limb.lower, joint, end]]) {
+      bone.position.copy(a);
+      const along = b.clone().sub(a);
+      bone.scale.y = along.length();
+      bone.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), along.normalize());
+    }
+    limb.top.position.copy(from);
+    limb.joint.position.copy(joint);
+    limb.end.position.copy(end);
+  }
 
   // pose at time s (seconds); returns how far the canvas has moved and its opacity
   function pose(happy, s) {
-    const { head, ears, eyes, legs, tail } = parts;
-    const leave = ease(clamp((s - (happy ? 1.8 : 1.1)) / 0.35)); // turns sideways before leaving
-    const gait = happy ? 16 : 6;
-    let turn = 0, hop = 0;
-    if (happy) {
-      const dance = clamp((s - 0.25) / 1.5);
-      turn = ease(dance) * Math.PI * 4;
-      hop = Math.abs(Math.sin(dance * Math.PI * 4)) * 0.32;
-    }
-    const droop = happy ? 0 : ease(clamp(s / 0.8));
-    fox.rotation.y = turn + leave * Math.PI * 0.42;
-    fox.position.y = hop + leave * Math.abs(Math.sin(s * gait)) * (happy ? 0.16 : 0.03);
-    fox.scale.setScalar(happy ? ease(clamp(s / 0.25)) || 0.01 : 1);
-    head.rotation.set(droop * 0.42, 0, happy ? Math.sin(s * 9) * 0.14 * (1 - leave) : droop * Math.sin(s * 2) * 0.1);
-    head.position.y = 1.42 - droop * 0.2;
-    ears.forEach((ear, i) => { ear.rotation.z = (i ? -1 : 1) * (0.18 + droop * 1.15); });
-    eyes.forEach((eye) => { eye.scale.y = happy ? 0.12 : 0.1 - droop * 0.055; });
-    legs.forEach((leg, i) => {
-      const phase = i === 0 || i === 3 ? 0 : Math.PI;
-      leg.rotation.x = Math.sin(s * gait + phase) * (happy ? 0.75 : 0.4) * leave;
+    const T = window.THREE, V = (p) => new T.Vector3(...p);
+    const { hips, chest, head, mouth, ears, eyes, arms, legs, tail } = parts;
+    const end = happy ? 5.4 : 4.2;
+    const leave = happy ? span(s, 4.2, 4.6) : span(s, 1.5, 2.1); // turns sideways and walks off
+    const droop = happy ? 0 : span(s, 0, 0.9);
+    // happy: side steps with waves, then a spin with raised arms, then a bow
+    const groove = happy ? span(s, 0.2, 0.7) * (1 - span(s, 3.25, 3.65)) : 0;
+    const up = happy ? span(s, 1.9, 2.35) * (1 - span(s, 3.2, 3.6)) : 0;
+    const spin = happy ? span(s, 2.2, 3.2) : 0;
+    const bow = happy ? span(s, 3.5, 3.9) * (1 - span(s, 3.95, 4.3)) : 0;
+    const beat = (s - 0.2) * Math.PI * 2 * 0.95; // one sway there and back is about a second
+    const sway = Math.sin(beat) * groove;
+    const bounce = Math.cos(beat * 2) * groove;
+    const walk = s * (happy ? 9 : 4.6);
+
+    fox.rotation.y = spin * Math.PI * 2 + leave * Math.PI * 0.45;
+    fox.scale.setScalar(happy ? Math.max(0.01, span(s, 0, 0.35)) : 1);
+    hips.position.set(sway * 0.17, 0.86 - 0.05 * bounce - 0.06 * droop - 0.06 * bow + leave * Math.abs(Math.sin(walk)) * 0.04, 0);
+    hips.rotation.set(0, sway * 0.22, -sway * 0.13);
+    chest.rotation.set(droop * 0.32 + bow * 0.75, -sway * 0.32, sway * 0.2);
+    head.rotation.set(droop * 0.45 + bow * 0.15 - up * 0.12, Math.sin(beat - 0.6) * 0.18 * groove,
+      -Math.sin(beat - 0.5) * 0.17 * groove + droop * Math.sin(s * 2.2) * 0.07);
+    mouth.scale.set(happy ? 0.07 : 0.05, happy ? 0.045 : 0.012, 0.03);
+    ears.forEach((ear, i) => {
+      const side = i ? 1 : -1;
+      ear.rotation.z = -side * (0.22 + droop * 1.05 + Math.sin(beat * 2 - 1) * 0.08 * groove);
     });
-    tail.rotation.set(-droop * 1.25, 0, happy ? Math.sin(s * 18) * 0.45 : 0);
-    const end = happy ? 2.8 : 3.6;
-    const away = clamp((s - (happy ? 2 : 1.3)) / (happy ? 0.8 : 2.3));
+    const blink = 1 - 0.9 * Math.max(0, 1 - Math.abs((s % 1.7) - 1.2) / 0.08);
+    eyes.forEach((eye) => { eye.scale.y = blink * (1 - droop * 0.4) * (1 - bow * 0.85); });
+    tail.forEach((joint, i) => {
+      joint.rotation.y = Math.sin(beat - i * 0.55) * (happy ? 0.24 : 0.05) * (i ? 1 : 1.6);
+      joint.rotation.x = i ? (happy ? 0.2 : -0.04) : (happy ? 0.45 : -0.55 * droop);
+    });
+
+    fox.updateMatrixWorld(true);
+    // a point given in the space of a body part, converted to the space of the fox
+    const at = (part, p) => fox.worldToLocal(part.localToWorld(V(p)));
+    legs.forEach((leg, i) => {
+      const side = i ? 1 : -1;
+      const lift = Math.max(0, -side * Math.sin(beat)) * groove; // the free leg lifts on the other side's weight
+      const step = Math.sin(walk + (i ? Math.PI : 0));
+      const foot = [side * (0.2 + 0.1 * groove), 0.08 + 0.13 * lift + leave * Math.max(0, Math.cos(walk + (i ? Math.PI : 0))) * 0.14,
+        0.04 + 0.1 * lift + leave * step * 0.26];
+      reach(leg, at(hips, [side * 0.14, -0.03, 0]), V(foot), V([side * 0.15, 0, 1]));
+    });
+    arms.forEach((arm, i) => {
+      const side = i ? 1 : -1;
+      // hand positions relative to the chest, blended from one move to the next
+      let hand = [side * 0.42, -0.14, 0.08];
+      const wave = Math.sin(beat - side * 0.9);
+      hand = mix(hand, [side * (0.56 + 0.06 * wave), 0.36 + 0.24 * wave, 0.24], groove);
+      hand = mix(hand, [side * (0.74 + 0.07 * Math.sin(beat * 2)), 0.88 + 0.07 * bounce, 0.18], up);
+      hand = mix(hand, side < 0 ? [-0.02, 0.2, 0.34] : [0.62, 0.2, -0.12], bow);
+      hand = mix(hand, [side * 0.3, -0.24, 0.08 + leave * -Math.sin(walk + (i ? Math.PI : 0)) * 0.16], Math.max(droop, leave));
+      reach(arm, at(chest, [side * 0.23, 0.42, 0]), at(chest, hand), V([side, -0.5, -0.45]));
+    });
+
+    const away = clamp((s - (happy ? 4.45 : 1.9)) / (happy ? 0.95 : 2.3));
     return { x: (happy ? away * away : away) * (happy ? 130 : 80), opacity: clamp((end - s) / 0.4), done: s >= end };
   }
 
@@ -125,15 +210,12 @@
     try { await load(); } catch { return; } // no WebGL or no network: simply no mascot
     if (performance.now() - asked > 1000) return; // too late to react to this click
     stop();
-    const height = Math.round(rect.height);
-    const width = Math.round(height * 1.4);
-    renderer.setSize(width, height);
-    camera.aspect = width / height;
-    camera.updateProjectionMatrix();
+    const size = Math.round(rect.height * 2.2); // taller than the row, the paws stand on its bottom line
+    renderer.setSize(size, size);
     const canvas = renderer.domElement;
     canvas.dataset.mood = happy ? 'happy' : 'sad';
-    canvas.style.left = rect.left + rect.width * 0.5 + 'px';
-    canvas.style.top = rect.top + 'px';
+    canvas.style.left = rect.left + rect.width * 0.5 - size / 4 + 'px';
+    canvas.style.top = rect.bottom - size * 0.95 + 'px';
     document.body.append(canvas);
     let start;
     const draw = (now) => {
