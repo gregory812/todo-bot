@@ -137,8 +137,8 @@ li.done>.repeat.on{opacity:.3}
 #optionsClose{flex:1}
 footer .row{gap:6px}
 footer .history{width:36px;min-width:0}
-/* dead zone around the checkbox: a near miss does nothing */
-.guard{align-self:stretch;display:flex;align-items:center;flex:none;padding-right:14px}
+/* the checkbox wrapper takes no extra space */
+.guard{align-self:stretch;display:flex;align-items:center;flex:none}
 </style>
 </head>
 <body>
@@ -599,7 +599,11 @@ function drag(e, li, list) {
 function holdToDrag(name, li, list, rename, delay = 350) {
   let dragged = false;
   name.oncontextmenu = (e) => e.preventDefault();
-  name.onclick = () => { if (!dragged) rename(); };
+  name.onclick = (e) => {
+    // dead zone: the left third of the name ignores taps, so a missed checkbox does nothing
+    const r = name.getBoundingClientRect();
+    if (!dragged && e.clientX > r.left + r.width / 3) rename();
+  };
 
   name.onpointerdown = (e) => {
     dragged = false;
