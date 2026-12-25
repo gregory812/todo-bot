@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const openStorage = require('./storage');
-const { LANGS, translator } = require('./public/i18n');
+const { LANGS, DEFAULT, translator } = require('./public/i18n');
 
 const file = (name) => path.join(__dirname, name);
 const cfg = fs.existsSync(file('config.json'))
@@ -181,7 +181,7 @@ function change(user, { action, id, name, daily, sub, beforeId, parentId, level:
 
 // how often the backup is sent to the chat, in days (0 = never)
 const backupEvery = (u) => u.backupEvery ?? 1;
-const prefs = (u) => ({ keep: keepDays(u), backup: backupEvery(u), toured: !!u.toured, lang: u.lang || LANGS[0], feedback: !!ADMIN_ID });
+const prefs = (u) => ({ keep: keepDays(u), backup: backupEvery(u), toured: !!u.toured, lang: u.lang || DEFAULT, feedback: !!ADMIN_ID });
 
 // daily snapshot: the last state of the list; keep = days to store (0 = whole history)
 const keepDays = (u) => u.keep ?? 90;
@@ -675,7 +675,7 @@ async function handleUpdate(user, q, m) {
 
 async function bot() {
   let offset = 0;
-  const t = translator(LANGS[0]); // defaults for chats that have not chosen a language
+  const t = translator(DEFAULT); // defaults for chats that have not chosen a language
   if (hasApp) await tg('setChatMenuButton', { menu_button: menuButton(t) }).catch(console.error);
   await tg('setMyCommands', { commands: commands(t) }).catch(console.error);
   for (;;) {
