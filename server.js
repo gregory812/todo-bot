@@ -2,6 +2,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const openStorage = require('./storage');
 
 const file = (name) => path.join(__dirname, name);
 const cfg = fs.existsSync(file('config.json'))
@@ -12,12 +13,9 @@ const TZ = cfg.TIMEZONE || 'Europe/Kyiv';
 const PORT = process.env.SERVER_PORT || process.env.PORT || 3000;
 if (!TOKEN) throw new Error('Нет BOT_TOKEN: создайте config.json');
 
-const db = fs.existsSync(file('tasks.json'))
-  ? JSON.parse(fs.readFileSync(file('tasks.json'), 'utf8')) : {};
-const save = () => {
-  fs.writeFileSync(file('tasks.tmp'), JSON.stringify(db));
-  fs.renameSync(file('tasks.tmp'), file('tasks.json'));
-};
+const storage = openStorage(file('tasks.db'));
+const db = {}; // users loaded from the database since the start
+const save = (user) => storage.saveUser(user, db[user]);
 let shift = 0; // day shift used to preview other dates
 // Time zone of the user being served. All task processing is synchronous, so one variable is enough:
 // every entry point has to call useZone() before it works with the list.
@@ -28,31 +26,16 @@ const validZone = (tz) => {
 };
 // switches to the user's zone; a zone sent by the Mini App is remembered for the chat
 function useZone(user, tz) {
-  const u = (db[user] ||= { tasks: [] });
-  if (validZone(tz) && u.tz !== tz) { u.tz = tz; save(); }
+  const u = (db[user] ||= storage.loadUser(user) || { tasks: [] });
+  if (validZone(tz) && u.tz !== tz) { u.tz = tz; save(user); }
   zone = validZone(u.tz) ? u.tz : TZ;
 }
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: zone }).format(new Date(Date.now() + shift * 86400000));
 
-// One shared list: daily marks a repeating task, done_on stores the day it was checked
-if (Object.values(db).some((u) => !u.tasks)) {
-  if (fs.existsSync(file('tasks.json'))) fs.copyFileSync(file('tasks.json'), file('tasks.backup.json'));
-  for (const u of Object.values(db)) {
-    if (u.tasks) continue;
-    const { daily = [], ...rest } = u;
-    u.tasks = [
-      ...daily.map((t) => ({ id: t.id, name: t.name, daily: true, done_on: t.done_on || null })),
-      ...Object.values(rest).flat().map((t) => ({
-        id: t.id, name: t.name, daily: false, done_on: t.done ? t.done_date || today() : null,
-      })),
-    ];
-    for (const key of Object.keys(u)) if (key !== 'tasks') delete u[key];
-  }
-  save();
-}
+storage.importJson(file('tasks.json'), today());
 
 function list(user) {
-  const u = (db[user] ||= { tasks: [] });
+  const u = db[user]; // loaded by useZone()
   // finished one-off tasks live until the end of the day; their subtasks move up into the freed place
   const kept = [];
   const removed = []; // levels of removed ancestors of the current task
@@ -187,7 +170,7 @@ function change(user, { action, id, name, daily, sub, beforeId, parentId, level:
       task.done_on = done ? today() : task.daily ? last : null;
     }
   }
-  save();
+  save(user);
   return view(user);
 }
 
@@ -203,9 +186,13 @@ function remember(user) {
   else log[today()] = structuredClone(u.tasks);
   if (keepDays(u)) { // keep the last of the older ones: the stored period starts from it
     const cutoff = dayAt(-keepDays(u));
-    for (const day of days.filter((d) => d < cutoff).slice(0, -1)) delete log[day];
+    for (const day of days.filter((d) => d < cutoff).slice(0, -1)) {
+      delete log[day];
+      storage.saveDay(user, day);
+    }
   }
-  save();
+  storage.saveDay(user, today(), log[today()]);
+  save(user);
 }
 
 function view(user) {
@@ -457,7 +444,8 @@ function importList(user, text) {
   if (!tasks.length) return null;
   (db[user].log ||= {})[day] = tasks;
   db[user].imported = true;
-  save();
+  storage.saveDay(user, day, tasks);
+  save(user);
   return { day, count: tasks.length };
 }
 
