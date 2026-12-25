@@ -44,6 +44,7 @@
     hidePaused: ['Скрыть паузы ({n})', 'Сховати паузи ({n})', 'Hide paused ({n})'],
     showPaused: ['Показать паузы ({n})', 'Показати паузи ({n})', 'Show paused ({n})'],
     gripOption: ['Значок ≡ у дела', 'Значок ≡ біля справи', 'The ≡ handle on tasks'],
+    mascotOption: ['Маскот', 'Маскот', 'Mascot'],
     language: ['Язык', 'Мова', 'Language'],
     feedback: ['💬 Отзыв', '💬 Відгук', '💬 Feedback'],
     tutorial: ['❓ Обучение', '❓ Навчання', '❓ Tour'],

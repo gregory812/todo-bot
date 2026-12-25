@@ -54,7 +54,7 @@ function change(user, data, planDate) {
 
 // how often the backup is sent to the chat, in days (0 = never)
 const backupEvery = (u) => u.backupEvery ?? 1;
-const prefs = (u) => ({ keep: keepDays(u), backup: backupEvery(u), toured: !!u.toured, notify: u.notify !== false, fold: u.fold !== false, pausedButton: u.pausedButton !== false, grip: u.grip !== false, lang: u.lang || DEFAULT, feedback: !!ADMIN_ID });
+const prefs = (u) => ({ keep: keepDays(u), backup: backupEvery(u), toured: !!u.toured, notify: u.notify !== false, fold: u.fold !== false, pausedButton: u.pausedButton !== false, grip: u.grip !== false, mascot: u.mascot !== false, lang: u.lang || DEFAULT, feedback: !!ADMIN_ID });
 
 // daily snapshot: the last state of the list; keep = days to store (0 = whole history)
 const keepDays = (u) => u.keep ?? 90;
@@ -142,7 +142,7 @@ function apply(user, data) {
     if ([0, 7, 30, 90, 365].includes(data.keep)) db[user].keep = data.keep;
     if ([0, 1, 3, 7, 30].includes(data.backup)) db[user].backupEvery = data.backup;
     if (LANGS.includes(data.lang)) db[user].lang = data.lang;
-    for (const flag of ['notify', 'fold', 'pausedButton', 'grip']) if (typeof data[flag] === 'boolean') db[user][flag] = data[flag];
+    for (const flag of ['notify', 'fold', 'pausedButton', 'grip', 'mascot']) if (typeof data[flag] === 'boolean') db[user][flag] = data[flag];
     if (data.toured === true) db[user].toured = true; // the tour has been offered
     remember(user);
     if (offset) return otherDay(user, Math.max(offset, firstDay(user)));
