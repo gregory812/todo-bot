@@ -35,6 +35,12 @@
     zone: ['Зона', 'Зона', 'Zone'],
     reminders: ['Напоминания в чат', 'Нагадування в чат', 'Reminders in the chat'],
     on: ['Вкл', 'Увімк', 'On'],
+    foldOption: ['Сворачивать подзадачи', 'Згортати підзавдання', 'Collapse subtasks'],
+    pausedOption: ['Кнопка скрытия пауз', 'Кнопка приховування пауз', 'Button to hide paused'],
+    collapse: ['Свернуть', 'Згорнути', 'Collapse'],
+    expand: ['Развернуть', 'Розгорнути', 'Expand'],
+    hidePaused: ['Скрыть паузы ({n})', 'Сховати паузи ({n})', 'Hide paused ({n})'],
+    showPaused: ['Показать паузы ({n})', 'Показати паузи ({n})', 'Show paused ({n})'],
     language: ['Язык', 'Мова', 'Language'],
     feedback: ['💬 Отзыв', '💬 Відгук', '💬 Feedback'],
     tutorial: ['❓ Обучение', '❓ Навчання', '❓ Tour'],
@@ -140,6 +146,7 @@
 • ≡ или название — перетащить (на телефоне удержать).
 • При перетаскивании: зона 1 — верхний уровень, зона 2 — второй, правая часть — по месту; наведите на дело, чтобы сделать подзадачей.
 • Кнопка настроек дела — пауза, удаление, повтор через 1–7 дней или по дням недели, дата и время, отключение расписания.
+• ▾ у дела — свернуть подзадачи. Кнопка у даты скрывает дела на паузе. Обе функции отключаются в ⚙.
 • + у дела — дело того же уровня или подзадача в начало или конец.
 
 <b>Нижняя панель</b>
@@ -177,6 +184,7 @@ Ctrl+Enter — подзадача в начало (внизу: в начало)
 • ≡ або назва — перетягнути (на телефоні утримати).
 • Під час перетягування: зона 1 — верхній рівень, зона 2 — другий, права частина — за місцем; наведіть на справу, щоб зробити підзавданням.
 • Кнопка налаштувань справи — пауза, видалення, повтор через 1–7 днів або за днями тижня, дата й час, вимкнення розкладу.
+• ▾ біля справи — згорнути підзавдання. Кнопка біля дати ховає справи на паузі. Обидві функції вимикаються в ⚙.
 • + біля справи — справа того ж рівня або підзавдання на початок чи в кінець.
 
 <b>Нижня панель</b>
@@ -214,6 +222,7 @@ In the list: ✅ done today, 👉 next task, time in brackets.
 • ≡ or name — drag (on a phone, hold first).
 • While dragging: zone 1 is the top level, zone 2 the second, the right part places freely; hover over a task to make a subtask.
 • Task settings button — pause, delete, repeat every 1–7 days or on weekdays, date and time, turn the schedule off.
+• ▾ next to a task — collapse subtasks. The button by the date hides paused tasks. Both can be turned off in ⚙.
 • + next to a task — a task on the same level, or a subtask at the start or end.
 
 <b>Bottom bar</b>
