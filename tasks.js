@@ -139,4 +139,16 @@ function applyChange(tasks, { action, id, name, daily, sub, beforeId, parentId, 
   }
 }
 
-module.exports = { prune, size, isDone, planned, pausedIds, applyChange };
+// Tasks to remind about: active today, not done, and their time came less than "late" minutes ago.
+// minutes = current time of day; the limit keeps old reminders from arriving after a downtime.
+function due(tasks, day, minutes, late = 10) {
+  const paused = pausedIds(tasks, day);
+  return tasks.filter((t) => {
+    if (!t.time || isDone(t, day) || paused.has(t.id)) return false;
+    const [h, m] = t.time.split(':').map(Number);
+    const passed = minutes - (h * 60 + m);
+    return passed >= 0 && passed < late;
+  });
+}
+
+module.exports = { due, prune, size, isDone, planned, pausedIds, applyChange };

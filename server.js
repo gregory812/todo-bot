@@ -4,7 +4,7 @@ const path = require('path');
 const crypto = require('crypto');
 const openStorage = require('./storage');
 const { LANGS, DEFAULT, translator } = require('./public/i18n');
-const { prune, size, isDone, pausedIds, applyChange } = require('./tasks');
+const { due, prune, size, isDone, pausedIds, applyChange } = require('./tasks');
 
 const file = (name) => path.join(__dirname, name);
 const cfg = fs.existsSync(file('config.json'))
@@ -54,7 +54,7 @@ function change(user, data, planDate) {
 
 // how often the backup is sent to the chat, in days (0 = never)
 const backupEvery = (u) => u.backupEvery ?? 1;
-const prefs = (u) => ({ keep: keepDays(u), backup: backupEvery(u), toured: !!u.toured, lang: u.lang || DEFAULT, feedback: !!ADMIN_ID });
+const prefs = (u) => ({ keep: keepDays(u), backup: backupEvery(u), toured: !!u.toured, notify: u.notify !== false, lang: u.lang || DEFAULT, feedback: !!ADMIN_ID });
 
 // daily snapshot: the last state of the list; keep = days to store (0 = whole history)
 const keepDays = (u) => u.keep ?? 90;
@@ -141,6 +141,7 @@ function apply(user, data) {
     if ([0, 7, 30, 90, 365].includes(data.keep)) db[user].keep = data.keep;
     if ([0, 1, 3, 7, 30].includes(data.backup)) db[user].backupEvery = data.backup;
     if (LANGS.includes(data.lang)) db[user].lang = data.lang;
+    if (typeof data.notify === 'boolean') db[user].notify = data.notify;
     if (data.toured === true) db[user].toured = true; // the tour has been offered
     remember(user);
     if (offset) return otherDay(user, Math.max(offset, firstDay(user)));
@@ -404,6 +405,35 @@ async function autoBackup() {
   }
 }
 
+// Reminders: a chat message when the time of a task comes (the user's local time)
+function takeReminders(user) {
+  useZone(user);
+  const u = db[user];
+  if (u.notify === false) return [];
+  const [h, m] = new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .format(new Date()).split(':').map(Number);
+  const day = today();
+  const sent = u.reminded?.day === day ? u.reminded.keys : [];
+  const key = (t) => `${t.id}@${t.time}`; // a changed time reminds again
+  const tasks = due(list(user), day, h * 60 + m).filter((t) => !sent.includes(key(t)));
+  if (tasks.length) {
+    // marked before sending: a failed message is not repeated on every check
+    u.reminded = { day, keys: [...sent, ...tasks.map(key)] };
+    save(user);
+  }
+  return tasks;
+}
+
+function remind() {
+  for (const user of storage.userIds()) {
+    try {
+      for (const { time, name } of takeReminders(user)) {
+        enqueue(user, () => tg('sendMessage', { chat_id: user, text: `⏰ ${time} — ${name}` }));
+      }
+    } catch (e) { console.error('Reminder failed: ' + e.message); }
+  }
+}
+
 // Restore: the user sends a backup file back and confirms the replacement
 const MAX_BACKUP = 5 * 1024 * 1024;
 const pending = new Map(); // user -> parsed backup waiting for confirmation
@@ -575,3 +605,5 @@ async function bot() {
 bot();
 autoBackup();
 setInterval(autoBackup, 10 * 60 * 1000);
+remind();
+setInterval(remind, 30 * 1000);

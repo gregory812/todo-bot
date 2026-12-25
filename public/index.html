@@ -168,6 +168,8 @@ footer .history{width:36px;min-width:0}
   border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}
 #editCancel{flex:1}
 #lang{grid-template-columns:repeat(3,1fr);margin:8px 0}
+#notify{grid-template-columns:repeat(2,1fr);margin:8px 0}
+#options{margin:auto;max-height:96dvh}
 </style>
 </head>
 <body>
@@ -221,6 +223,8 @@ if (!Element.prototype.replaceChildren) {
 <dialog id="options">
   <p class="title" data-t="language">Язык</p>
   <div class="choices" id="lang"></div>
+  <p class="title" data-t="reminders">Напоминания в чат</p>
+  <div class="choices" id="notify"></div>
   <p class="title" data-t="keepTitle">Хранить историю, дней</p>
   <div class="choices" id="keep"></div>
   <p class="title" data-t="keepNote">Более старая история удаляется без возможности восстановления.</p>
@@ -263,6 +267,7 @@ tg.ready(); tg.expand(); tg.disableVerticalSwipes?.();
 const $ = (id) => document.getElementById(id);
 let dragging = false;
 let keep = 90; // how long history is kept, 0 = forever
+let notify = true; // reminders in the chat
 let backup = 1; // days between backups in the chat, 0 = off
 let offered = false; // the tour was offered in this session
 let offset = 0; // how many days ahead we are looking
@@ -498,6 +503,7 @@ function render(data) {
   if (data.lang && data.lang !== lang) setLang(data.lang);
   if (data.keep !== undefined) keep = data.keep;
   if (data.backup !== undefined) backup = data.backup;
+  if (data.notify !== undefined) notify = data.notify;
   if (data.feedback !== undefined) $('feedbackOpen').hidden = !data.feedback;
   if (data.toured === false && !offered) { // first opening: offer the tour once, after the list is drawn
     offered = true;
@@ -908,6 +914,10 @@ $('settings').onclick = () => {
   $('lang').replaceChildren(...[['en', 'English'], ['ru', 'Русский'], ['uk', 'Українська']].map(([value, label]) => el('button', {
     textContent: label, className: value === lang ? 'active' : '',
     onclick: () => { $('options').close(); send('settings', { lang: value }); },
+  })));
+  $('notify').replaceChildren(...[[true, 'on'], [false, 'off']].map(([value, label]) => el('button', {
+    textContent: t(label), className: value === notify ? 'active' : '',
+    onclick: () => { $('options').close(); send('settings', { notify: value }); },
   })));
   $('options').showModal();
 };

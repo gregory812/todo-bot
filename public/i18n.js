@@ -33,6 +33,8 @@
     backupTitle: ['Бэкап в чат', 'Резервна копія в чат', 'Backup to the chat'],
     zonesTitle: ['Ширина зон перетаскивания, % экрана', 'Ширина зон перетягування, % екрана', 'Drag zone width, % of screen'],
     zone: ['Зона', 'Зона', 'Zone'],
+    reminders: ['Напоминания в чат', 'Нагадування в чат', 'Reminders in the chat'],
+    on: ['Вкл', 'Увімк', 'On'],
     language: ['Язык', 'Мова', 'Language'],
     feedback: ['💬 Отзыв', '💬 Відгук', '💬 Feedback'],
     tutorial: ['❓ Обучение', '❓ Навчання', '❓ Tour'],
@@ -93,7 +95,7 @@
     tourUndoText: ['↶ отменяет последнее изменение, а соседняя ↷ возвращает его.', '↶ скасовує останню зміну, а сусідня ↷ повертає її.', '↶ undoes the last change and ↷ brings it back.'],
     tourDays: ['Другие дни', 'Інші дні', 'Other days'],
     tourDaysText: ['◀ ▶ листают дни. Прошлое только для просмотра, а на будущий день можно планировать дела: сегодня они будут на паузе.', '◀ ▶ гортають дні. Минуле лише для перегляду, а на майбутній день можна планувати справи: сьогодні вони будуть на паузі.', '◀ ▶ switch days. The past is read-only; you can plan tasks for a future day, and they stay paused today.'],
-    tourOptionsText: ['Срок хранения истории, частота бэкапа, ширина зон, язык и это обучение.', 'Термін зберігання історії, частота копій, ширина зон, мова та це навчання.', 'History length, backup frequency, zone width, language and this tour.'],
+    tourOptionsText: ['Срок хранения истории, частота бэкапа, ширина зон, язык, напоминания и это обучение.', 'Термін зберігання історії, частота копій, ширина зон, мова, нагадування та це навчання.', 'History length, backup frequency, zone width, language, reminders and this tour.'],
 
     phone: ['📱 Список', '📱 Список', '📱 List'],
     pc: ['💻 Список', '💻 Список', '💻 List'],
@@ -152,7 +154,7 @@ Alt+Enter — подзадача в конец
 Ctrl+Enter — подзадача в начало (внизу: в начало)
 
 <b>Правила</b>
-Выполненные разовые дела исчезают на следующий день. Повторяющиеся остаются и ждут своего дня на паузе. Дела с будущей датой тоже на паузе. Напоминаний бот не присылает.
+Выполненные разовые дела исчезают на следующий день. Повторяющиеся остаются и ждут своего дня на паузе. Дела с будущей датой тоже на паузе. Если у дела указано время, бот пришлёт напоминание в чат (отключается в ⚙).
 
 Часовой пояс берётся с устройства, на котором открыто приложение. После переезда откройте приложение, чтобы обновить его и в чате.`,
       `<b>Список справ: довідка</b>
@@ -189,7 +191,7 @@ Alt+Enter — підзавдання в кінець
 Ctrl+Enter — підзавдання на початок (внизу: на початок)
 
 <b>Правила</b>
-Виконані разові справи зникають наступного дня. Повторювані залишаються й чекають свого дня на паузі. Справи з майбутньою датою теж на паузі. Нагадувань бот не надсилає.
+Виконані разові справи зникають наступного дня. Повторювані залишаються й чекають свого дня на паузі. Справи з майбутньою датою теж на паузі. Якщо у справи вказано час, бот надішле нагадування в чат (вимикається в ⚙).
 
 Часовий пояс береться з пристрою, на якому відкрито застосунок. Після переїзду відкрийте застосунок, щоб оновити його і в чаті.`,
       `<b>To-do list: help</b>
@@ -226,7 +228,7 @@ Alt+Enter — subtask at the end
 Ctrl+Enter — subtask at the start (bottom button: to the top)
 
 <b>Rules</b>
-Done one-off tasks disappear the next day. Repeating ones stay and wait, paused, for their day. Tasks with a future date are paused too. The bot sends no reminders.
+Done one-off tasks disappear the next day. Repeating ones stay and wait, paused, for their day. Tasks with a future date are paused too. If a task has a time, the bot sends a reminder to the chat (can be turned off in ⚙).
 
 The time zone comes from the device where the app is open. After moving, open the app to update it in the chat as well.`,
     ],
