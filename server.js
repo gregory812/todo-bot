@@ -222,7 +222,7 @@ async function sendFeedback(from, text) {
 }
 
 http.createServer((req, res) => {
-  const script = req.method === 'GET' && ['/i18n.js', '/fox.js'].find((path) => path === req.url.split('?')[0]);
+  const script = req.method === 'GET' && ['/i18n.js', '/dancer.js'].find((path) => path === req.url.split('?')[0]);
   if (script) {
     res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' });
     return fs.createReadStream(file('public' + script)).pipe(res);
