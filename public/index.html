@@ -159,8 +159,9 @@ footer .history{width:36px;min-width:0}
 .zones{position:fixed;top:0;bottom:0;z-index:8;display:flex;pointer-events:none}
 .zones>div{flex:1;text-align:center;padding-top:6px;color:var(--mute);font-weight:700;
 }
-.zones>div+div{border-left:1px dashed rgba(46,182,103,.6)} /* lines only between the zones */
-.zones>div.active{background:rgba(46,182,103,.13);color:#1f9d55}
+.zones>div+div{border-left:1px dashed rgba(37,130,210,.7)} /* lines only between the zones */
+/* blue, so that a zone is not confused with the green future place of the task */
+.zones>div.active{background:rgba(37,130,210,.14);color:#2582d2}
 .slider{display:flex;align-items:center;gap:8px;margin:8px 0}
 .slider input{flex:1;min-width:0;accent-color:#2eb667}
 .slider output{width:2em;text-align:right}
@@ -172,6 +173,11 @@ footer .history{width:36px;min-width:0}
 #duplicate{flex:1;border:1px solid var(--line);border-radius:8px;min-height:36px}
 #editRemove{flex:none;width:52px;height:36px;border-radius:8px}
 #editRemove svg{width:20px;height:20px}
+/* compact and pinned to the top, so that the on-screen keyboard does not cover the buttons */
+#edit{margin:8px auto auto;padding:12px}
+#edit .row{margin-top:8px;padding-top:8px}
+#edit .add{height:40px;border-radius:10px}
+#edit #editRemove{height:36px;border-radius:8px}
 #tipsOpen{min-width:34px;height:30px;border:1px solid var(--line);border-radius:8px}
 #tipList{max-height:45dvh;overflow-y:auto;margin:0 0 8px;padding:0;list-style:none}
 #tipList li{display:flex;align-items:flex-start;gap:8px;padding:6px 0}
@@ -420,7 +426,7 @@ if (!Element.prototype.replaceChildren) {
 
 <dialog id="edit">
   <input id="editName" data-tp="title" placeholder="Название" maxlength="100">
-  <textarea id="editNote" data-tp="notePlaceholder" placeholder="Описание (необязательно)" maxlength="2000" rows="6"></textarea>
+  <textarea id="editNote" data-tp="notePlaceholder" placeholder="Описание (необязательно)" maxlength="2000" rows="3"></textarea>
   <div class="tools">
     <button id="duplicate" data-t="duplicate">Дублировать</button>
     <button class="add danger" id="editRemove" data-tl="remove" title="Удалить" aria-label="Удалить"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 3h4M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
