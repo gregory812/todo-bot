@@ -187,9 +187,12 @@ function userFrom(initData) {
   params.delete('hash');
   const check = [...params].map(([k, v]) => `${k}=${v}`).sort().join('\n');
   const secret = crypto.createHmac('sha256', 'WebAppData').update(TOKEN).digest();
-  const sign = crypto.createHmac('sha256', secret).update(check).digest('hex');
+  const sign = crypto.createHmac('sha256', secret).update(check).digest();
+  const given = Buffer.from(hash || '', 'hex');
+  // constant-time comparison: the response time does not reveal how much of the signature matched
+  const valid = given.length === sign.length && crypto.timingSafeEqual(given, sign);
   const fresh = Date.now() / 1000 - params.get('auth_date') < 86400;
-  return sign === hash && fresh ? String(JSON.parse(params.get('user')).id) : null;
+  return valid && fresh ? String(JSON.parse(params.get('user')).id) : null;
 }
 
 const FEEDBACK_PER_DAY = 5;
