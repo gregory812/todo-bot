@@ -99,5 +99,18 @@ module.exports = function openStorage(dbFile, keyHex) {
 
   const userIds = () => sql.prepare('SELECT id FROM users').all().map((u) => u.id);
 
-  return { loadUser, saveUser, saveDay, importJson, userIds };
+  // replaces the whole history of a user
+  function replaceLog(id, log) {
+    sql.exec('BEGIN');
+    try {
+      sql.prepare('DELETE FROM log WHERE user = ?').run(id);
+      for (const [day, tasks] of Object.entries(log)) saveDay(id, day, tasks);
+      sql.exec('COMMIT');
+    } catch (e) {
+      sql.exec('ROLLBACK');
+      throw e;
+    }
+  }
+
+  return { loadUser, saveUser, saveDay, replaceLog, importJson, userIds };
 };
