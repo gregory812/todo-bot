@@ -114,6 +114,7 @@ li.done>.repeat.on{opacity:.35;filter:grayscale(1)}
 li.next>.name{font-weight:700}
 #today.sim{color:#d9822b;cursor:pointer}
 #list.view{pointer-events:none}
+#list.view.future .plus{pointer-events:auto}
 footer .add:disabled{opacity:.3}
 .repeat.settings svg{width:24px;height:24px;stroke:var(--mute);stroke-width:2}
 .row.top{margin:10px 0 0;padding:0 0 12px;border-top:0;border-bottom:1px solid var(--line)}
@@ -442,9 +443,10 @@ function nextTask(tasks) {
 function render(data) {
   if (data.keep !== undefined) keep = data.keep;
   showDate();
-  // the list is read-only in simulation
+  // other days are read-only, but tasks can be added to future ones
   $('list').classList.toggle('view', !!offset);
-  $('add').disabled = !!offset;
+  $('list').classList.toggle('future', offset > 0);
+  $('add').disabled = offset < 0;
   $('prevDay').disabled = offset <= (data.min || 0);
   $('undo').disabled = !data.canUndo;
   $('redo').disabled = !data.canRedo;

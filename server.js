@@ -103,7 +103,7 @@ const pausedIds = (tasks) => {
   return paused;
 };
 
-function change(user, { action, id, name, daily, sub, beforeId, parentId, level: wanted, atStart, every, weekdays, date, time, note }) {
+function change(user, { action, id, name, daily, sub, beforeId, parentId, level: wanted, atStart, every, weekdays, date, time, note }, planDate) {
   const tasks = list(user);
   const clean = String(name || '').trim().slice(0, 100);
   const i = tasks.findIndex((t) => t.id === id);
@@ -111,6 +111,7 @@ function change(user, { action, id, name, daily, sub, beforeId, parentId, level:
 
   if (action === 'add' && clean) {
     const item = { id: crypto.randomUUID(), name: clean, daily: !!daily, done_on: null, level: 0 };
+    if (planDate) Object.assign(item, { daily: false, date: planDate }); // added while viewing a future day
     if (!task) {
       if (atStart) tasks.unshift(item);
       else tasks.push(item);
@@ -253,7 +254,9 @@ function apply(user, data) {
     remember(user);
     if (offset) return { ...simulate(user, Math.max(offset, firstDay(user))), keep: keepDays(db[user]) };
   }
-  if (offset) return { ...simulate(user, offset), keep: keepDays(db[user]) };
+  // other days are read-only, except that tasks can be added to a future one
+  const planning = offset > 0 && data.action === 'add';
+  if (offset && !planning) return { ...simulate(user, offset), keep: keepDays(db[user]) };
   const h = (history[user] ||= { undo: [], redo: [] });
   list(user);
   const before = JSON.stringify(db[user].tasks);
@@ -267,13 +270,15 @@ function apply(user, data) {
     }
     result = change(user, { action: 'list' });
   } else {
-    result = change(user, data);
+    result = change(user, data, planning ? dayAt(offset) : undefined);
     if (JSON.stringify(db[user].tasks) !== before) {
       h.undo.push(before);
       if (h.undo.length > 50) h.undo.shift();
       h.redo = [];
     }
   }
+  // stay on the day being viewed: the new task is already in the real list
+  if (planning) return { ...simulate(user, offset), keep: keepDays(db[user]) };
   return { ...result, keep: keepDays(db[user]), min: firstDay(user), canUndo: h.undo.length > 0, canRedo: h.redo.length > 0 };
 }
 
@@ -451,7 +456,7 @@ const HELP = `<b>Список дел: справка</b>
 
 <b>Нижняя панель</b>
 ↶ ↷ — отменить и вернуть
-◀ ▶ — прошлые и будущие дни (только просмотр)
+◀ ▶ — прошлые и будущие дни. В будущем дне можно только добавлять дела: сегодня они стоят на паузе и включаются в свой день
 ⚙ — срок хранения истории и ширина зон
 + — новое дело в начало или конец списка
 
