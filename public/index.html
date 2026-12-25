@@ -224,12 +224,13 @@ const $ = (id) => document.getElementById(id);
 let dragging = false;
 let keep = 90; // how long history is kept, 0 = forever
 let offset = 0; // how many days ahead we are looking
+const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; // the device's time zone
 
 async function send(action, extra = {}) {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), 20000);
   try {
-    const r = await fetch('/api', { method: 'POST', signal: abort.signal, body: JSON.stringify({ initData: tg.initData, action, offset, ...extra }) });
+    const r = await fetch('/api', { method: 'POST', signal: abort.signal, body: JSON.stringify({ initData: tg.initData, tz, action, offset, ...extra }) });
     if (!r.ok) throw new Error(r.status === 401 ? 'Закройте и откройте список из бота.' : 'Ошибка сервера.');
     const data = await r.json();
     if (!dragging) (action === 'undo' || action === 'redo' ? replay : render)(data);
@@ -422,7 +423,7 @@ function drawTree() {
 
 // date above the list
 function showDate() {
-  const date = new Intl.DateTimeFormat('ru-RU', { timeZone: 'Europe/Kyiv', weekday: 'short', day: 'numeric', month: 'long' })
+  const date = new Intl.DateTimeFormat('ru-RU', { timeZone: tz, weekday: 'short', day: 'numeric', month: 'long' })
     .format(new Date(Date.now() + offset * 86400000));
   $('today').textContent = (offset > 0 ? '🔮 +' + offset + ' дн: ' : offset < 0 ? '🕘 ' + offset + ' дн: ' : '') + date[0].toUpperCase() + date.slice(1);
   $('today').classList.toggle('sim', !!offset);
