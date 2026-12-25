@@ -90,7 +90,7 @@ const pausedIds = (tasks) => {
   return paused;
 };
 
-function change(user, { action, id, name, daily, sub, beforeId, parentId, level: wanted, atStart, every, weekdays, date, time }) {
+function change(user, { action, id, name, daily, sub, beforeId, parentId, level: wanted, atStart, every, weekdays, date, time, note }) {
   const tasks = list(user);
   const clean = String(name || '').trim().slice(0, 100);
   const i = tasks.findIndex((t) => t.id === id);
@@ -113,7 +113,10 @@ function change(user, { action, id, name, daily, sub, beforeId, parentId, level:
   }
   if (task) {
     if (action === 'toggle') task.done_on = isDone(task) ? null : today();
-    if (action === 'rename' && clean) task.name = clean;
+    if (action === 'rename' && clean) {
+      task.name = clean;
+      if (typeof note === 'string') task.note = note.trim().slice(0, 2000) || undefined;
+    }
     if (action === 'delete') tasks.splice(i, size(tasks, i));
     if (action === 'defer') { // postpone or resume together with subtasks
       const deferred = !pausedIds(tasks).has(task.id);
@@ -195,7 +198,7 @@ function view(user) {
   const current = list(user);
   if (!shift && db[user].tasks === current && !('copy' in db[user])) remember(user);
   const paused = pausedIds(current);
-  return { tasks: current.map((t) => ({ id: t.id, name: t.name, daily: t.daily, every: t.every, weekdays: t.weekdays, level: t.level, deferred: paused.has(t.id), date: t.date, time: t.time, done: isDone(t) })) };
+  return { tasks: current.map((t) => ({ id: t.id, name: t.name, daily: t.daily, every: t.every, weekdays: t.weekdays, level: t.level, deferred: paused.has(t.id), date: t.date, time: t.time, note: t.note, done: isDone(t) })) };
 }
 
 // Undo/redo history (kept in memory until restart)
