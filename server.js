@@ -10,6 +10,7 @@ const cfg = fs.existsSync(file('config.json'))
 const TOKEN = process.env.BOT_TOKEN || cfg.BOT_TOKEN;
 const URL_APP = process.env.WEBAPP_URL || cfg.WEBAPP_URL || '';
 const TZ = cfg.TIMEZONE || 'Europe/Kyiv';
+const ADMIN_ID = String(process.env.ADMIN_ID || cfg.ADMIN_ID || ''); // feedback is sent to this chat
 const PORT = process.env.SERVER_PORT || process.env.PORT || 3000;
 if (!TOKEN) throw new Error('Нет BOT_TOKEN: создайте config.json');
 
@@ -176,7 +177,7 @@ function change(user, { action, id, name, daily, sub, beforeId, parentId, level:
 
 // how often the backup is sent to the chat, in days (0 = never)
 const backupEvery = (u) => u.backupEvery ?? 1;
-const prefs = (u) => ({ keep: keepDays(u), backup: backupEvery(u), toured: !!u.toured });
+const prefs = (u) => ({ keep: keepDays(u), backup: backupEvery(u), toured: !!u.toured, feedback: !!ADMIN_ID });
 
 // daily snapshot: the last state of the list; keep = days to store (0 = whole history)
 const keepDays = (u) => u.keep ?? 90;
@@ -313,17 +314,41 @@ function userFrom(initData) {
   return sign === hash && fresh ? String(JSON.parse(params.get('user')).id) : null;
 }
 
+const FEEDBACK_PER_DAY = 5;
+// forwards a user's feedback to the admin; returns the text to show to the user
+async function sendFeedback(from, text) {
+  const clean = String(text || '').trim().slice(0, 2000);
+  if (!ADMIN_ID) return { ok: false, message: 'Отзывы пока не настроены.' };
+  if (!clean) return { ok: false, message: 'Напишите текст отзыва.' };
+  const user = String(from.id);
+  useZone(user);
+  const day = today();
+  const u = db[user];
+  const count = u.feedback?.day === day ? u.feedback.count : 0;
+  if (count >= FEEDBACK_PER_DAY) return { ok: false, message: 'На сегодня лимит отзывов исчерпан, напишите завтра.' };
+  u.feedback = { day, count: count + 1 }; // counted before sending, so parallel requests cannot pass the limit
+  save(user);
+  const name = [from.first_name, from.last_name].filter(Boolean).join(' ') || 'Без имени';
+  const author = `${name}${from.username ? ' @' + from.username : ''} (ID ${user})`;
+  // plain text without parse_mode: nothing in the message is treated as markup
+  await tg('sendMessage', { chat_id: ADMIN_ID, text: `💬 Отзыв от ${author}\n\n${clean}` });
+  return { ok: true, message: 'Спасибо, отзыв отправлен!' };
+}
+
 http.createServer((req, res) => {
   if (req.method === 'POST' && req.url === '/api') {
     let body = '';
     req.on('data', (c) => { body += c; if (body.length > 20000) req.destroy(); });
-    req.on('end', () => {
+    req.on('end', async () => {
       try {
         const data = JSON.parse(body);
         const user = userFrom(data.initData);
         if (!user) return res.writeHead(401).end();
+        const result = data.action === 'feedback'
+          ? await sendFeedback(JSON.parse(new URLSearchParams(data.initData).get('user')), data.text)
+          : apply(user, data);
         res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify(apply(user, data)));
+        res.end(JSON.stringify(result));
       } catch (e) { console.error(e.message); res.writeHead(400).end(); }
     });
     return;
@@ -461,6 +486,7 @@ const HELP = `<b>Список дел: справка</b>
 /list или «📱 Список» — дела на сегодня для телефона
 /listpc или «💻 Список» — то же для ПК
 /backup — прислать бэкап (файл JSON без шифрования)
+/feedback текст — отправить отзыв автору бота (он увидит ваше имя)
 Чтобы восстановить список, отправьте боту файл бэкапа и подтвердите замену
 /help или «❓ Справка» — эта справка
 /start — показать кнопки заново
@@ -677,6 +703,12 @@ async function bot() {
           await sendHelp();
         } else if (m.text === '/backup') {
           await sendBackup(user, true);
+        } else if (m.text === '/id') {
+          await send(`Ваш ID: ${user}`);
+        } else if (/^\/feedback(\s|$)/.test(m.text)) {
+          const text = m.text.slice('/feedback'.length).trim();
+          if (!text) await send('Напишите отзыв после команды, например: /feedback Не хватает поиска');
+          else await send((await sendFeedback(m.from, text)).message);
         } else if (m.text === '/listpc') {
           await sendList(PC_WIDTH);
         } else if (m.text.startsWith('/') || m.text === '🗑 Очистить') {
