@@ -1,0 +1,142 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { prune, isDone, planned, pausedIds, applyChange } = require('../tasks');
+
+const DAY = '2026-12-25'; // Friday
+const YESTERDAY = '2026-12-24';
+const TOMORROW = '2026-12-26';
+
+const task = (id, level = 0, extra = {}) => ({ id, name: id, level, daily: false, done_on: null, ...extra });
+const shape = (tasks) => tasks.map((t) => `${t.id}:${t.level}`).join(' ');
+const run = (tasks, data, day = DAY, planDate) => { applyChange(tasks, data, day, planDate); return tasks; };
+// a with subtask b, which has subtask c; then d
+const tree = () => [task('a'), task('b', 1), task('c', 2), task('d')];
+
+test('prune removes one-off tasks done before today', () => {
+  const tasks = [task('old', 0, { done_on: YESTERDAY }), task('new', 0, { done_on: DAY }),
+    task('daily', 0, { daily: true, done_on: YESTERDAY })];
+  assert.equal(shape(prune(tasks, DAY)), 'new:0 daily:0');
+});
+
+test('prune moves subtasks up into the freed place', () => {
+  const tasks = tree();
+  tasks[0].done_on = YESTERDAY;
+  assert.equal(shape(prune(tasks, DAY)), 'b:0 c:1 d:0');
+});
+
+test('prune fills ids and migrates the old weekday field', () => {
+  const [t] = prune([{ name: 'x', daily: true, weekday: 5 }], DAY);
+  assert.ok(t.id);
+  assert.deepEqual(t.weekdays, [5]);
+  assert.equal(t.weekday, undefined);
+});
+
+test('a repeating task stays done only on the day of completion', () => {
+  const t = task('a', 0, { daily: true, done_on: DAY });
+  assert.equal(isDone(t, DAY), true);
+  assert.equal(isDone(t, TOMORROW), false);
+});
+
+test('planned: date, weekdays, interval and manual resume', () => {
+  assert.equal(planned(task('a', 0, { date: TOMORROW }), DAY), true);
+  assert.equal(planned(task('a', 0, { date: DAY }), DAY), false);
+  const weekly = (weekdays, extra) => task('a', 0, { daily: true, weekdays, ...extra });
+  assert.equal(planned(weekly([5]), DAY), false);
+  assert.equal(planned(weekly([1]), DAY), true);
+  assert.equal(planned(weekly([1], { resumed: DAY }), DAY), false);
+  const every3 = (done_on) => task('a', 0, { daily: true, every: 3, done_on });
+  assert.equal(planned(every3('2026-12-23'), DAY), true);
+  assert.equal(planned(every3('2026-12-22'), DAY), false);
+  assert.equal(planned(every3(null), DAY), false);
+});
+
+test('pausedIds: a future date pauses the whole group, a manual pause only marked tasks', () => {
+  const dated = tree();
+  dated[0].date = TOMORROW;
+  assert.deepEqual([...pausedIds(dated, DAY)], ['a', 'b', 'c']);
+  const manual = tree();
+  manual[1].deferred = true;
+  assert.deepEqual([...pausedIds(manual, DAY)], ['b']);
+});
+
+test('add: to the end, to the start, after a group and as a subtask', () => {
+  const add = (extra) => {
+    const tasks = tree();
+    run(tasks, { action: 'add', name: 'new', ...extra });
+    return tasks.map((t) => `${t.name}:${t.level}`).join(' ');
+  };
+  assert.equal(add({}), 'a:0 b:1 c:2 d:0 new:0');
+  assert.equal(add({ atStart: true }), 'new:0 a:0 b:1 c:2 d:0');
+  assert.equal(add({ id: 'a' }), 'a:0 b:1 c:2 new:0 d:0');
+  assert.equal(add({ id: 'a', sub: true }), 'a:0 b:1 c:2 new:1 d:0');
+  assert.equal(add({ id: 'a', sub: true, atStart: true }), 'a:0 new:1 b:1 c:2 d:0');
+});
+
+test('add: level is capped, names are trimmed, empty names are ignored', () => {
+  const tasks = [task('deep', 3)];
+  run(tasks, { action: 'add', id: 'deep', sub: true, name: `  ${'x'.repeat(150)}  ` });
+  assert.equal(tasks[1].level, 3);
+  assert.equal(tasks[1].name.length, 100);
+  run(tasks, { action: 'add', name: '   ' });
+  assert.equal(tasks.length, 2);
+});
+
+test('add on a future day creates a task planned for that day', () => {
+  const t = run([], { action: 'add', name: 'x', daily: true }, DAY, TOMORROW)[0];
+  assert.equal(t.date, TOMORROW);
+  assert.equal(t.daily, false);
+});
+
+test('toggle and rename', () => {
+  const tasks = tree();
+  run(tasks, { action: 'toggle', id: 'a' });
+  assert.equal(tasks[0].done_on, DAY);
+  run(tasks, { action: 'toggle', id: 'a' });
+  assert.equal(tasks[0].done_on, null);
+  run(tasks, { action: 'rename', id: 'a', name: 'A', note: ' text ' });
+  assert.deepEqual([tasks[0].name, tasks[0].note], ['A', 'text']);
+});
+
+test('delete takes subtasks along', () => {
+  assert.equal(shape(run(tree(), { action: 'delete', id: 'a' })), 'd:0');
+  assert.equal(shape(run(tree(), { action: 'delete', id: 'b' })), 'a:0 d:0');
+});
+
+test('place: onto a task, between rows and with a clamped level', () => {
+  const place = (data) => shape(run(tree(), { action: 'place', ...data }));
+  assert.equal(place({ id: 'd', parentId: 'a' }), 'a:0 b:1 c:2 d:1');
+  assert.equal(place({ id: 'b', beforeId: 'a', level: 3 }), 'b:0 c:1 a:0 d:0');
+  assert.equal(place({ id: 'd', beforeId: 'b', level: 0 }), 'a:0 d:1 b:1 c:2');
+  assert.equal(place({ id: 'a', level: 2 }), 'd:0 a:1 b:2 c:3');
+});
+
+test('defer pauses a group and the second call resumes it', () => {
+  const tasks = tree();
+  tasks[2].date = TOMORROW;
+  run(tasks, { action: 'defer', id: 'a' });
+  assert.deepEqual(tasks.map((t) => !!t.deferred), [true, true, true, false]);
+  run(tasks, { action: 'defer', id: 'a' });
+  assert.equal(pausedIds(tasks, DAY).size, 0);
+  assert.equal(tasks[2].date, undefined);
+  assert.equal(tasks[0].resumed, DAY);
+});
+
+test('schedule: a date replaces repetition, bad values are dropped', () => {
+  const tasks = [task('a', 0, { daily: true, every: 2 })];
+  run(tasks, { action: 'schedule', id: 'a', date: TOMORROW, time: '09:30:00' });
+  const [t] = tasks;
+  assert.deepEqual([t.date, t.time, t.daily, t.every], [TOMORROW, '09:30', false, undefined]);
+  run(tasks, { action: 'schedule', id: 'a', date: 'soon', time: 'noon' });
+  assert.deepEqual([t.date, t.time], [undefined, undefined]);
+});
+
+test('repeat: interval, weekdays and turning off', () => {
+  const tasks = [task('a', 0, { date: TOMORROW, time: '10:00' })];
+  const [t] = tasks;
+  run(tasks, { action: 'repeat', id: 'a', every: 3 });
+  assert.deepEqual([t.daily, t.every, t.date, t.time], [true, 3, undefined, '10:00']);
+  run(tasks, { action: 'repeat', id: 'a', weekdays: [0, 5, 1, 9] });
+  assert.deepEqual([t.every, t.weekdays], [undefined, [1, 5, 0]]);
+  run(tasks, { action: 'repeat', id: 'a' });
+  assert.deepEqual([t.daily, t.weekdays, t.time], [false, undefined, undefined]);
+});
