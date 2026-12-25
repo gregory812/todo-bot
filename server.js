@@ -305,6 +305,28 @@ async function tg(method, body) {
 
 const LIST_BTN = '📋 Список';
 
+// characters per line in the chat list; lower it if lines still wrap on your phone
+const LINE_WIDTH = 30;
+
+// splits text by words; "used" is the room already taken on the first line
+function wrap(text, width, used = 0) {
+  const max = Math.max(width, 12);
+  const lines = [''];
+  for (let word of text.split(/\s+/).filter(Boolean)) {
+    for (;;) {
+      const room = max - (lines.length === 1 ? used : 0);
+      const line = lines.at(-1);
+      const joined = line ? `${line} ${word}` : word;
+      if (joined.length <= room) { lines[lines.length - 1] = joined; break; }
+      if (line) { lines.push(''); continue; }
+      lines[lines.length - 1] = word.slice(0, room); // a very long word is cut
+      word = word.slice(room);
+      lines.push('');
+    }
+  }
+  return lines;
+}
+
 // The list as text; a long one is split into several messages
 function textList(user) {
   const escape = (x) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -330,15 +352,17 @@ function textList(user) {
     shown[t.level] = visible;
     if (!visible) return;
     const depth = shown.slice(0, t.level).filter(Boolean).length;
-    let name = escape(t.name);
-    if (i === n) name = `<b><u>${name}</u></b>`;
+    const done = isDone(t);
+    // wrap the name by hand, because Telegram has no hanging indent
+    const stamp = t.time ? t.time.length + 3 : 0;
+    const pieces = wrap(t.name, LINE_WIDTH - depth * 3, stamp).map((piece) => {
+      const text = escape(piece);
+      if (done) return `<s>${text}</s>`;
+      return i === n ? `<b><u>${text}</u></b>` : text;
+    });
     // a done task is fully struck through; Telegram cannot strike monospace text, so it is not used
-    let time = t.time ? `[<code>${t.time}</code>] ` : '';
-    if (isDone(t)) {
-      name = `<s>${t.time ? `[${t.time}] ` : ''}${name}</s>`;
-      time = '';
-    }
-    rows.push({ depth, text: `${isDone(t) ? '✅' : i === n ? '👉' : '▫️'} ${time}${name}\n` });
+    if (t.time) pieces[0] = done ? `<s>[${t.time}] </s>${pieces[0]}` : `[<code>${t.time}</code>] ${pieces[0]}`;
+    rows.push({ depth, mark: done ? '✅' : i === n ? '👉' : '▫️', pieces });
   });
   // tree lines: go bottom-up to know whether there are siblings below on each level
   const below = [];
@@ -346,8 +370,11 @@ function textList(user) {
     const { depth } = rows[i];
     let prefix = '';
     for (let d = 1; d < depth; d++) prefix += below[d] ? '│\u2003' : '\u2003\u2003';
+    // continuation lines keep the tree lines and start where the text starts
+    const next = (depth ? `\u2002${prefix}${below[depth] ? '│\u2003' : '\u2003\u2003'}` : '') + '\u2003\u2002';
     if (depth) prefix = `\u2002${prefix}${below[depth] ? '├' : '└'} `;
-    rows[i].text = prefix + rows[i].text;
+    const { mark, pieces } = rows[i];
+    rows[i].text = `${prefix}${mark} ${pieces.join(`\n${next}`)}\n`;
     below[depth] = true;
     below.length = depth + 1;
   }
