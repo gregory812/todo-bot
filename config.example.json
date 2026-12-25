@@ -1,0 +1,5 @@
+{
+  "BOT_TOKEN": "токен от BotFather",
+  "WEBAPP_URL": "https://ваш-адрес-на-хостинге",
+  "TIMEZONE": "Europe/Kyiv"
+}

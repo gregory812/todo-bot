@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мои дела</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:var(--tg-theme-bg-color,#fff);--text:var(--tg-theme-text-color,#17212b);
+  --mute:var(--tg-theme-hint-color,#8a949d);--accent:var(--tg-theme-button-color,#2481cc);
+  --line:color-mix(in srgb,var(--mute) 25%,transparent)}
+*{box-sizing:border-box}
+body{margin:0;padding:8px 14px 100px;background:var(--bg);color:var(--text);font:17px/1.35 system-ui,sans-serif}
+h2{font-size:20px;margin:20px 0 4px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:8px;min-height:52px;border-bottom:1px solid var(--line);background:var(--bg)}
+li.drag{position:relative}
+li.drag>*{visibility:hidden}
+li.drag::after{content:"";position:absolute;left:var(--indent,0px);right:0;top:8px;bottom:8px;
+  border:2px dashed #2eb667;border-radius:10px;background:rgba(46,182,103,.12)}
+li.ghost{opacity:.65;position:fixed;z-index:10;margin:0;pointer-events:none;padding:0 8px;border-radius:10px;
+  transform:rotate(3deg) scale(1.04);box-shadow:0 14px 32px rgba(0,0,0,.3);animation:lift .15s ease-out}
+@keyframes lift{from{transform:none;box-shadow:none}}
+@media (prefers-reduced-motion:reduce){li.ghost{animation:none}}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;width:26px;height:26px;margin:0;flex:none;
+  display:grid;place-content:center;border:2px solid #9bbfa8;border-radius:50%;cursor:pointer;
+  transition:background .2s,border-color .2s,box-shadow .2s}
+input[type=checkbox]::after{content:"";width:6px;height:12px;margin-top:-3px;border:solid #fff;
+  border-width:0 3px 3px 0;border-radius:1px;transform:rotate(45deg) scale(0);transition:transform .2s cubic-bezier(.3,1.8,.5,1)}
+input[type=checkbox]:checked{border-color:#1f9d55;background:linear-gradient(145deg,#45c878,#1f9d55);
+  box-shadow:0 0 0 4px rgba(46,182,103,.18)}
+input[type=checkbox]:checked::after{transform:rotate(45deg) scale(1)}
+input[type=checkbox]:focus-visible{outline:2px solid #1f9d55;outline-offset:3px}
+.name{flex:1;min-width:0;overflow-wrap:anywhere;padding:8px 2px;cursor:grab;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.done .name{color:var(--mute);text-decoration:line-through}
+button{font:inherit;border:0;background:none;color:var(--mute);min-width:36px;height:40px;cursor:pointer}
+.off{filter:grayscale(1);opacity:.3}
+.grip{touch-action:none;cursor:grab}
+.empty{color:var(--mute);margin:8px 0}
+footer{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);
+  padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+.row{display:flex;gap:8px}
+#text{flex:1;min-width:0;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}
+.add{background:var(--accent);color:var(--tg-theme-button-text-color,#fff);border-radius:10px;padding:0 16px}
+#error{color:#d33}
+li button{min-width:30px;padding:0 4px}
+.plus{font-size:24px;color:var(--accent)}
+dialog{width:min(92vw,420px);border:1px solid var(--line);border-radius:14px;padding:16px;
+  background:var(--bg);color:var(--text);margin-top:12vh}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog input{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}
+dialog .row{flex-wrap:wrap}
+dialog .add{flex:1;height:48px}
+dialog svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+dialog button:disabled{opacity:.35}
+li.target{background:color-mix(in srgb,var(--accent) 22%,var(--bg));border-radius:8px}
+#after{margin:0 0 10px;color:var(--mute)}
+dialog .row{margin-top:16px;padding-top:16px;border-top:1px solid var(--line);gap:12px}
+dialog .add{display:grid;place-items:center;height:56px;border-radius:14px;color:#1f9d55;
+  background:rgba(46,182,103,.12);border:1.5px solid rgba(46,182,103,.45)}
+dialog .add:active:not(:disabled){background:#1f9d55;color:#fff;transform:scale(.97)}
+dialog #cancel{flex-basis:100%}
+@media (prefers-reduced-motion:reduce){input[type=checkbox],input[type=checkbox]::after{transition:none}}
+body{font-size:15px;line-height:1.3;padding:4px 10px 80px}
+li{min-height:42px;gap:6px}
+.name{padding:6px 2px}
+input[type=checkbox]{width:22px;height:22px}
+input[type=checkbox]::after{width:5px;height:10px}
+li button{min-width:32px;height:40px;padding:0;font-size:15px}
+li .grip{font-size:18px}
+li .plus{font-size:22px}
+footer{padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+#text{font-size:16px;padding:8px 10px}
+footer .add{width:44px;flex:none;padding:0;font-size:26px;line-height:1}
+footer .history{width:40px;flex:none;font-size:22px;border:1px solid var(--line);border-radius:10px;color:var(--text)}
+footer .history:disabled{opacity:.3;cursor:default}
+:root{--tree:color-mix(in srgb,var(--mute) 45%,transparent)}
+li.target{background-color:color-mix(in srgb,var(--accent) 22%,var(--bg))!important}
+li .grip{touch-action:auto;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+dialog .add[hidden]{display:none}
+li.deferred>input,li.deferred>.name,li.deferred>button{opacity:.35;filter:grayscale(1)}
+.title{margin:0;color:var(--mute);overflow-wrap:anywhere}
+dialog #close{flex-basis:100%}
+dialog .add.danger{color:#d64545;background:rgba(214,69,69,.1);border-color:rgba(214,69,69,.45)}
+li.deferred>.name{font-style:italic}
+.repeat svg{display:block;width:28px;height:28px;margin:auto;fill:none;stroke:#1f9d55;stroke-width:2.2;
+  stroke-linecap:round;stroke-linejoin:round}
+.repeat text{fill:var(--text);stroke:none;font:700 11px system-ui,sans-serif;text-anchor:middle}
+.choices{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.choices button{min-width:0;padding:0;border:1px solid var(--line);border-radius:8px;color:var(--text)}
+.choices button.active{background:#1f9d55;border-color:#1f9d55;color:#fff}
+#repeat p{margin:12px 0 6px}
+#repeatClose{flex-basis:100%}
+.repeat text.small{font-size:8px}
+#saveDays:disabled{opacity:.35}
+.repeat text.day{font-size:15px}
+.repeat text.month{font-size:10px;fill:var(--mute)}
+.dateRow{display:flex;gap:8px}
+.dateRow input{flex:1;min-width:0}
+.dateRow .add{flex:none;height:auto;padding:0 12px}
+.repeat svg{width:28px}
+.repeat text.time{font-size:11px}
+.dateRow{flex-wrap:wrap}
+.dateRow input{flex:1 1 40%}
+.dateRow .add{flex:1 1 100%;height:40px}
+#today{margin:6px 0 4px;font-size:17px}
+li.next{animation:pulse 2s ease-in-out infinite;border-radius:8px}
+li.next.drag{animation:none}
+@keyframes pulse{0%,100%{background-color:rgba(46,182,103,0)}50%{background-color:rgba(46,182,103,.28)}}
+@media (prefers-reduced-motion:reduce){li.next{animation:none;background-color:rgba(46,182,103,.18)!important}}
+/* у выполненной задачи значок повторения, даты и времени гаснет до следующего срока */
+li.done>.repeat.on{opacity:.35;filter:grayscale(1)}
+li.next>.name{font-weight:700}
+#today.sim{color:#d9822b;cursor:pointer}
+#list.view{pointer-events:none}
+footer .add:disabled{opacity:.3}
+.repeat.settings svg{width:24px;height:24px;stroke:var(--mute);stroke-width:2}
+.row.top{margin:10px 0 0;padding:0 0 12px;border-top:0;border-bottom:1px solid var(--line)}
+/* компактное окно настроек задачи */
+#repeat{margin:auto;padding:10px 12px;width:min(94vw,380px);max-height:96dvh;font-size:14px}
+#repeat p{margin:7px 0 3px}
+#repeat .title{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#repeat .row{margin-top:8px;padding-top:8px;gap:8px;flex-wrap:nowrap}
+#repeat .row.top{margin-top:6px;padding:0 0 8px}
+#repeat .add{height:34px;border-radius:10px;font-size:14px}
+#repeat svg{width:20px;height:20px}
+#repeat .choices button{height:32px}
+#repeat .dateRow{flex-wrap:nowrap;gap:6px}
+#repeat .dateRow input{flex:1 1 0;width:auto;min-width:0;height:34px;padding:4px 6px}
+#repeat .dateRow .add{flex:0 0 40px;padding:0;font-size:18px}
+#repeat #repeatClose{flex:1;height:34px}
+/* сведения о повторении, дате и времени всегда приглушены */
+.repeat.on{opacity:.45}
+li.done>.repeat.on{opacity:.3}
+#keep{grid-template-columns:repeat(5,1fr);margin:8px 0}
+#optionsClose{flex:1}
+footer .row{gap:6px}
+footer .history{width:36px;min-width:0}
+</style>
+</head>
+<body>
+<p id="error"></p>
+<h1 id="today"></h1>
+<ul id="list"><li class="empty">Загрузка…</li></ul>
+<footer>
+  <div class="row"><button class="history" id="undo" title="Отменить" aria-label="Отменить" disabled>↶</button><button class="history" id="redo" title="Вернуть" aria-label="Вернуть" disabled>↷</button><span style="flex:1"></span><button class="history" id="prevDay" title="День назад" aria-label="День назад" disabled>◀</button><button class="history" id="nextDay" title="День вперёд" aria-label="День вперёд">▶</button><span style="flex:1"></span><button class="history" id="settings" title="Настройки" aria-label="Настройки">⚙</button><button class="add" id="add" title="Добавить" aria-label="Добавить">+</button></div>
+</footer>
+<dialog id="dialog">
+  <p id="after"></p>
+  <input id="newName" placeholder="Что нужно сделать" maxlength="100">
+  <div class="row">
+    <button class="add" id="asTask" title="Задача" aria-label="Задача"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h8M17 12v8M13 16h8"/></svg></button>
+    <button class="add" id="asFirst" title="Подзадача в начало" aria-label="Подзадача в начало"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18M6 7v3h3M16 7v6M13 10h6M9 16h12M9 21h12"/></svg></button>
+    <button class="add" id="asSub" title="Подзадача в конец" aria-label="Подзадача в конец"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18M9 9h12M9 14h12M6 16v3h3M16 16v6M13 19h6"/></svg></button>
+    <button class="add" id="toStart" title="В начало списка" aria-label="В начало списка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18M12 8v12M7 13l5-5 5 5"/></svg></button>
+    <button class="add" id="toEnd" title="В конец списка" aria-label="В конец списка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M12 4v12M7 11l5 5 5-5"/></svg></button>
+    <button id="cancel">Отмена</button>
+  </div>
+</dialog>
+<dialog id="repeat">
+  <p id="repeatTitle" class="title"></p>
+  <div class="row top">
+    <button class="add" id="defer"></button>
+    <button class="add danger" id="remove" title="Удалить" aria-label="Удалить"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 3h4M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
+  </div>
+  <p>Каждые … дней</p><div class="choices" id="every"></div>
+  <p>Дни недели</p><div class="choices" id="week"></div>
+  <p>Дата и/или время</p>
+  <div class="dateRow"><input type="date" id="date" aria-label="Дата"><input type="time" id="time" aria-label="Время"><button class="add" id="saveDate" title="Назначить" aria-label="Назначить">✓</button></div>
+  <div class="row">
+    <button class="add" id="saveDays">Готово</button>
+    <button class="add" id="noRepeat">Отключить</button>
+    <button id="repeatClose">Отмена</button>
+  </div>
+</dialog>
+<script>
+window.onerror = function (message, source, line) {
+  var box = document.getElementById('error');
+  box.textContent = 'Ошибка: ' + message + ' (строка ' + line + ')';
+};
+if (!Element.prototype.replaceChildren) {
+  Element.prototype.replaceChildren = function () {
+    this.textContent = '';
+    this.append.apply(this, arguments);
+  };
+}
+</script>
+<dialog id="options">
+  <p class="title">Хранить историю, дней</p>
+  <div class="choices" id="keep"></div>
+  <p class="title">Более старая история удаляется без возможности восстановления.</p>
+  <div class="row"><button id="optionsClose">Закрыть</button></div>
+</dialog>
+<script>
+const tg = window.Telegram.WebApp;
+tg.ready(); tg.expand(); tg.disableVerticalSwipes?.();
+const $ = (id) => document.getElementById(id);
+let dragging = false;
+let keep = 90; // срок хранения истории, 0 = всё
+let offset = 0; // на сколько дней вперёд смотрим
+
+async function send(action, extra = {}) {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), 20000);
+  try {
+    const r = await fetch('/api', { method: 'POST', signal: abort.signal, body: JSON.stringify({ initData: tg.initData, action, offset, ...extra }) });
+    if (!r.ok) throw new Error(r.status === 401 ? 'Закройте и откройте список из бота.' : 'Ошибка сервера.');
+    const data = await r.json();
+    if (!dragging) (action === 'undo' || action === 'redo' ? replay : render)(data);
+    $('error').textContent = '';
+    return true;
+  } catch (e) {
+    $('error').textContent = e.name === 'AbortError'
+      ? 'Сервер не отвечает. Проверьте интернет и откройте список снова.' : 'Не удалось выполнить. ' + e.message;
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// строки, которые не сменили взаимный порядок (их «не перетаскивали»)
+function stayed(a, b) {
+  const m = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i--) {
+    for (let j = b.length - 1; j >= 0; j--) {
+      m[i][j] = a[i] === b[j] ? m[i + 1][j + 1] + 1 : Math.max(m[i + 1][j], m[i][j + 1]);
+    }
+  }
+  const same = new Set();
+  for (let i = 0, j = 0; i < a.length && j < b.length;) {
+    if (a[i] === b[j]) { same.add(a[i]); i++; j++; }
+    else if (m[i + 1][j] >= m[i][j + 1]) i++;
+    else j++;
+  }
+  return same;
+}
+
+// Отмена и возврат с анимацией: пункты «перетаскиваются» на свои места
+function replay(data) {
+  const snapshot = () => new Map([...$('list').children].filter((x) => x.dataset.id).map((x) => [x.dataset.id, {
+    rect: x.getBoundingClientRect(), level: +x.dataset.level, node: x,
+    state: x.className.replace('next', '').trim() + x.querySelector('.name').textContent + x.querySelector('.repeat').innerHTML + x.querySelector('.repeat').className,
+  }]));
+  const before = snapshot();
+  render(data);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const after = snapshot();
+  const same = stayed([...before.keys()].filter((id) => after.has(id)),
+                      [...after.keys()].filter((id) => before.has(id)));
+  const time = { duration: 550, easing: 'cubic-bezier(.4,0,.2,1)' };
+  let landed = false;
+
+  for (const [id, now] of after) {
+    const old = before.get(id);
+    if (!old) { // вернувшаяся задача
+      now.node.animate([{ opacity: 0, transform: 'translateX(-40px) rotate(3deg)' }, { opacity: 1, transform: 'none' }], time);
+      landed = true;
+      continue;
+    }
+    const x = (old.level - now.level) * 22;
+    const y = old.rect.top - now.rect.top;
+    const dragged = !same.has(id) || x !== 0;
+    if (dragged) {
+      landed = true;
+      now.node.style.position = 'relative';
+      now.node.style.zIndex = 5;
+      const lifted = 'rotate(3deg) scale(1.04)';
+      const shadow = '0 14px 32px rgba(0,0,0,.3)';
+      now.node.animate([
+        { transform: `translate(${x}px, ${y}px)`, boxShadow: 'none' },
+        { transform: `translate(${x}px, ${y}px) ${lifted}`, boxShadow: shadow, opacity: 0.65, offset: 0.2 },
+        { transform: `translate(0, 0) ${lifted}`, boxShadow: shadow, opacity: 0.65, offset: 0.8 },
+        { transform: 'none', boxShadow: 'none' },
+      ], { ...time, duration: 700 }).onfinish = () => { now.node.style.zIndex = ''; };
+    } else if (y) {
+      now.node.animate([{ transform: `translateY(${y}px)` }, { transform: 'none' }], time);
+    }
+    if (old.state !== now.state) { // галочка, название или тип
+      now.node.animate([{ background: 'rgba(46,182,103,.35)' }, { background: 'var(--bg)' }], { duration: 700 });
+    }
+  }
+
+  for (const [id, old] of before) {
+    if (after.has(id)) continue; // задача, которой больше нет
+    const copy = old.node.cloneNode(true);
+    Object.assign(copy.style, { position: 'fixed', left: old.rect.left + 'px', top: old.rect.top + 'px',
+      width: old.rect.width + 'px', pointerEvents: 'none' });
+    document.body.append(copy);
+    copy.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(60px) rotate(3deg)' }], time)
+      .onfinish = () => copy.remove();
+  }
+  if (landed) setTimeout(() => click(800, 0.18), 550);
+}
+
+function el(tag, props) { return Object.assign(document.createElement(tag), props); }
+
+// Линии, показывающие структуру группы
+function drawTree() {
+  const rows = [...$('list').children].filter((x) => x.dataset.level !== undefined);
+  const open = []; // open[n] — ниже есть ещё задача уровня n в той же группе
+  let below = 0;
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const level = +rows[i].dataset.level;
+    const layers = [];
+    const line = (x, y, w, h) =>
+      layers.push(`linear-gradient(var(--tree),var(--tree)) ${x}px ${y}/${w} ${h} no-repeat`);
+    for (let n = 1; n < level; n++) if (open[n]) line((n - 1) * 22 + 10, '0', '1.5px', '100%');
+    if (level > 0) {
+      const x = (level - 1) * 22 + 10;
+      line(x, '0', '1.5px', open[level] ? '100%' : '50%'); // спуск от родителя
+      line(x, '50%', '11px', '1.5px');                     // поворот к галочке
+    }
+    if (below > level) line(level * 22 + 10, '100%', '1.5px', 'calc(50% - 12px)');
+    rows[i].style.background = layers.join(',');
+    open[level] = true;
+    open.length = level + 1;
+    below = level;
+  }
+}
+
+// дата вверху списка: «Чт, 24 декабря»
+function showDate() {
+  const date = new Intl.DateTimeFormat('ru-RU', { timeZone: 'Europe/Kyiv', weekday: 'short', day: 'numeric', month: 'long' })
+    .format(new Date(Date.now() + offset * 86400000));
+  $('today').textContent = (offset > 0 ? '🔮 +' + offset + ' дн: ' : offset < 0 ? '🕘 ' + offset + ' дн: ' : '') + date[0].toUpperCase() + date.slice(1);
+  $('today').classList.toggle('sim', !!offset);
+}
+
+// следующее дело: первая невыполненная задача, а внутри неё первая невыполненная подзадача
+function nextTask(tasks) {
+  const open = (t) => !t.done && !t.deferred;
+  let i = tasks.findIndex(open);
+  for (let j = i + 1; i >= 0 && j < tasks.length && tasks[j].level > tasks[i].level; j++) {
+    if (open(tasks[j])) i = j;
+  }
+  return tasks[i]?.id;
+}
+
+function render(data) {
+  if (data.keep !== undefined) keep = data.keep;
+  showDate();
+  // в симуляции список только для просмотра
+  $('list').classList.toggle('view', !!offset);
+  $('add').disabled = !!offset;
+  $('prevDay').disabled = offset <= (data.min || 0);
+  $('undo').disabled = !data.canUndo;
+  $('redo').disabled = !data.canRedo;
+    const list = $('list');
+    list.replaceChildren(...data.tasks.map((t) => {
+      const li = el('li', { className: (t.done ? 'done' : '') + (t.deferred ? ' deferred' : '') });
+      li.dataset.id = t.id;
+      li.dataset.level = t.level;
+      li.style.paddingLeft = t.level * 22 + 'px';
+      const plus = el('button', { textContent: '+', className: 'plus', title: 'Добавить после этой',
+        onclick: () => openDialog(t) });
+      const box = el('input', { type: 'checkbox', checked: t.done, ariaLabel: t.name,
+        onchange: () => { tg.HapticFeedback?.impactOccurred('light'); li.classList.toggle('done', box.checked); setTimeout(() => send('toggle', { id: t.id }), 250); } });
+      const name = el('span', { className: 'name', textContent: t.name });
+      holdToDrag(name, li, list, () => {
+        const value = prompt('Изменить дело', t.name);
+        if (value) send('rename', { id: t.id, name: value });
+      });
+      const kind = el('button', { className: t.daily || t.date || t.time ? 'repeat on' : 'repeat settings',
+        title: 'Настроить задачу', innerHTML: repeatIcon(t), onclick: () => openRepeat(t) });
+      const grip = el('button', { className: 'grip', textContent: '≡', title: 'Удерживайте, чтобы перетащить' });
+      holdToDrag(grip, li, list, () => {}, 250);
+      li.append(box, name, grip, kind, plus);
+      return li;
+    }));
+    drawTree();
+    const next = nextTask(data.tasks);
+    for (const li of list.children) li.classList.toggle('next', !!next && li.dataset.id === next);
+    if (!data.tasks.length) list.append(el('li', { className: 'empty', textContent: 'Пока пусто. Добавьте дело внизу.' }));
+}
+
+// Щелчки создаются прямо в браузере, звуковые файлы не нужны
+let audio;
+const unlock = () => {
+  const Context = window.AudioContext || window.webkitAudioContext;
+  if (!Context) return;
+  if (!audio) audio = new Context();
+  if (audio.state !== 'running') audio.resume();
+};
+addEventListener('pointerdown', unlock, true);
+addEventListener('touchend', unlock, true);
+
+function click(freq = 1800, volume = 0.12) {
+  if (audio?.state !== 'running') return;
+  const now = audio.currentTime;
+  const osc = audio.createOscillator();
+  const gain = audio.createGain();
+  osc.frequency.setValueAtTime(freq, now);
+  osc.frequency.exponentialRampToValueAtTime(freq / 3, now + 0.03);
+  gain.gain.setValueAtTime(volume, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+  osc.connect(gain).connect(audio.destination);
+  osc.start(now);
+  osc.stop(now + 0.05);
+}
+
+function drag(e, li, list) {
+  e.preventDefault();
+  if (dragging) return;
+  dragging = true;
+  // подзадачи едут вместе с задачей
+  while (li.nextElementSibling && +li.nextElementSibling.dataset.level > +li.dataset.level) {
+    li.nextElementSibling.remove();
+  }
+
+  const rect = li.getBoundingClientRect();
+  const shift = e.clientY - rect.top;
+  const ghost = li.cloneNode(true);
+  ghost.classList.add('ghost');
+  ghost.classList.remove('next');
+  ghost.style.paddingLeft = li.dataset.level * 22 + 8 + 'px'; // как в списке, и больше не меняется
+  Object.assign(ghost.style, {
+    left: rect.left - 8 + 'px', top: rect.top + 'px', width: rect.width + 16 + 'px',
+  });
+  ghost.style.background = ''; // копия без линий
+  document.body.append(ghost);
+  li.classList.add('drag');
+  tg.HapticFeedback?.impactOccurred('medium');
+  click(1200, 0.15); // взяли
+
+  const startX = e.clientX;
+  let parent = null;   // подсвеченная будущая родительская задача
+  let onto = false;    // навели прямо на задачу
+  let lockY = null;    // защита от дрожания после перестановки
+
+  const indent = (level) => {
+    li.dataset.level = level;
+    li.style.paddingLeft = level * 22 + 'px';
+    li.style.setProperty('--indent', level * 22 + 'px');
+  };
+  indent(+li.dataset.level);
+  drawTree();
+
+  // родитель: ближайшая строка выше с меньшим уровнем
+  const highlight = () => {
+    let x = li.previousElementSibling;
+    while (x && +x.dataset.level >= +li.dataset.level) x = x.previousElementSibling;
+    if (x === parent) return;
+    parent?.classList.remove('target');
+    parent = x;
+    parent?.classList.add('target');
+  };
+  highlight();
+
+  const place = (next, level) => {
+    const moved = li.nextElementSibling !== next;
+    if (!moved && level === +li.dataset.level) return false;
+    if (moved) list.insertBefore(li, next);
+    indent(level);
+    drawTree();
+    highlight();
+    click(moved ? 1800 : 2100);
+    tg.HapticFeedback?.selectionChanged();
+    return moved;
+  };
+
+  const move = (ev) => {
+    ghost.style.top = ev.clientY - shift + 'px';
+    const rows = [...list.children];
+    const over = rows.find((x) => {
+      const r = x.getBoundingClientRect();
+      return ev.clientY >= r.top && ev.clientY < r.bottom;
+    });
+    const locked = lockY !== null && Math.abs(ev.clientY - lockY) < 14;
+    if (!locked) {
+      lockY = null;
+      const r = over?.getBoundingClientRect();
+      const part = r ? (ev.clientY - r.top) / r.height : 0;
+      if (over && over !== li && part > 0.25 && part < 0.75 && +over.dataset.level < 3) {
+        // на задачу: место в конце её подзадач
+        onto = true;
+        let next = over.nextElementSibling;
+        while (next && (next === li || +next.dataset.level > +over.dataset.level)) next = next.nextElementSibling;
+        if (place(next, +over.dataset.level + 1)) lockY = ev.clientY;
+      } else if (over !== li || !onto) {
+        // между строками: сдвиг вправо делает уровень глубже
+        onto = false;
+        let next = li.nextElementSibling;
+        if (over !== li) {
+          next = rows.find((x) => {
+            const box = x.getBoundingClientRect();
+            return x !== li && ev.clientY < box.top + box.height / 2;
+          }) || null;
+        }
+        let prev = next ? next.previousElementSibling : list.lastElementChild;
+        if (prev === li) prev = li.previousElementSibling;
+        const min = +(next?.dataset.level || 0);
+        const max = prev ? Math.min(+prev.dataset.level + 1, 3) : 0;
+        const steps = Math.max(0, Math.round((ev.clientX - startX) / 30));
+        if (place(next, Math.min(min + steps, max))) lockY = ev.clientY;
+      }
+    }
+    if (ev.clientY < 60) scrollBy(0, -10);
+    if (ev.clientY > innerHeight - 110) scrollBy(0, 10);
+  };
+  const end = () => {
+    removeEventListener('pointermove', move);
+    removeEventListener('pointerup', end);
+    removeEventListener('pointercancel', end);
+    ghost.remove();
+    parent?.classList.remove('target');
+    click(800, 0.18); // положили
+    li.classList.remove('drag');
+    dragging = false;
+    send('place', { id: li.dataset.id,
+      beforeId: li.nextElementSibling?.dataset.id, level: +li.dataset.level });
+  };
+  addEventListener('pointermove', move);
+  addEventListener('pointerup', end);
+  addEventListener('pointercancel', end);
+}
+
+// За название: мышью тянуть сразу, пальцем после удержания
+function holdToDrag(name, li, list, rename, delay = 350) {
+  let dragged = false;
+  name.oncontextmenu = (e) => e.preventDefault();
+  name.onclick = () => { if (!dragged) rename(); };
+
+  name.onpointerdown = (e) => {
+    dragged = false;
+    if (e.button !== 0 || dragging) return;
+    const mouse = e.pointerType === 'mouse';
+    let timer;
+
+    const stop = () => {
+      clearTimeout(timer);
+      removeEventListener('pointermove', check);
+      removeEventListener('pointerup', stop);
+      removeEventListener('pointercancel', stop);
+    };
+    const start = (clientY) => {
+      stop();
+      dragged = true;
+      drag({ preventDefault() {}, clientX: e.clientX, clientY }, li, list);
+    };
+    const check = (ev) => {
+      if (Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 8) return;
+      if (mouse) start(e.clientY); else stop();
+    };
+
+    if (!mouse) timer = setTimeout(() => start(e.clientY), delay);
+    addEventListener('pointermove', check);
+    addEventListener('pointerup', stop);
+    addEventListener('pointercancel', stop);
+  };
+}
+
+// Пока тянем задачу, страница не прокручивается пальцем
+addEventListener('touchmove', (e) => { if (dragging) e.preventDefault(); }, { passive: false });
+
+let current;
+function openDialog(task) {
+  current = task;
+  $('after').textContent = task ? 'После «' + task.name + '»' : 'Новая задача';
+  for (const id of ['asTask', 'asFirst', 'asSub']) $(id).hidden = !task;
+  for (const id of ['toStart', 'toEnd']) $(id).hidden = !!task;
+  $('newName').value = '';
+  $('asSub').disabled = task?.level >= 3;
+  $('asFirst').disabled = task?.level >= 3;
+  $('dialog').showModal();
+  $('newName').focus();
+}
+
+const DAYS = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+
+// значок: круговые стрелки с периодом, дата и время
+const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+function repeatIcon(t) {
+  if (!t.daily && !t.date && !t.time) { // ползунки: «настроить»
+    return '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 9h11M24 9h3M5 16h3M16 16h11M5 23h13M26 23h1"/>'
+      + '<circle cx="20" cy="9" r="3"/><circle cx="12" cy="16" r="3"/><circle cx="22" cy="23" r="3"/></svg>';
+  }
+  const text = (value, y, cls = '') => `<text class="${cls}" x="16" y="${y}">${value}</text>`;
+  const svg = (body, height = 32) =>
+    `<svg viewBox="0 0 32 ${height}" style="height:${height - 4}px" aria-hidden="true">${body}</svg>`;
+  if (t.date) {
+    const [, month, day] = t.date.split('-').map(Number);
+    return svg(text(day, 14, 'day') + text(MONTHS[month - 1], 24, 'month')
+      + (t.time ? text(t.time, 36, 'time') : ''), t.time ? 40 : 32);
+  }
+  if (!t.daily && t.time) return svg(text(t.time, 20, 'time'));
+  const days = (t.weekdays || []).map((d) => DAYS[d]);
+  let lines = days.length > 2 ? [days[0], '+' + (days.length - 1)] : days;
+  if (!days.length && t.daily) lines = [t.every || 1];
+  const label = lines.map((x, i) => (lines.length > 1 ? text(x, 15 + i * 8, 'small') : text(x, 20))).join('');
+  const arrows = '<path d="M4 13A12.5 12.5 0 0 1 26 8M26 2v6h-6M28 19A12.5 12.5 0 0 1 6 24M6 30v-6h6"/>';
+  return svg(arrows + label + (t.time ? text(t.time, 41, 'time') : ''), t.time ? 43 : 32);
+}
+let repeated;
+function setRepeat(value) {
+  $('repeat').close();
+  send('repeat', { id: repeated.id, ...value });
+}
+function openRepeat(task) {
+  repeated = task;
+  const label = task.deferred ? 'Вернуть' : 'Отложить';
+  Object.assign($('defer'), { title: label, ariaLabel: label,
+    innerHTML: task.deferred ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>' });
+  const act = (action) => { $('repeat').close(); send(action, { id: task.id }); };
+  $('defer').onclick = () => act('defer');
+  $('remove').onclick = () => act('delete');
+  $('repeatTitle').textContent = '«' + task.name + '»';
+  $('every').replaceChildren(...[1, 2, 3, 4, 5, 6, 7].map((n) => el('button', {
+    textContent: n, onclick: () => setRepeat({ every: n }),
+    className: task.daily && !task.weekdays && (task.every || 1) === n ? 'active' : '',
+  })));
+  // дни недели отмечаются по нескольку и сохраняются кнопкой «Готово»
+  const selected = new Set(task.weekdays || []);
+  $('saveDays').disabled = !selected.size;
+  $('week').replaceChildren(...[1, 2, 3, 4, 5, 6, 0].map((d) => {
+    const button = el('button', { textContent: DAYS[d], className: selected.has(d) ? 'active' : '' });
+    button.onclick = () => {
+      if (!selected.delete(d)) selected.add(d);
+      button.classList.toggle('active', selected.has(d));
+      $('saveDays').disabled = !selected.size;
+      click(1600);
+    };
+    return button;
+  }));
+  $('saveDays').onclick = () => setRepeat({ weekdays: [...selected] });
+  const now = new Date();
+  $('date').min = new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  $('date').value = task.date || '';
+  $('time').value = task.time || '';
+  $('saveDate').onclick = () => {
+    const date = $('date').value;
+    const time = $('time').value;
+    if (date && date !== task.date && date < $('date').min) return $('date').focus();
+    if (!date && !time && !task.date && !task.time) return $('date').focus();
+    $('repeat').close();
+    send('schedule', { id: task.id, date, time });
+  };
+  $('repeat').showModal();
+}
+$('noRepeat').onclick = () => setRepeat({});
+$('repeatClose').onclick = () => $('repeat').close();
+
+async function addAfter(sub, atStart = false) {
+  const name = $('newName').value.trim();
+  if (!name) return $('newName').focus();
+  $('dialog').close();
+  await send('add', { name, sub, atStart, id: current?.id });
+}
+$('asTask').onclick = () => addAfter(false);
+$('asSub').onclick = () => addAfter(true);
+$('asFirst').onclick = () => addAfter(true, true);
+$('cancel').onclick = () => $('dialog').close();
+
+$('add').onclick = () => openDialog(null);
+$('settings').onclick = () => {
+  $('keep').replaceChildren(...[7, 30, 90, 365, 0].map((n) => el('button', {
+    textContent: n || 'Всё', className: n === keep ? 'active' : '',
+    onclick: () => { $('options').close(); send('settings', { keep: n }); },
+  })));
+  $('options').showModal();
+};
+$('optionsClose').onclick = () => $('options').close();
+function travel(days) {
+  offset = Math.min(Math.max(days, -36500), 365);
+  click(1600);
+  send('list');
+}
+$('prevDay').onclick = () => travel(offset - 1);
+$('nextDay').onclick = () => travel(offset + 1);
+$('today').onclick = () => { if (offset) travel(0); };
+$('toStart').onclick = () => addAfter(false, true);
+$('toEnd').onclick = () => addAfter(false);
+$('undo').onclick = () => { click(1000, 0.15); send('undo'); };
+$('redo').onclick = () => { click(1500, 0.15); send('redo'); };
+$('newName').onkeydown = (e) => {
+  if (e.key !== 'Enter' || e.repeat) return;
+  e.preventDefault();
+  const start = e.ctrlKey || e.metaKey;
+  if (!current) return addAfter(false, start); // Ctrl: в начало списка, Enter или Alt: в конец
+  const sub = start || e.altKey;
+  if (sub && $('asSub').disabled) return;
+  addAfter(sub, start); // Alt: в конец группы, Ctrl: в начало
+};
+send('list');
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !dragging) send('list'); });
+</script>
+</body>
+</html>

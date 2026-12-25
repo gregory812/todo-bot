@@ -1,0 +1,6 @@
+config.json
+tasks.json
+tasks.tmp
+tasks.backup.json
+node_modules/
+*.patch
