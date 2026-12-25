@@ -41,6 +41,7 @@
     expand: ['Развернуть', 'Розгорнути', 'Expand'],
     hidePaused: ['Скрыть паузы ({n})', 'Сховати паузи ({n})', 'Hide paused ({n})'],
     showPaused: ['Показать паузы ({n})', 'Показати паузи ({n})', 'Show paused ({n})'],
+    gripOption: ['Значок ≡ у дела', 'Значок ≡ біля справи', 'The ≡ handle on tasks'],
     language: ['Язык', 'Мова', 'Language'],
     feedback: ['💬 Отзыв', '💬 Відгук', '💬 Feedback'],
     tutorial: ['❓ Обучение', '❓ Навчання', '❓ Tour'],
@@ -90,7 +91,7 @@
     tourName: ['Название', 'Назва', 'Name'],
     tourNameText: ['Нажмите, чтобы изменить название или добавить описание (📝). Левая треть не реагирует на нажатие.', 'Натисніть, щоб змінити назву або додати опис (📝). Ліва третина не реагує на натискання.', 'Tap to rename or add a description (📝). The left third ignores taps.'],
     tourDrag: ['Перетаскивание', 'Перетягування', 'Dragging'],
-    tourDragText: ['Тяните за ≡ или название (на телефоне сначала удержите). Зона 1 — верхний уровень, зона 2 — второй, правее — по месту; наведите на дело, чтобы сделать подзадачей.', 'Тягніть за ≡ або назву (на телефоні спершу утримайте). Зона 1 — верхній рівень, зона 2 — другий, правіше — за місцем; наведіть на справу, щоб зробити підзавданням.', 'Drag by ≡ or the name (on a phone, hold first). Zone 1 is the top level, zone 2 the second, further right places freely; hover over a task to make a subtask.'],
+    tourDragText: ['Тяните за название или место правее (на телефоне сначала удержите). Зона 1 — верхний уровень, зона 2 — второй, правее — по месту; наведите на дело, чтобы сделать подзадачей.', 'Тягніть за назву або місце правіше (на телефоні спершу утримайте). Зона 1 — верхній рівень, зона 2 — другий, правіше — за місцем; наведіть на справу, щоб зробити підзавданням.', 'Drag by the name or anywhere to its right (on a phone, hold first). Zone 1 is the top level, zone 2 the second, further right places freely; hover over a task to make a subtask.'],
     tourSettings: ['Настройки дела', 'Налаштування справи', 'Task settings'],
     tourSettingsText: ['Пауза, удаление, повтор через несколько дней или по дням недели, дата и время.', 'Пауза, видалення, повтор через кілька днів або за днями тижня, дата й час.', 'Pause, delete, repeat every few days or on weekdays, date and time.'],
     tourPlus: ['Добавить рядом', 'Додати поруч', 'Add next to it'],
@@ -143,7 +144,7 @@
 <b>Приложение «Мои дела»</b> (кнопка у поля ввода)
 • Галочка — отметить дело. Мигает следующее по очереди.
 • Название — изменить и добавить описание (📝). Левая треть названия не реагирует на нажатие.
-• ≡ или название — перетащить (на телефоне удержать).
+• Название и всё правее него, включая кнопки, — перетащить (на телефоне удержать).
 • При перетаскивании: зона 1 — верхний уровень, зона 2 — второй, правая часть — по месту; наведите на дело, чтобы сделать подзадачей.
 • Кнопка настроек дела — пауза, удаление, повтор через 1–7 дней или по дням недели, дата и время, отключение расписания.
 • ▾ у дела — свернуть подзадачи. Кнопка у даты скрывает дела на паузе. Обе функции отключаются в ⚙.
@@ -181,7 +182,7 @@ Ctrl+Enter — подзадача в начало (внизу: в начало)
 <b>Застосунок «Мої справи»</b> (кнопка біля поля введення)
 • Позначка — відмітити справу. Блимає наступна за чергою.
 • Назва — змінити та додати опис (📝). Ліва третина назви не реагує на натискання.
-• ≡ або назва — перетягнути (на телефоні утримати).
+• Назва й усе правіше від неї, включно з кнопками, — перетягнути (на телефоні утримати).
 • Під час перетягування: зона 1 — верхній рівень, зона 2 — другий, права частина — за місцем; наведіть на справу, щоб зробити підзавданням.
 • Кнопка налаштувань справи — пауза, видалення, повтор через 1–7 днів або за днями тижня, дата й час, вимкнення розкладу.
 • ▾ біля справи — згорнути підзавдання. Кнопка біля дати ховає справи на паузі. Обидві функції вимикаються в ⚙.
@@ -219,7 +220,7 @@ In the list: ✅ done today, 👉 next task, time in brackets.
 <b>The “My tasks” app</b> (button next to the message field)
 • Checkbox — mark a task done. The next one in line blinks.
 • Name — edit and add a description (📝). The left third of the name ignores taps.
-• ≡ or name — drag (on a phone, hold first).
+• The name and everything to its right, buttons included — drag (on a phone, hold first).
 • While dragging: zone 1 is the top level, zone 2 the second, the right part places freely; hover over a task to make a subtask.
 • Task settings button — pause, delete, repeat every 1–7 days or on weekdays, date and time, turn the schedule off.
 • ▾ next to a task — collapse subtasks. The button by the date hides paused tasks. Both can be turned off in ⚙.

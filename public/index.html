@@ -178,6 +178,9 @@ dialog .opt input[type=checkbox]{padding:0;flex:none}
 #pausedToggle{border:1px solid var(--line);border-radius:8px;padding:0 8px;height:30px;white-space:nowrap}
 #pausedToggle[hidden]{display:none}
 li.folded{display:none}
+#list li{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#list.nogrip .grip{display:none}
+#list.view li>.fold{pointer-events:auto}
 li button.fold{min-width:28px;white-space:nowrap}
 #options{margin:auto;max-height:96dvh}
 </style>
@@ -235,6 +238,7 @@ if (!Element.prototype.replaceChildren) {
   <label class="opt"><span data-t="reminders"></span><input type="checkbox" id="notify"></label>
   <label class="opt"><span data-t="foldOption"></span><input type="checkbox" id="fold"></label>
   <label class="opt"><span data-t="pausedOption"></span><input type="checkbox" id="pausedButton"></label>
+  <label class="opt"><span data-t="gripOption"></span><input type="checkbox" id="grip"></label>
   <label class="opt"><span data-t="keepTitle"></span><select id="keep"></select></label>
   <p class="hint" data-t="keepNote"></p>
   <label class="opt"><span data-t="backupTitle"></span><select id="backup"></select></label>
@@ -277,7 +281,7 @@ const $ = (id) => document.getElementById(id);
 let dragging = false;
 let keep = 90; // how long history is kept, 0 = forever
 let notify = true; // reminders in the chat
-const features = { fold: true, pausedButton: true }; // optional functions, switched in the settings
+const features = { fold: true, pausedButton: true, grip: true }; // optional functions, switched in the settings
 let shownTasks = []; // tasks of the last drawn list
 // what is collapsed and whether paused tasks are hidden is remembered on this device
 let collapsed = new Set();
@@ -297,6 +301,7 @@ const visibleRows = () => [...$('list').children].filter((x) => x.dataset.id && 
 // hides collapsed branches and paused tasks, then redraws the lines and the blinking row
 function applyView() {
   const tasks = shownTasks;
+  $('list').classList.toggle('nogrip', !features.grip);
   const rows = new Map([...$('list').children].filter((x) => x.dataset.id).map((x) => [x.dataset.id, x]));
   const next = nextTask(tasks);
   // a paused task is hidden only together with a fully paused branch, so no active subtask is left orphaned
@@ -569,7 +574,7 @@ function render(data) {
   if (data.keep !== undefined) keep = data.keep;
   if (data.backup !== undefined) backup = data.backup;
   if (data.notify !== undefined) notify = data.notify;
-  for (const name of ['fold', 'pausedButton']) if (data[name] !== undefined) features[name] = data[name];
+  for (const name of ['fold', 'pausedButton', 'grip']) if (data[name] !== undefined) features[name] = data[name];
   if (data.feedback !== undefined) $('feedbackOpen').hidden = !data.feedback;
   if (data.toured === false && !offered) { // first opening: offer the tour once, after the list is drawn
     offered = true;
@@ -594,13 +599,15 @@ function render(data) {
       const box = el('input', { type: 'checkbox', checked: task.done, ariaLabel: task.name,
         onchange: () => { tg.HapticFeedback?.impactOccurred('light'); li.classList.toggle('done', box.checked); if (box.checked) celebrate(task.level, box); setTimeout(() => send('toggle', { id: task.id }), 250); } });
       const name = el('span', { className: task.note ? 'name noted' : 'name', textContent: task.name });
-      holdToDrag(name, li, list, () => {
-        openEdit(task);
-      });
+      // dead zone: the left third of the name ignores taps, so a missed checkbox does nothing
+      name.onclick = (e) => {
+        const r = name.getBoundingClientRect();
+        if (e.clientX > r.left + r.width / 3) openEdit(task);
+      };
+      holdToDrag(li, list);
       const kind = el('button', { className: task.daily || task.date || task.time ? 'repeat on' : 'repeat settings',
         title: t('configure'), innerHTML: repeatIcon(task), onclick: () => openRepeat(task) });
       const grip = el('button', { className: 'grip', textContent: '≡', title: t('holdToDrag') });
-      holdToDrag(grip, li, list, () => {}, 250);
       const guard = el('span', { className: 'guard' });
       guard.append(box);
       li.append(guard, name, grip, kind, plus);
@@ -796,19 +803,19 @@ function drag(e, li, list) {
   addEventListener('pointercancel', end);
 }
 
-// Drag by the name: immediately with a mouse, after holding with a finger
-function holdToDrag(name, li, list, rename, delay = 350) {
+// Drag by any place of the row to the right of the checkbox, buttons included:
+// immediately with a mouse, after holding with a finger. A short tap still presses the button.
+function holdToDrag(li, list) {
   let dragged = false;
-  name.oncontextmenu = (e) => e.preventDefault();
-  name.onclick = (e) => {
-    // dead zone: the left third of the name ignores taps, so a missed checkbox does nothing
-    const r = name.getBoundingClientRect();
-    if (!dragged && e.clientX > r.left + r.width / 3) rename();
-  };
+  li.oncontextmenu = (e) => e.preventDefault();
+  // the click that ends a drag must not press what is under the pointer
+  li.addEventListener('click', (e) => { if (dragged) { e.preventDefault(); e.stopPropagation(); } }, true);
 
-  name.onpointerdown = (e) => {
+  li.onpointerdown = (e) => {
     dragged = false;
-    if (e.button !== 0 || dragging) return;
+    if (e.button !== 0 || dragging || e.target.closest('.guard')) return;
+    // past days are read-only; in a future day only the tasks planned for it can be moved
+    if (offset < 0 || (offset > 0 && !li.classList.contains('editable'))) return;
     const mouse = e.pointerType === 'mouse';
     let timer;
 
@@ -828,7 +835,7 @@ function holdToDrag(name, li, list, rename, delay = 350) {
       if (mouse) start(e.clientY); else stop();
     };
 
-    if (!mouse) timer = setTimeout(() => start(e.clientY), delay);
+    if (!mouse) timer = setTimeout(() => start(e.clientY), e.target.closest('.grip') ? 250 : 350);
     addEventListener('pointermove', check);
     addEventListener('pointerup', stop);
     addEventListener('pointercancel', stop);
@@ -985,10 +992,11 @@ function fillOptions() {
   $('notify').checked = notify;
   $('fold').checked = features.fold;
   $('pausedButton').checked = features.pausedButton;
+  $('grip').checked = features.grip;
 }
 $('lang').onchange = () => send('settings', { lang: $('lang').value });
 for (const id of ['keep', 'backup']) $(id).onchange = () => send('settings', { [id]: +$(id).value });
-for (const id of ['notify', 'fold', 'pausedButton']) $(id).onchange = () => send('settings', { [id]: $(id).checked });
+for (const id of ['notify', 'fold', 'pausedButton', 'grip']) $(id).onchange = () => send('settings', { [id]: $(id).checked });
 $('settings').onclick = () => { fillOptions(); $('options').showModal(); };
 $('pausedToggle').onclick = () => { hidePaused = !hidePaused; saveView(); applyView(); };
 $('optionsClose').onclick = () => $('options').close();
@@ -1000,7 +1008,7 @@ const TOUR = [
   [row(), 'tourTask', 'tourTaskText'],
   [row('input'), 'tourBox', 'tourBoxText'],
   [row('.name'), 'tourName', 'tourNameText'],
-  [row('.grip'), 'tourDrag', 'tourDragText'],
+  [() => row(features.grip ? '.grip' : '.name')(), 'tourDrag', 'tourDragText'],
   [row('.repeat'), 'tourSettings', 'tourSettingsText'],
   [row('.plus'), 'tourPlus', 'tourPlusText'],
   [() => $('add'), 'tourAdd', 'tourAddText'],
