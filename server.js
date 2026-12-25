@@ -19,7 +19,20 @@ const save = () => {
   fs.renameSync(file('tasks.tmp'), file('tasks.json'));
 };
 let shift = 0; // day shift used to preview other dates
-const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(Date.now() + shift * 86400000));
+// Time zone of the user being served. All task processing is synchronous, so one variable is enough:
+// every entry point has to call useZone() before it works with the list.
+let zone = TZ;
+const validZone = (tz) => {
+  if (typeof tz !== 'string' || !tz || tz.length > 64) return false;
+  try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return true; } catch { return false; }
+};
+// switches to the user's zone; a zone sent by the Mini App is remembered for the chat
+function useZone(user, tz) {
+  const u = (db[user] ||= { tasks: [] });
+  if (validZone(tz) && u.tz !== tz) { u.tz = tz; save(); }
+  zone = validZone(u.tz) ? u.tz : TZ;
+}
+const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: zone }).format(new Date(Date.now() + shift * 86400000));
 
 // One shared list: daily marks a repeating task, done_on stores the day it was checked
 if (Object.values(db).some((u) => !u.tasks)) {
@@ -46,7 +59,7 @@ function list(user) {
   for (const t of u.tasks) {
     t.level ||= 0;
     while (removed.length && removed.at(-1) >= t.level) removed.pop();
-    if (!t.daily && t.done_on && t.done_on !== today()) {
+    if (!t.daily && t.done_on && t.done_on < today()) {
       removed.push(t.level);
       continue;
     }
@@ -69,7 +82,7 @@ const size = (tasks, i) => {
 };
 // daily means repeating; every = every N days, weekdays = on these weekdays (0 = Sunday)
 // a repeating task stays checked only on the day it was completed
-const isDone = (t) => (t.daily ? t.done_on === today() : !!t.done_on);
+const isDone = (t) => (t.daily ? t.done_on >= today() : !!t.done_on);
 
 // paused: postponed by hand or scheduled for the future (the task itself or its parent)
 const planned = (t) => {
@@ -232,6 +245,7 @@ function simulate(user, days) {
 }
 
 function apply(user, data) {
+  useZone(user, data.tz);
   const offset = Math.min(Math.max(Math.trunc(data.offset) || 0, -36500), 365);
   if (data.action === 'settings') {
     list(user);
@@ -330,8 +344,9 @@ function wrap(text, width, used = 0) {
 
 // The list as text; a long one is split into several messages
 function textList(user, width = PHONE_WIDTH) {
+  useZone(user);
   const escape = (x) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const date = new Intl.DateTimeFormat('ru-RU', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'long' })
+  const date = new Intl.DateTimeFormat('ru-RU', { timeZone: zone, weekday: 'short', day: 'numeric', month: 'long' })
     .format(new Date());
   const header = `<b>${date[0].toUpperCase() + date.slice(1)}</b>\n\n`;
   const parts = [''];
@@ -348,7 +363,7 @@ function textList(user, width = PHONE_WIDTH) {
   const shown = []; // for each level: whether the task on it made it into the list
   const rows = [];
   tasks.forEach((t, i) => {
-    const visible = t.done_on === today() ? isDone(t) || open(t) : open(t);
+    const visible = t.done_on >= today() ? isDone(t) || open(t) : open(t);
     shown.length = t.level;
     shown[t.level] = visible;
     if (!visible) return;
@@ -392,10 +407,11 @@ function textList(user, width = PHONE_WIDTH) {
 
 // ONE-TIME IMPORT of a past day from a forwarded chat list (can be removed after use)
 function importList(user, text) {
+  useZone(user);
   list(user);
   if (db[user].imported) return null;
   const [header, ...lines] = text.split('\n');
-  const format = new Intl.DateTimeFormat('ru-RU', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'long' });
+  const format = new Intl.DateTimeFormat('ru-RU', { timeZone: zone, weekday: 'short', day: 'numeric', month: 'long' });
   const ago = [...Array(14).keys()].map((n) => n + 1)
     .find((n) => format.format(new Date(Date.now() - n * 86400000)) === header.trim().toLowerCase());
   if (!ago) return null;
@@ -445,7 +461,9 @@ Alt+Enter — подзадача в конец
 Ctrl+Enter — подзадача в начало (внизу: в начало)
 
 <b>Правила</b>
-Выполненные разовые дела исчезают на следующий день. Повторяющиеся остаются и ждут своего дня на паузе. Дела с будущей датой тоже на паузе. Напоминаний бот не присылает.`;
+Выполненные разовые дела исчезают на следующий день. Повторяющиеся остаются и ждут своего дня на паузе. Дела с будущей датой тоже на паузе. Напоминаний бот не присылает.
+
+Часовой пояс берётся с устройства, на котором открыто приложение. После переезда откройте приложение, чтобы обновить его и в чате.`;
 
 async function bot() {
   let offset = 0;
