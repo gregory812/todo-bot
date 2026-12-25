@@ -71,6 +71,7 @@
     holdToDrag: ['Удерживайте, чтобы перетащить', 'Утримуйте, щоб перетягнути', 'Hold to drag'],
     empty: ['Пока пусто. Добавьте дело внизу.', 'Поки порожньо. Додайте справу внизу.', 'Nothing yet. Add a task below.'],
     after: ['После «{name}»', 'Після «{name}»', 'After “{name}”'],
+    quoted: ['«{name}»', '«{name}»', '“{name}”'],
     newTask: ['Новая задача', 'Нове завдання', 'New task'],
     days: ['Вс Пн Вт Ср Чт Пт Сб', 'Нд Пн Вт Ср Чт Пт Сб', 'Su Mo Tu We Th Fr Sa'],
     months: ['янв фев мар апр мая июн июл авг сен окт ноя дек', 'січ лют бер кві тра чер лип сер вер жов лис гру', 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'],
