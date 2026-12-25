@@ -28,6 +28,7 @@ module.exports = function openStorage(dbFile, keyHex) {
   const sql = new DatabaseSync(dbFile);
   sql.exec('PRAGMA secure_delete = ON'); // overwrite replaced data instead of leaving it in the file
   sql.exec(`CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, data TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS history (user TEXT PRIMARY KEY, data TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS log (user TEXT NOT NULL, day TEXT NOT NULL, tasks TEXT NOT NULL, PRIMARY KEY (user, day));`);
   const getUser = sql.prepare('SELECT data FROM users WHERE id = ?');
   const getDays = sql.prepare('SELECT day, tasks FROM log WHERE user = ?');
@@ -40,6 +41,15 @@ module.exports = function openStorage(dbFile, keyHex) {
   const saveDay = (id, day, tasks) => {
     if (tasks) putDay.run(id, day, seal(tasks, `${id}/${day}`));
     else dropDay.run(id, day);
+  };
+
+  // undo and redo steps live in their own table, so ordinary saves do not rewrite them
+  const getHistory = sql.prepare('SELECT data FROM history WHERE user = ?');
+  const putHistory = sql.prepare('INSERT OR REPLACE INTO history (user, data) VALUES (?, ?)');
+  const saveHistory = (id, history) => putHistory.run(id, seal(history, `${id}/history`));
+  const loadHistory = (id) => {
+    const row = getHistory.get(id);
+    return row ? unseal(row.data, `${id}/history`) : null;
   };
 
   function loadUser(id) {
@@ -112,5 +122,5 @@ module.exports = function openStorage(dbFile, keyHex) {
     }
   }
 
-  return { loadUser, saveUser, saveDay, replaceLog, importJson, userIds };
+  return { loadHistory, saveHistory, loadUser, saveUser, saveDay, replaceLog, importJson, userIds };
 };

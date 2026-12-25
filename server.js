@@ -84,8 +84,9 @@ function view(user) {
   return { tasks: current.map((t) => ({ id: t.id, name: t.name, daily: t.daily, every: t.every, weekdays: t.weekdays, level: t.level, deferred: paused.has(t.id), date: t.date, time: t.time, note: t.note, done: isDone(t, today()) })) };
 }
 
-// Undo/redo history (kept in memory until restart)
+// Undo/redo history, stored in the database so that it survives a restart
 const history = {};
+const historyOf = (user) => (history[user] ||= storage.loadHistory(user) || { undo: [], redo: [] });
 // Other days are computed on a copy, nothing is changed.
 // The future is built from the current list, the past from the latest snapshot for that day.
 const dayAt = (days) => { shift = days; const d = today(); shift = 0; return d; };
@@ -128,9 +129,9 @@ function simulate(user, days) {
 // A future day's view can undo and redo only the changes made while viewing that same day
 function otherDay(user, offset) {
   const view = simulate(user, offset);
-  const h = history[user];
+  const h = historyOf(user);
   const day = dayAt(offset);
-  return { ...view, ...prefs(db[user]), canUndo: h?.undo.at(-1)?.day === day, canRedo: h?.redo.at(-1)?.day === day };
+  return { ...view, ...prefs(db[user]), canUndo: h.undo.at(-1)?.day === day, canRedo: h.redo.at(-1)?.day === day };
 }
 
 function apply(user, data) {
@@ -149,7 +150,7 @@ function apply(user, data) {
   // other days are read-only, except for planning a future one
   const planning = offset > 0 && ['add', 'rename', 'delete', 'place', 'undo', 'redo'].includes(data.action);
   if (offset && !planning) return otherDay(user, offset);
-  const h = (history[user] ||= { undo: [], redo: [] });
+  const h = historyOf(user);
   list(user);
   const day = planning ? dayAt(offset) : undefined; // the future day the change is made from
   if (planning) { // adding is always allowed
@@ -166,6 +167,7 @@ function apply(user, data) {
       const step = from.pop();
       to.push({ tasks: before, day: step.day });
       db[user].tasks = JSON.parse(step.tasks);
+      storage.saveHistory(user, h);
     }
     result = change(user, { action: 'list' });
   } else {
@@ -174,6 +176,7 @@ function apply(user, data) {
       h.undo.push({ tasks: before, day });
       if (h.undo.length > 50) h.undo.shift();
       h.redo = [];
+      storage.saveHistory(user, h);
     }
   }
   // stay on the day being viewed: the change is already in the real list
@@ -493,9 +496,10 @@ function restore(user, backup) {
   if (backup.keep !== undefined) u.keep = backup.keep;
   storage.replaceLog(user, u.log);
   save(user);
-  const h = (history[user] ||= { undo: [], redo: [] });
+  const h = historyOf(user);
   h.undo = [{ tasks: before }]; // the list can be brought back with the undo button
   h.redo = [];
+  storage.saveHistory(user, h);
 }
 
 const buttons = (t) => ({ inline_keyboard: [[{ text: t('phone'), callback_data: 'list' },
