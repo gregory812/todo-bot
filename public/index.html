@@ -285,7 +285,7 @@ const $ = (id) => document.getElementById(id);
 let dragging = false;
 let keep = 90; // how long history is kept, 0 = forever
 let notify = true; // reminders in the chat
-const features = { fold: true, pausedButton: true, grip: true, mascot: true }; // optional functions, switched in the settings
+const features = { fold: true, pausedButton: true, grip: true, mascot: false }; // optional functions, switched in the settings
 let shownTasks = []; // tasks of the last drawn list
 // what is collapsed and whether paused tasks are hidden is remembered on this device
 let collapsed = new Set();
@@ -911,7 +911,7 @@ function openRepeat(task) {
   const act = (action) => { $('repeat').close(); send(action, { id: task.id }); };
   $('defer').onclick = () => act('defer');
   $('remove').onclick = () => act('delete');
-  $('repeatTitle').textContent = '«' + task.name + '»';
+  $('repeatTitle').textContent = t('quoted', { name: task.name });
   $('every').replaceChildren(...[1, 2, 3, 4, 5, 6, 7].map((n) => el('button', {
     textContent: n, onclick: () => setRepeat({ every: n }),
     className: task.daily && !task.weekdays && (task.every || 1) === n ? 'active' : '',
