@@ -454,32 +454,6 @@ function textList(user, width = PHONE_WIDTH) {
   return parts;
 }
 
-// ONE-TIME IMPORT of a past day from a forwarded chat list (can be removed after use)
-function importList(user, text) {
-  useZone(user);
-  list(user);
-  if (db[user].imported) return null;
-  const [header, ...lines] = text.split('\n');
-  const format = new Intl.DateTimeFormat('ru-RU', { timeZone: zone, weekday: 'short', day: 'numeric', month: 'long' });
-  const ago = [...Array(14).keys()].map((n) => n + 1)
-    .find((n) => format.format(new Date(Date.now() - n * 86400000)) === header.trim().toLowerCase());
-  if (!ago) return null;
-  const day = dayAt(-ago);
-  const tasks = lines.flatMap((line) => {
-    const m = line.match(/^([\s│├└]*)(✅|👉|▫️?|⬜)\s*(?:\[(\d\d:\d\d)\]\s*)?(.+)$/u);
-    if (!m) return [];
-    const level = m[1] ? Math.min(Math.max(Math.round((m[1].length - 1) / 2), 1), 3) : 0;
-    return [{ id: crypto.randomUUID(), name: m[4].trim(), level, time: m[3], daily: false,
-      done_on: m[2] === '✅' ? day : null }];
-  });
-  if (!tasks.length) return null;
-  (db[user].log ||= {})[day] = tasks;
-  db[user].imported = true;
-  storage.saveDay(user, day, tasks);
-  save(user);
-  return { day, count: tasks.length };
-}
-
 const HELP = `<b>Список дел: справка</b>
 
 <b>Чат</b>
@@ -716,10 +690,6 @@ async function bot() {
           await send('Задачи добавляются в «Мои дела» кнопкой «+». Обычные сообщения здесь остаются вашими заметками.', { reply_markup: buttons });
         }
         // plain text stays in the chat as a note: the bot does not reply
-        if (!q && m.text) { // one-time import of a past day
-          const done = importList(user, m.text);
-          if (done) await send(`История за ${done.day} сохранена, задач: ${done.count}.`);
-        }
       }
     } catch (e) {
       console.error(e.message);
