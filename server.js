@@ -356,7 +356,7 @@ function textList(user, width = PHONE_WIDTH) {
     const done = isDone(t);
     // wrap the name by hand, because Telegram has no hanging indent
     const stamp = t.time ? t.time.length + 3 : 0;
-    const pieces = wrap(t.name, width - depth * 3, stamp).map((piece) => {
+    const pieces = wrap(t.name, width - depth * 5, stamp).map((piece) => {
       const text = escape(piece);
       if (done) return `<s>${text}</s>`;
       return i === n ? `<b><u>${text}</u></b>` : text;
@@ -372,7 +372,10 @@ function textList(user, width = PHONE_WIDTH) {
     let prefix = '';
     for (let d = 1; d < depth; d++) prefix += below[d] ? '│\u2003' : '\u2003\u2003';
     // continuation lines keep the tree lines and start where the text starts
-    const next = (depth ? `\u2002${prefix}${below[depth] ? '│\u2003' : '\u2003\u2003'}` : '') + '\u2003\u2002';
+    // a task with subtasks also gets a line leading down to them
+    const hasChild = rows[i + 1]?.depth > depth;
+    const own = depth ? `\u2002${prefix}${below[depth] ? '│\u2003' : '\u2003\u2003'}` : (hasChild ? '\u2002' : '');
+    const next = own + (hasChild ? '│\u2002' : '\u2003\u2002');
     if (depth) prefix = `\u2002${prefix}${below[depth] ? '├' : '└'} `;
     const { mark, pieces } = rows[i];
     rows[i].text = `${prefix}${mark} ${pieces.join(`\n${next}`)}\n`;
