@@ -300,6 +300,11 @@ li button.fold{min-width:28px;white-space:nowrap}
 [data-check="party"] input[type=checkbox]:checked{border-color:#d9498f;background:transparent;box-shadow:0 0 0 4px color-mix(in srgb,#d9498f 18%,transparent)}
 [data-check="party"] input[type=checkbox]::after{content:"\1F389";width:auto;height:auto;margin:0;border:0;color:#d9498f;font-size:15px;font-weight:700;line-height:1;transform:scale(0)}
 [data-check="party"] input[type=checkbox]:checked::after{transform:scale(1)}
+/* a header wider than the screen makes phones widen the page, and the fixed footer slides below the screen */
+.head{flex-wrap:wrap}
+.head #today{min-width:0}
+#tipsOpen{margin-left:auto}
+.head button{flex:none}
 #checkOpen{width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:0}
 #checkOpen>[data-check]{display:flex;align-items:center;gap:8px}
 #checkOpen input,#checkStyles input{pointer-events:none;padding:0;flex:none}
