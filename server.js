@@ -4,7 +4,7 @@ const path = require('path');
 const crypto = require('crypto');
 const openStorage = require('./storage');
 const { LANGS, DEFAULT, translator } = require('./public/i18n');
-const { due, prune, size, isDone, pausedIds, applyChange } = require('./tasks');
+const { parseTask, due, prune, size, isDone, pausedIds, applyChange } = require('./tasks');
 
 const file = (name) => path.join(__dirname, name);
 const cfg = fs.existsSync(file('config.json'))
@@ -258,7 +258,7 @@ const LIST_BTN = '📋 Список';
 const hasApp = URL_APP.startsWith('https://') && !URL_APP.includes('ваш');
 
 const menuButton = (t) => ({ type: 'web_app', text: t('appName'), web_app: { url: URL_APP } });
-const commands = (t) => [['list', 'cmdList'], ['listpc', 'cmdListPc'], ['backup', 'cmdBackup'], ['help', 'cmdHelp']]
+const commands = (t) => [['add', 'cmdAdd'], ['list', 'cmdList'], ['listpc', 'cmdListPc'], ['backup', 'cmdBackup'], ['help', 'cmdHelp']]
   .map(([command, key]) => ({ command, description: t(key) }));
 
 // the command menu and the app button of one chat follow the chosen language
@@ -560,6 +560,13 @@ async function handleUpdate(user, q, m) {
     }
   } else if (m.text === LIST_BTN || m.text === '/list') {
     await sendList(PHONE_WIDTH);
+  } else if (/^\/add(\s|$)/.test(m.text)) {
+    const task = parseTask(m.text.slice('/add'.length));
+    if (!task.name) await send(t('addHow'));
+    else {
+      apply(user, { action: 'add', ...task }); // the same path as in the Mini App, so it can be undone there
+      await send(t('added', { name: task.name.slice(0, 100) + (task.time ? ` (${task.time})` : '') }), { reply_markup: buttons(t) });
+    }
   } else if (m.text === '/help') {
     await sendHelp();
   } else if (m.text === '/backup') {

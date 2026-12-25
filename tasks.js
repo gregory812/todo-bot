@@ -54,6 +54,13 @@ const pausedIds = (tasks, day) => {
 };
 
 // applies one action to the list in place; day = today, planDate = the future day being viewed
+// "Buy bread 18:00" -> name and time; the time is optional and comes last
+function parseTask(text) {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  const m = clean.match(/^(.+) ([01]?\d|2[0-3]):([0-5]\d)$/);
+  return m ? { name: m[1], time: `${m[2].padStart(2, '0')}:${m[3]}` } : { name: clean };
+}
+
 function applyChange(tasks, { action, id, name, daily, sub, beforeId, parentId, level: wanted, atStart, every, weekdays, date, time, note }, day, planDate) {
   const clean = String(name || '').trim().slice(0, 100);
   const i = tasks.findIndex((t) => t.id === id);
@@ -61,6 +68,7 @@ function applyChange(tasks, { action, id, name, daily, sub, beforeId, parentId, 
 
   if (action === 'add' && clean) {
     const item = { id: crypto.randomUUID(), name: clean, daily: !!daily, done_on: null, level: 0 };
+    if (/^([01]\d|2[0-3]):[0-5]\d$/.test(time || '')) item.time = time;
     if (planDate) Object.assign(item, { daily: false, date: planDate }); // added while viewing a future day
     if (!task) {
       if (atStart) tasks.unshift(item);
@@ -151,4 +159,4 @@ function due(tasks, day, minutes, late = 10) {
   });
 }
 
-module.exports = { due, prune, size, isDone, planned, pausedIds, applyChange };
+module.exports = { parseTask, due, prune, size, isDone, planned, pausedIds, applyChange };

@@ -109,6 +109,9 @@
     phone: ['📱 Список', '📱 Список', '📱 List'],
     pc: ['💻 Список', '💻 Список', '💻 List'],
     helpButton: ['❓ Справка', '❓ Довідка', '❓ Help'],
+    cmdAdd: ['Добавить дело', 'Додати справу', 'Add a task'],
+    addHow: ['Напишите дело после команды, например: /add Купить хлеб 18:00', 'Напишіть справу після команди, наприклад: /add Купити хліб 18:00', 'Write the task after the command, for example: /add Buy bread 18:00'],
+    added: ['Добавлено: {name}', 'Додано: {name}', 'Added: {name}'],
     cmdList: ['Список для телефона', 'Список для телефона', 'List for phone'],
     cmdListPc: ['Список для ПК', 'Список для ПК', 'List for PC'],
     cmdBackup: ['Прислать бэкап', 'Надіслати резервну копію', 'Send a backup'],
@@ -127,11 +130,12 @@
     replace: ['Заменить', 'Замінити', 'Replace'],
     yourId: ['Ваш ID: {id}', 'Ваш ID: {id}', 'Your ID: {id}'],
     keyboardRemoved: ['Клавиатура внизу убрана.', 'Клавіатуру внизу прибрано.', 'The bottom keyboard was removed.'],
-    addHint: ['Задачи добавляются в «Мои дела» кнопкой «+». Обычные сообщения здесь остаются вашими заметками.', 'Завдання додаються в «Мої справи» кнопкою «+». Звичайні повідомлення тут залишаються вашими нотатками.', 'Add tasks in “My tasks” with the “+” button. Ordinary messages here stay as your notes.'],
+    addHint: ['Задачи добавляются в «Мои дела» кнопкой «+» или командой /add. Обычные сообщения здесь остаются вашими заметками.', 'Завдання додаються в «Мої справи» кнопкою «+» або командою /add. Звичайні повідомлення тут залишаються вашими нотатками.', 'Add tasks in “My tasks” with the “+” button or the /add command. Ordinary messages here stay as your notes.'],
     help: [
       `<b>Список дел: справка</b>
 
 <b>Чат</b>
+/add Купить хлеб 18:00 — добавить дело в конец списка (время необязательно)
 /list или «📱 Список» — дела на сегодня для телефона
 /listpc или «💻 Список» — то же для ПК
 /backup — прислать бэкап (файл JSON без шифрования)
@@ -170,6 +174,7 @@ Ctrl+Enter — подзадача в начало (внизу: в начало)
       `<b>Список справ: довідка</b>
 
 <b>Чат</b>
+/add Купити хліб 18:00 — додати справу в кінець списку (час необовʼязковий)
 /list або «📱 Список» — справи на сьогодні для телефона
 /listpc або «💻 Список» — те саме для ПК
 /backup — надіслати резервну копію (файл JSON без шифрування)
@@ -208,6 +213,7 @@ Ctrl+Enter — підзавдання на початок (внизу: на по
       `<b>To-do list: help</b>
 
 <b>Chat</b>
+/add Buy bread 18:00 — add a task to the end of the list (time is optional)
 /list or “📱 List” — today’s tasks for a phone
 /listpc or “💻 List” — the same for a PC
 /backup — get a backup (unencrypted JSON file)

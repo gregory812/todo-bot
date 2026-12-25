@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { due, prune, isDone, planned, pausedIds, applyChange } = require('../tasks');
+const { parseTask, due, prune, isDone, planned, pausedIds, applyChange } = require('../tasks');
 
 const DAY = '2026-12-25'; // Friday
 const YESTERDAY = '2026-12-24';
@@ -150,4 +150,11 @@ test('due: only active unfinished tasks whose time has just come', () => {
   assert.deepEqual(ids(9 * 60 + 39), ['now', 'today']);
   assert.deepEqual(ids(9 * 60 + 29), []);
   assert.deepEqual(ids(9 * 60 + 40), []);
+});
+
+test('parseTask takes an optional time from the end', () => {
+  assert.deepEqual(parseTask(' Buy  bread 9:05 '), { name: 'Buy bread', time: '09:05' });
+  assert.deepEqual(parseTask('Call at 25:00'), { name: 'Call at 25:00' });
+  assert.deepEqual(parseTask('18:00'), { name: '18:00' });
+  assert.equal(run([], { action: 'add', ...parseTask('x 18:00') })[0].time, '18:00');
 });
