@@ -114,7 +114,7 @@ li.done>.repeat.on{opacity:.35;filter:grayscale(1)}
 li.next>.name{font-weight:700}
 #today.sim{color:#d9822b;cursor:pointer}
 #list.view{pointer-events:none}
-.fox{position:fixed;z-index:21;pointer-events:none}
+.dancer{position:fixed;z-index:21;pointer-events:none}
 /* guided tour: a transparent full-screen dialog with a spotlight and a tip */
 #tour{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:transparent;overflow:hidden}
 #tour::backdrop{background:transparent}
@@ -223,7 +223,7 @@ li button.fold{min-width:28px;white-space:nowrap}
   </div>
 </dialog>
 <script src="/i18n.js"></script>
-<script src="/fox.js"></script>
+<script src="/dancer.js"></script>
 <script>
 window.onerror = function (message, source, line) {
   var box = document.getElementById('error');
@@ -502,8 +502,8 @@ function draw() {
 // the mascot lives outside the list, so redrawing the list does not interrupt it
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 function showMascot(li, happy) {
-  if (features.mascot && !calm()) Fox.show(li.getBoundingClientRect(), happy);
-  else Fox.stop();
+  if (features.mascot && !calm()) Dancer.show(li.getBoundingClientRect(), happy);
+  else Dancer.stop();
 }
 
 function celebrate(level, box) {
@@ -592,7 +592,7 @@ function render(data) {
   if (data.backup !== undefined) backup = data.backup;
   if (data.notify !== undefined) notify = data.notify;
   for (const name of ['fold', 'pausedButton', 'grip', 'mascot']) if (data[name] !== undefined) features[name] = data[name];
-  if (data.mascot && !calm()) Fox.load(); // ready before the first checkbox
+  if (data.mascot && !calm()) Dancer.load(); // ready before the first checkbox
   if (data.feedback !== undefined) $('feedbackOpen').hidden = !data.feedback;
   if (data.toured === false && !offered) { // first opening: offer the tour once, after the list is drawn
     offered = true;
