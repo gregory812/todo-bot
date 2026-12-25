@@ -18,10 +18,10 @@ const save = () => {
   fs.writeFileSync(file('tasks.tmp'), JSON.stringify(db));
   fs.renameSync(file('tasks.tmp'), file('tasks.json'));
 };
-let shift = 0; // сдвиг в днях для просмотра «будущего»
+let shift = 0; // day shift used to preview other dates
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(Date.now() + shift * 86400000));
 
-// Один общий список: daily отличает ежедневное дело, done_on хранит день отметки
+// One shared list: daily marks a repeating task, done_on stores the day it was checked
 if (Object.values(db).some((u) => !u.tasks)) {
   if (fs.existsSync(file('tasks.json'))) fs.copyFileSync(file('tasks.json'), file('tasks.backup.json'));
   for (const u of Object.values(db)) {
@@ -40,9 +40,9 @@ if (Object.values(db).some((u) => !u.tasks)) {
 
 function list(user) {
   const u = (db[user] ||= { tasks: [] });
-  // выполненные обычные дела живут до конца дня; их подзадачи поднимаются на освободившееся место
+  // finished one-off tasks live until the end of the day; their subtasks move up into the freed place
   const kept = [];
-  const removed = []; // уровни удалённых родителей текущей задачи
+  const removed = []; // levels of removed ancestors of the current task
   for (const t of u.tasks) {
     t.level ||= 0;
     while (removed.length && removed.at(-1) >= t.level) removed.pop();
@@ -56,32 +56,32 @@ function list(user) {
   u.tasks = kept;
   for (const t of u.tasks) {
     t.id ||= crypto.randomUUID();
-    if (t.weekday != null) { t.weekdays = [t.weekday]; delete t.weekday; } // из прошлой версии
+    if (t.weekday != null) { t.weekdays = [t.weekday]; delete t.weekday; } // migrate data from the previous version
   }
   return u.tasks;
 }
 
-// сколько строк занимает задача вместе с подзадачами
+// number of rows a task occupies together with its subtasks
 const size = (tasks, i) => {
   let n = 1;
   while (i + n < tasks.length && tasks[i + n].level > tasks[i].level) n++;
   return n;
 };
-// daily — задача повторяется; every — раз в N дней, weekdays — по дням недели (0 = вс)
-// галочка повторяющейся задачи держится только в день отметки
+// daily means repeating; every = every N days, weekdays = on these weekdays (0 = Sunday)
+// a repeating task stays checked only on the day it was completed
 const isDone = (t) => (t.daily ? t.done_on === today() : !!t.done_on);
 
-// на паузе: отложенные вручную и запланированные на будущее (сами или их родитель)
+// paused: postponed by hand or scheduled for the future (the task itself or its parent)
 const planned = (t) => {
   if (t.date) return t.date > today();
   if (!t.daily || isDone(t) || t.resumed === today()) return false;
   if (t.weekdays) return !t.weekdays.includes(new Date(today()).getUTCDay());
-  // интервал: ждём, пока с отметки не пройдёт нужное число дней
+  // interval: wait until enough days have passed since completion
   return !!t.done_on && (Date.parse(today()) - Date.parse(t.done_on)) / 86400000 < (t.every || 1);
 };
 const pausedIds = (tasks) => {
   const paused = new Set();
-  let waiting = Infinity; // уровень задачи с будущей датой, внутри группы которой мы находимся
+  let waiting = Infinity; // level of the future-dated task whose group we are inside
   for (const t of tasks) {
     if (t.level <= waiting) waiting = Infinity;
     if (planned(t) && waiting === Infinity) waiting = t.level;
@@ -103,10 +103,10 @@ function change(user, { action, id, name, daily, sub, beforeId, parentId, level:
       else tasks.push(item);
     } else if (sub) {
       item.level = Math.min(task.level + 1, 3);
-      item.deferred = !!task.deferred; // подзадача отложенной тоже отложена
+      item.deferred = !!task.deferred; // a subtask of a postponed task is postponed too
       tasks.splice(atStart ? i + 1 : i + size(tasks, i), 0, item);
     } else {
-      // задача того же уровня: после выбранной и всех её подзадач
+      // task of the same level: after the selected one and all its subtasks
       item.level = task.level;
       tasks.splice(i + size(tasks, i), 0, item);
     }
@@ -115,12 +115,12 @@ function change(user, { action, id, name, daily, sub, beforeId, parentId, level:
     if (action === 'toggle') task.done_on = isDone(task) ? null : today();
     if (action === 'rename' && clean) task.name = clean;
     if (action === 'delete') tasks.splice(i, size(tasks, i));
-    if (action === 'defer') { // отложить или вернуть вместе с подзадачами
+    if (action === 'defer') { // postpone or resume together with subtasks
       const deferred = !pausedIds(tasks).has(task.id);
       for (const t of tasks.slice(i, i + size(tasks, i))) {
         t.deferred = deferred;
-        if (!deferred && t.date > today()) delete t.date; // «play» отменяет ожидание даты
-        if (!deferred) t.resumed = today(); // и на сегодня будит задачу с днями недели
+        if (!deferred && t.date > today()) delete t.date; // "play" cancels waiting for the date
+        if (!deferred) t.resumed = today(); // and wakes a weekday task for today
         else delete t.resumed;
       }
     }
@@ -128,10 +128,10 @@ function change(user, { action, id, name, daily, sub, beforeId, parentId, level:
       const block = tasks.splice(i, size(tasks, i));
       const p = tasks.findIndex((t) => t.id === parentId);
       let j, level;
-      if (p >= 0) { // бросили на задачу: последняя подзадача
+      if (p >= 0) { // dropped onto a task: becomes its last subtask
         j = p + size(tasks, p);
         level = Math.min(tasks[p].level + 1, 3);
-      } else { // бросили между строками: уровень нижней соседки
+      } else { // dropped between rows: takes the level of the row below
         j = tasks.findIndex((t) => t.id === beforeId);
         if (j < 0) j = tasks.length;
         const min = tasks[j]?.level || 0;
@@ -142,11 +142,11 @@ function change(user, { action, id, name, daily, sub, beforeId, parentId, level:
       for (const t of block) t.level = Math.min(t.level + delta, 3);
       tasks.splice(j, 0, ...block);
     }
-    if (action === 'schedule') { // дата и/или время
+    if (action === 'schedule') { // date and/or time
       const valid = (x, re) => (re.test(x || '') ? x : undefined);
       task.date = valid(date, /^\d{4}-\d{2}-\d{2}$/);
       task.time = valid(time, /^\d{2}:\d{2}/)?.slice(0, 5);
-      if (task.date) { // дата заменяет повторение
+      if (task.date) { // a date replaces repetition
         const done = isDone(task);
         delete task.every;
         delete task.weekdays;
@@ -155,7 +155,7 @@ function change(user, { action, id, name, daily, sub, beforeId, parentId, level:
       }
     }
     if (action === 'repeat') {
-      if (every === undefined && weekdays === undefined) delete task.time; // «Отключить»
+      if (every === undefined && weekdays === undefined) delete task.time; // the "turn off" button
       const done = isDone(task);
       const last = task.daily ? task.done_on : null;
       delete task.every;
@@ -163,7 +163,7 @@ function change(user, { action, id, name, daily, sub, beforeId, parentId, level:
       delete task.date;
       if (Number.isInteger(every) && every >= 1 && every <= 7) task.every = every;
       else if (Array.isArray(weekdays)) {
-        const days = [1, 2, 3, 4, 5, 6, 0].filter((d) => weekdays.includes(d)); // с понедельника
+        const days = [1, 2, 3, 4, 5, 6, 0].filter((d) => weekdays.includes(d)); // starting from Monday
         if (days.length) task.weekdays = days;
       }
       task.daily = task.every !== undefined || task.weekdays !== undefined;
@@ -174,17 +174,17 @@ function change(user, { action, id, name, daily, sub, beforeId, parentId, level:
   return view(user);
 }
 
-// снимок дня: последнее состояние списка; keep — сколько дней хранить (0 = всю историю)
+// daily snapshot: the last state of the list; keep = days to store (0 = whole history)
 const keepDays = (u) => u.keep ?? 90;
 function remember(user) {
   const u = db[user];
   const log = (u.log ||= {});
   const days = Object.keys(log).sort();
   const last = days.filter((d) => d < today()).at(-1);
-  // одинаковые дни не дублируем, чтобы файл не разрастался
+  // do not duplicate identical days, so the file does not bloat
   if (last && JSON.stringify(log[last]) === JSON.stringify(u.tasks)) delete log[today()];
   else log[today()] = structuredClone(u.tasks);
-  if (keepDays(u)) { // из более старых оставляем последний: с него начинается хранимый период
+  if (keepDays(u)) { // keep the last of the older ones: the stored period starts from it
     const cutoff = dayAt(-keepDays(u));
     for (const day of days.filter((d) => d < cutoff).slice(0, -1)) delete log[day];
   }
@@ -198,12 +198,12 @@ function view(user) {
   return { tasks: current.map((t) => ({ id: t.id, name: t.name, daily: t.daily, every: t.every, weekdays: t.weekdays, level: t.level, deferred: paused.has(t.id), date: t.date, time: t.time, done: isDone(t) })) };
 }
 
-// История для отмены и повтора (хранится в памяти до перезапуска)
+// Undo/redo history (kept in memory until restart)
 const history = {};
-// Другие дни: считаем на копии, ничего не изменяя.
-// Будущее строится от текущего списка, прошлое от последнего снимка на тот день.
+// Other days are computed on a copy, nothing is changed.
+// The future is built from the current list, the past from the latest snapshot for that day.
 const dayAt = (days) => { shift = days; const d = today(); shift = 0; return d; };
-const firstDay = (user) => { // самый ранний день истории (0 или отрицательное число)
+const firstDay = (user) => { // earliest day in history (0 or negative)
   const first = Object.keys(db[user].log || {}).sort()[0];
   const min = first ? Math.round((Date.parse(first) - Date.parse(today())) / 86400000) : 0;
   return keepDays(db[user]) ? Math.max(min, -keepDays(db[user])) : min;
@@ -260,7 +260,7 @@ function apply(user, data) {
   return { ...result, keep: keepDays(db[user]), min: firstDay(user), canUndo: h.undo.length > 0, canRedo: h.redo.length > 0 };
 }
 
-// Проверяем, что запрос действительно пришёл из Telegram
+// Make sure the request really comes from Telegram
 function userFrom(initData) {
   const params = new URLSearchParams(initData);
   const hash = params.get('hash');
@@ -302,7 +302,7 @@ async function tg(method, body) {
 
 const LIST_BTN = '📋 Список';
 
-// Список в виде текста; длинный делится на несколько сообщений
+// The list as text; a long one is split into several messages
 function textList(user) {
   const escape = (x) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const date = new Intl.DateTimeFormat('ru-RU', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'long' })
@@ -313,13 +313,13 @@ function textList(user) {
   const paused = pausedIds(tasks);
   const open = (t) => !isDone(t) && !paused.has(t.id);
 
-  // следующее дело (выделяется жирным), как в Mini App
+  // next task (shown in bold), same as in the Mini App
   let n = tasks.findIndex(open);
   for (let j = n + 1; n >= 0 && j < tasks.length && tasks[j].level > tasks[n].level; j++) {
     if (open(tasks[j])) n = j;
   }
 
-  const shown = []; // для каждого уровня: попала ли задача на нём в список
+  const shown = []; // for each level: whether the task on it made it into the list
   const rows = [];
   tasks.forEach((t, i) => {
     const visible = t.done_on === today() ? isDone(t) || open(t) : open(t);
@@ -329,7 +329,7 @@ function textList(user) {
     const depth = shown.slice(0, t.level).filter(Boolean).length;
     let name = escape(t.name);
     if (i === n) name = `<b><u>${name}</u></b>`;
-    // у выполненной зачёркнуто всё; моноширинный шрифт Telegram не зачёркивает, поэтому без него
+    // a done task is fully struck through; Telegram cannot strike monospace text, so it is not used
     let time = t.time ? `[<code>${t.time}</code>] ` : '';
     if (isDone(t)) {
       name = `<s>${t.time ? `[${t.time}] ` : ''}${name}</s>`;
@@ -337,7 +337,7 @@ function textList(user) {
     }
     rows.push({ depth, text: `${isDone(t) ? '✅' : i === n ? '👉' : '▫️'} ${time}${name}\n` });
   });
-  // линии дерева: идём снизу вверх, чтобы знать, есть ли ниже «соседи» на каждом уровне
+  // tree lines: go bottom-up to know whether there are siblings below on each level
   const below = [];
   for (let i = rows.length - 1; i >= 0; i--) {
     const { depth } = rows[i];
@@ -356,7 +356,7 @@ function textList(user) {
   return parts;
 }
 
-// РАЗОВЫЙ ИМПОРТ прошлого дня из пересланного списка чата (после использования можно удалить)
+// ONE-TIME IMPORT of a past day from a forwarded chat list (can be removed after use)
 function importList(user, text) {
   list(user);
   if (db[user].imported) return null;
@@ -391,7 +391,7 @@ async function bot() {
         { offset, timeout: 30, allowed_updates: ['message', 'callback_query'] });
       for (const u of updates) {
         offset = u.update_id + 1;
-        const q = u.callback_query; // нажата кнопка под сообщением
+        const q = u.callback_query; // a button under a message was pressed
         const m = q ? q.message : u.message;
         if (!m || m.chat.type !== 'private' || (!q && !m.text)) continue;
         const user = String(q ? q.from.id : m.from.id);
@@ -413,8 +413,8 @@ async function bot() {
           await send('Клавиатура внизу убрана.', { reply_markup: { remove_keyboard: true } });
           await send('Задачи добавляются в «Мои дела» кнопкой «+». Обычные сообщения здесь остаются вашими заметками.', { reply_markup: buttons });
         }
-        // обычный текст остаётся в чате как заметка: бот на него не отвечает
-        if (!q) { // разовый импорт прошлого дня
+        // plain text stays in the chat as a note: the bot does not reply
+        if (!q) { // one-time import of a past day
           const done = importList(user, m.text);
           if (done) await send(`История за ${done.day} сохранена, задач: ${done.count}.`);
         }

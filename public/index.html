@@ -109,7 +109,7 @@ li.next{animation:pulse 2s ease-in-out infinite;border-radius:8px}
 li.next.drag{animation:none}
 @keyframes pulse{0%,100%{background-color:rgba(46,182,103,0)}50%{background-color:rgba(46,182,103,.28)}}
 @media (prefers-reduced-motion:reduce){li.next{animation:none;background-color:rgba(46,182,103,.18)!important}}
-/* у выполненной задачи значок повторения, даты и времени гаснет до следующего срока */
+/* for a done task the repeat, date and time icon fades until the next due day */
 li.done>.repeat.on{opacity:.35;filter:grayscale(1)}
 li.next>.name{font-weight:700}
 #today.sim{color:#d9822b;cursor:pointer}
@@ -117,7 +117,7 @@ li.next>.name{font-weight:700}
 footer .add:disabled{opacity:.3}
 .repeat.settings svg{width:24px;height:24px;stroke:var(--mute);stroke-width:2}
 .row.top{margin:10px 0 0;padding:0 0 12px;border-top:0;border-bottom:1px solid var(--line)}
-/* компактное окно настроек задачи */
+/* compact task settings dialog */
 #repeat{margin:auto;padding:10px 12px;width:min(94vw,380px);max-height:96dvh;font-size:14px}
 #repeat p{margin:7px 0 3px}
 #repeat .title{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -130,7 +130,7 @@ footer .add:disabled{opacity:.3}
 #repeat .dateRow input{flex:1 1 0;width:auto;min-width:0;height:34px;padding:4px 6px}
 #repeat .dateRow .add{flex:0 0 40px;padding:0;font-size:18px}
 #repeat #repeatClose{flex:1;height:34px}
-/* сведения о повторении, дате и времени всегда приглушены */
+/* repeat, date and time info is always muted */
 .repeat.on{opacity:.45}
 li.done>.repeat.on{opacity:.3}
 #keep{grid-template-columns:repeat(5,1fr);margin:8px 0}
@@ -197,8 +197,8 @@ const tg = window.Telegram.WebApp;
 tg.ready(); tg.expand(); tg.disableVerticalSwipes?.();
 const $ = (id) => document.getElementById(id);
 let dragging = false;
-let keep = 90; // срок хранения истории, 0 = всё
-let offset = 0; // на сколько дней вперёд смотрим
+let keep = 90; // how long history is kept, 0 = forever
+let offset = 0; // how many days ahead we are looking
 
 async function send(action, extra = {}) {
   const abort = new AbortController();
@@ -219,7 +219,7 @@ async function send(action, extra = {}) {
   }
 }
 
-// строки, которые не сменили взаимный порядок (их «не перетаскивали»)
+// rows that kept their relative order (they were not "dragged")
 function stayed(a, b) {
   const m = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0));
   for (let i = a.length - 1; i >= 0; i--) {
@@ -236,7 +236,7 @@ function stayed(a, b) {
   return same;
 }
 
-// Отмена и возврат с анимацией: пункты «перетаскиваются» на свои места
+// Animated undo and redo: items are "dragged" back to their places
 function replay(data) {
   const snapshot = () => new Map([...$('list').children].filter((x) => x.dataset.id).map((x) => [x.dataset.id, {
     rect: x.getBoundingClientRect(), level: +x.dataset.level, node: x,
@@ -253,7 +253,7 @@ function replay(data) {
 
   for (const [id, now] of after) {
     const old = before.get(id);
-    if (!old) { // вернувшаяся задача
+    if (!old) { // restored task
       now.node.animate([{ opacity: 0, transform: 'translateX(-40px) rotate(3deg)' }, { opacity: 1, transform: 'none' }], time);
       landed = true;
       continue;
@@ -276,13 +276,13 @@ function replay(data) {
     } else if (y) {
       now.node.animate([{ transform: `translateY(${y}px)` }, { transform: 'none' }], time);
     }
-    if (old.state !== now.state) { // галочка, название или тип
+    if (old.state !== now.state) { // checkbox, name or type
       now.node.animate([{ background: 'rgba(46,182,103,.35)' }, { background: 'var(--bg)' }], { duration: 700 });
     }
   }
 
   for (const [id, old] of before) {
-    if (after.has(id)) continue; // задача, которой больше нет
+    if (after.has(id)) continue; // task that no longer exists
     const copy = old.node.cloneNode(true);
     Object.assign(copy.style, { position: 'fixed', left: old.rect.left + 'px', top: old.rect.top + 'px',
       width: old.rect.width + 'px', pointerEvents: 'none' });
@@ -295,10 +295,10 @@ function replay(data) {
 
 function el(tag, props) { return Object.assign(document.createElement(tag), props); }
 
-// Линии, показывающие структуру группы
+// Lines showing the group structure
 function drawTree() {
   const rows = [...$('list').children].filter((x) => x.dataset.level !== undefined);
-  const open = []; // open[n] — ниже есть ещё задача уровня n в той же группе
+  const open = []; // open[n]: there is another level-n task below in the same group
   let below = 0;
   for (let i = rows.length - 1; i >= 0; i--) {
     const level = +rows[i].dataset.level;
@@ -308,8 +308,8 @@ function drawTree() {
     for (let n = 1; n < level; n++) if (open[n]) line((n - 1) * 22 + 10, '0', '1.5px', '100%');
     if (level > 0) {
       const x = (level - 1) * 22 + 10;
-      line(x, '0', '1.5px', open[level] ? '100%' : '50%'); // спуск от родителя
-      line(x, '50%', '11px', '1.5px');                     // поворот к галочке
+      line(x, '0', '1.5px', open[level] ? '100%' : '50%'); // line down from the parent
+      line(x, '50%', '11px', '1.5px');                     // turn towards the checkbox
     }
     if (below > level) line(level * 22 + 10, '100%', '1.5px', 'calc(50% - 12px)');
     rows[i].style.background = layers.join(',');
@@ -319,7 +319,7 @@ function drawTree() {
   }
 }
 
-// дата вверху списка: «Чт, 24 декабря»
+// date above the list
 function showDate() {
   const date = new Intl.DateTimeFormat('ru-RU', { timeZone: 'Europe/Kyiv', weekday: 'short', day: 'numeric', month: 'long' })
     .format(new Date(Date.now() + offset * 86400000));
@@ -327,7 +327,7 @@ function showDate() {
   $('today').classList.toggle('sim', !!offset);
 }
 
-// следующее дело: первая невыполненная задача, а внутри неё первая невыполненная подзадача
+// next task: the first unfinished one, and inside it the first unfinished subtask
 function nextTask(tasks) {
   const open = (t) => !t.done && !t.deferred;
   let i = tasks.findIndex(open);
@@ -340,7 +340,7 @@ function nextTask(tasks) {
 function render(data) {
   if (data.keep !== undefined) keep = data.keep;
   showDate();
-  // в симуляции список только для просмотра
+  // the list is read-only in simulation
   $('list').classList.toggle('view', !!offset);
   $('add').disabled = !!offset;
   $('prevDay').disabled = offset <= (data.min || 0);
@@ -374,7 +374,7 @@ function render(data) {
     if (!data.tasks.length) list.append(el('li', { className: 'empty', textContent: 'Пока пусто. Добавьте дело внизу.' }));
 }
 
-// Щелчки создаются прямо в браузере, звуковые файлы не нужны
+// Clicks are synthesized in the browser, no sound files needed
 let audio;
 const unlock = () => {
   const Context = window.AudioContext || window.webkitAudioContext;
@@ -403,7 +403,7 @@ function drag(e, li, list) {
   e.preventDefault();
   if (dragging) return;
   dragging = true;
-  // подзадачи едут вместе с задачей
+  // subtasks travel with the task
   while (li.nextElementSibling && +li.nextElementSibling.dataset.level > +li.dataset.level) {
     li.nextElementSibling.remove();
   }
@@ -413,20 +413,20 @@ function drag(e, li, list) {
   const ghost = li.cloneNode(true);
   ghost.classList.add('ghost');
   ghost.classList.remove('next');
-  ghost.style.paddingLeft = li.dataset.level * 22 + 8 + 'px'; // как в списке, и больше не меняется
+  ghost.style.paddingLeft = li.dataset.level * 22 + 8 + 'px'; // same as in the list, and never changes afterwards
   Object.assign(ghost.style, {
     left: rect.left - 8 + 'px', top: rect.top + 'px', width: rect.width + 16 + 'px',
   });
-  ghost.style.background = ''; // копия без линий
+  ghost.style.background = ''; // copy without the lines
   document.body.append(ghost);
   li.classList.add('drag');
   tg.HapticFeedback?.impactOccurred('medium');
-  click(1200, 0.15); // взяли
+  click(1200, 0.15); // picked up
 
   const startX = e.clientX;
-  let parent = null;   // подсвеченная будущая родительская задача
-  let onto = false;    // навели прямо на задачу
-  let lockY = null;    // защита от дрожания после перестановки
+  let parent = null;   // highlighted future parent task
+  let onto = false;    // hovering directly over a task
+  let lockY = null;    // jitter protection after reordering
 
   const indent = (level) => {
     li.dataset.level = level;
@@ -436,7 +436,7 @@ function drag(e, li, list) {
   indent(+li.dataset.level);
   drawTree();
 
-  // родитель: ближайшая строка выше с меньшим уровнем
+  // parent: the nearest row above with a smaller level
   const highlight = () => {
     let x = li.previousElementSibling;
     while (x && +x.dataset.level >= +li.dataset.level) x = x.previousElementSibling;
@@ -472,13 +472,13 @@ function drag(e, li, list) {
       const r = over?.getBoundingClientRect();
       const part = r ? (ev.clientY - r.top) / r.height : 0;
       if (over && over !== li && part > 0.25 && part < 0.75 && +over.dataset.level < 3) {
-        // на задачу: место в конце её подзадач
+        // onto a task: place at the end of its subtasks
         onto = true;
         let next = over.nextElementSibling;
         while (next && (next === li || +next.dataset.level > +over.dataset.level)) next = next.nextElementSibling;
         if (place(next, +over.dataset.level + 1)) lockY = ev.clientY;
       } else if (over !== li || !onto) {
-        // между строками: сдвиг вправо делает уровень глубже
+        // between rows: shifting right makes the level deeper
         onto = false;
         let next = li.nextElementSibling;
         if (over !== li) {
@@ -504,7 +504,7 @@ function drag(e, li, list) {
     removeEventListener('pointercancel', end);
     ghost.remove();
     parent?.classList.remove('target');
-    click(800, 0.18); // положили
+    click(800, 0.18); // dropped
     li.classList.remove('drag');
     dragging = false;
     send('place', { id: li.dataset.id,
@@ -515,7 +515,7 @@ function drag(e, li, list) {
   addEventListener('pointercancel', end);
 }
 
-// За название: мышью тянуть сразу, пальцем после удержания
+// Drag by the name: immediately with a mouse, after holding with a finger
 function holdToDrag(name, li, list, rename, delay = 350) {
   let dragged = false;
   name.oncontextmenu = (e) => e.preventDefault();
@@ -550,7 +550,7 @@ function holdToDrag(name, li, list, rename, delay = 350) {
   };
 }
 
-// Пока тянем задачу, страница не прокручивается пальцем
+// The page does not scroll by finger while a task is being dragged
 addEventListener('touchmove', (e) => { if (dragging) e.preventDefault(); }, { passive: false });
 
 let current;
@@ -568,10 +568,10 @@ function openDialog(task) {
 
 const DAYS = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
 
-// значок: круговые стрелки с периодом, дата и время
+// icon: circular arrows with the period, date and time
 const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 function repeatIcon(t) {
-  if (!t.daily && !t.date && !t.time) { // ползунки: «настроить»
+  if (!t.daily && !t.date && !t.time) { // sliders: "configure"
     return '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 9h11M24 9h3M5 16h3M16 16h11M5 23h13M26 23h1"/>'
       + '<circle cx="20" cy="9" r="3"/><circle cx="12" cy="16" r="3"/><circle cx="22" cy="23" r="3"/></svg>';
   }
@@ -609,7 +609,7 @@ function openRepeat(task) {
     textContent: n, onclick: () => setRepeat({ every: n }),
     className: task.daily && !task.weekdays && (task.every || 1) === n ? 'active' : '',
   })));
-  // дни недели отмечаются по нескольку и сохраняются кнопкой «Готово»
+  // several weekdays can be selected and are saved with the "Done" button
   const selected = new Set(task.weekdays || []);
   $('saveDays').disabled = !selected.size;
   $('week').replaceChildren(...[1, 2, 3, 4, 5, 6, 0].map((d) => {
@@ -676,10 +676,10 @@ $('newName').onkeydown = (e) => {
   if (e.key !== 'Enter' || e.repeat) return;
   e.preventDefault();
   const start = e.ctrlKey || e.metaKey;
-  if (!current) return addAfter(false, start); // Ctrl: в начало списка, Enter или Alt: в конец
+  if (!current) return addAfter(false, start); // Ctrl: to the start of the list, Enter or Alt: to the end
   const sub = start || e.altKey;
   if (sub && $('asSub').disabled) return;
-  addAfter(sub, start); // Alt: в конец группы, Ctrl: в начало
+  addAfter(sub, start); // Alt: to the end of the group, Ctrl: to the start
 };
 send('list');
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !dragging) send('list'); });
