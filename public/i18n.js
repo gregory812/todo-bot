@@ -1,0 +1,241 @@
+// Interface texts shared by the server and the Mini App. Every entry is [Russian, Ukrainian, English].
+(function (root) {
+  const LANGS = ['ru', 'uk', 'en'];
+  const T = {
+    locale: ['ru-RU', 'uk-UA', 'en-GB'],
+    appName: ['Мои дела', 'Мої справи', 'My tasks'],
+    loading: ['Загрузка…', 'Завантаження…', 'Loading…'],
+    undo: ['Отменить', 'Скасувати', 'Undo'],
+    redo: ['Вернуть', 'Повернути', 'Redo'],
+    prevDay: ['День назад', 'День назад', 'Previous day'],
+    nextDay: ['День вперёд', 'День уперед', 'Next day'],
+    settings: ['Настройки', 'Налаштування', 'Settings'],
+    add: ['Добавить', 'Додати', 'Add'],
+    namePlaceholder: ['Что нужно сделать', 'Що треба зробити', 'What needs to be done'],
+    asTask: ['Задача', 'Завдання', 'Task'],
+    asFirst: ['Подзадача в начало', 'Підзавдання на початок', 'Subtask at the start'],
+    asSub: ['Подзадача в конец', 'Підзавдання в кінець', 'Subtask at the end'],
+    toStart: ['В начало списка', 'На початок списку', 'To the top of the list'],
+    toEnd: ['В конец списка', 'У кінець списку', 'To the end of the list'],
+    cancel: ['Отмена', 'Скасувати', 'Cancel'],
+    remove: ['Удалить', 'Видалити', 'Delete'],
+    everyDays: ['Каждые … дней', 'Кожні … днів', 'Every … days'],
+    weekdaysTitle: ['Дни недели', 'Дні тижня', 'Weekdays'],
+    dateTime: ['Дата и/или время', 'Дата та/або час', 'Date and/or time'],
+    date: ['Дата', 'Дата', 'Date'],
+    time: ['Время', 'Час', 'Time'],
+    assign: ['Назначить', 'Призначити', 'Set'],
+    done: ['Готово', 'Готово', 'Done'],
+    disable: ['Отключить', 'Вимкнути', 'Turn off'],
+    keepTitle: ['Хранить историю, дней', 'Зберігати історію, днів', 'Keep history, days'],
+    keepNote: ['Более старая история удаляется без возможности восстановления.', 'Старіша історія видаляється без можливості відновлення.', 'Older history is deleted permanently.'],
+    backupTitle: ['Бэкап в чат', 'Резервна копія в чат', 'Backup to the chat'],
+    zonesTitle: ['Ширина зон перетаскивания, % экрана', 'Ширина зон перетягування, % екрана', 'Drag zone width, % of screen'],
+    zone: ['Зона', 'Зона', 'Zone'],
+    language: ['Язык', 'Мова', 'Language'],
+    feedback: ['💬 Отзыв', '💬 Відгук', '💬 Feedback'],
+    tutorial: ['❓ Обучение', '❓ Навчання', '❓ Tour'],
+    close: ['Закрыть', 'Закрити', 'Close'],
+    feedbackPlaceholder: ['Что понравилось, а чего не хватает?', 'Що сподобалося, а чого бракує?', 'What do you like and what is missing?'],
+    feedbackNote: ['Автор бота получит текст, ваше имя и ID в Telegram.', 'Автор бота отримає текст, ваше імʼя та ID у Telegram.', 'The bot author will get the text, your name and Telegram ID.'],
+    send: ['Отправить', 'Надіслати', 'Send'],
+    welcome: ['Показать, как пользоваться приложением? Позже обучение можно запустить в настройках ⚙.', 'Показати, як користуватися застосунком? Пізніше навчання можна запустити в налаштуваннях ⚙.', 'Show how to use the app? You can start the tour later in settings ⚙.'],
+    notNow: ['Не сейчас', 'Не зараз', 'Not now'],
+    show: ['Показать', 'Показати', 'Show'],
+    back: ['Назад', 'Назад', 'Back'],
+    next: ['Далее', 'Далі', 'Next'],
+    title: ['Название', 'Назва', 'Title'],
+    notePlaceholder: ['Описание (необязательно)', 'Опис (необовʼязково)', 'Description (optional)'],
+    save: ['Сохранить', 'Зберегти', 'Save'],
+    error: ['Ошибка: {m} (строка {n})', 'Помилка: {m} (рядок {n})', 'Error: {m} (line {n})'],
+    reopen: ['Закройте и откройте список из бота.', 'Закрийте та відкрийте список із бота.', 'Close the list and open it from the bot again.'],
+    serverError: ['Ошибка сервера.', 'Помилка сервера.', 'Server error.'],
+    noResponse: ['Сервер не отвечает. Проверьте интернет и откройте список снова.', 'Сервер не відповідає. Перевірте інтернет і відкрийте список знову.', 'The server is not responding. Check your connection and reopen the list.'],
+    failed: ['Не удалось выполнить.', 'Не вдалося виконати.', 'The action failed.'],
+    daysShort: ['дн', 'дн', 'd'],
+    addAfter: ['Добавить после этой', 'Додати після цього', 'Add after this one'],
+    configure: ['Настроить задачу', 'Налаштувати завдання', 'Task settings'],
+    holdToDrag: ['Удерживайте, чтобы перетащить', 'Утримуйте, щоб перетягнути', 'Hold to drag'],
+    empty: ['Пока пусто. Добавьте дело внизу.', 'Поки порожньо. Додайте справу внизу.', 'Nothing yet. Add a task below.'],
+    after: ['После «{name}»', 'Після «{name}»', 'After “{name}”'],
+    newTask: ['Новая задача', 'Нове завдання', 'New task'],
+    days: ['Вс Пн Вт Ср Чт Пт Сб', 'Нд Пн Вт Ср Чт Пт Сб', 'Su Mo Tu We Th Fr Sa'],
+    months: ['янв фев мар апр мая июн июл авг сен окт ноя дек', 'січ лют бер кві тра чер лип сер вер жов лис гру', 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'],
+    resume: ['Вернуть', 'Повернути', 'Resume'],
+    postpone: ['Отложить', 'Відкласти', 'Postpone'],
+    all: ['Всё', 'Усе', 'All'],
+    off: ['Выкл', 'Вимк', 'Off'],
+    day: ['День', 'День', 'Day'],
+    days3: ['3 дня', '3 дні', '3 days'],
+    week: ['Неделя', 'Тиждень', 'Week'],
+    month: ['Месяц', 'Місяць', 'Month'],
+    sendFailed: ['Не удалось отправить. Попробуйте позже.', 'Не вдалося надіслати. Спробуйте пізніше.', 'Could not send. Try again later.'],
+    example: ['Пример дела', 'Приклад справи', 'Sample task'],
+
+    tourDate: ['Дата', 'Дата', 'Date'],
+    tourDateText: ['День, список которого вы видите. В другом дне нажатие на дату возвращает в сегодня.', 'День, список якого ви бачите. В іншому дні натискання на дату повертає в сьогодні.', 'The day you are looking at. On another day, tap the date to return to today.'],
+    tourTask: ['Дело', 'Справа', 'Task'],
+    tourTaskText: ['Мигает следующее по очереди. Подзадачи показываются с отступом под своим делом.', 'Блимає наступна за чергою. Підзавдання показані з відступом під своєю справою.', 'The next one in line blinks. Subtasks are indented under their task.'],
+    tourBox: ['Галочка', 'Позначка', 'Checkbox'],
+    tourBoxText: ['Отмечает дело выполненным. Разовое исчезнет на следующий день, повторяющееся дождётся своего дня.', 'Позначає справу виконаною. Разова зникне наступного дня, повторювана дочекається свого дня.', 'Marks the task done. A one-off task disappears the next day, a repeating one waits for its day.'],
+    tourName: ['Название', 'Назва', 'Name'],
+    tourNameText: ['Нажмите, чтобы изменить название или добавить описание (📝). Левая треть не реагирует на нажатие.', 'Натисніть, щоб змінити назву або додати опис (📝). Ліва третина не реагує на натискання.', 'Tap to rename or add a description (📝). The left third ignores taps.'],
+    tourDrag: ['Перетаскивание', 'Перетягування', 'Dragging'],
+    tourDragText: ['Тяните за ≡ или название (на телефоне сначала удержите). Зона 1 — верхний уровень, зона 2 — второй, правее — по месту; наведите на дело, чтобы сделать подзадачей.', 'Тягніть за ≡ або назву (на телефоні спершу утримайте). Зона 1 — верхній рівень, зона 2 — другий, правіше — за місцем; наведіть на справу, щоб зробити підзавданням.', 'Drag by ≡ or the name (on a phone, hold first). Zone 1 is the top level, zone 2 the second, further right places freely; hover over a task to make a subtask.'],
+    tourSettings: ['Настройки дела', 'Налаштування справи', 'Task settings'],
+    tourSettingsText: ['Пауза, удаление, повтор через несколько дней или по дням недели, дата и время.', 'Пауза, видалення, повтор через кілька днів або за днями тижня, дата й час.', 'Pause, delete, repeat every few days or on weekdays, date and time.'],
+    tourPlus: ['Добавить рядом', 'Додати поруч', 'Add next to it'],
+    tourPlusText: ['Новое дело того же уровня или подзадача в начало или конец.', 'Нова справа того ж рівня або підзавдання на початок чи в кінець.', 'A new task on the same level, or a subtask at the start or end.'],
+    tourAdd: ['Новое дело', 'Нова справа', 'New task'],
+    tourAddText: ['Добавляет дело в начало или конец списка.', 'Додає справу на початок або в кінець списку.', 'Adds a task to the top or the end of the list.'],
+    tourUndo: ['Отмена', 'Скасування', 'Undo'],
+    tourUndoText: ['↶ отменяет последнее изменение, а соседняя ↷ возвращает его.', '↶ скасовує останню зміну, а сусідня ↷ повертає її.', '↶ undoes the last change and ↷ brings it back.'],
+    tourDays: ['Другие дни', 'Інші дні', 'Other days'],
+    tourDaysText: ['◀ ▶ листают дни. Прошлое только для просмотра, а на будущий день можно планировать дела: сегодня они будут на паузе.', '◀ ▶ гортають дні. Минуле лише для перегляду, а на майбутній день можна планувати справи: сьогодні вони будуть на паузі.', '◀ ▶ switch days. The past is read-only; you can plan tasks for a future day, and they stay paused today.'],
+    tourOptionsText: ['Срок хранения истории, частота бэкапа, ширина зон, язык и это обучение.', 'Термін зберігання історії, частота копій, ширина зон, мова та це навчання.', 'History length, backup frequency, zone width, language and this tour.'],
+
+    phone: ['📱 Список', '📱 Список', '📱 List'],
+    pc: ['💻 Список', '💻 Список', '💻 List'],
+    helpButton: ['❓ Справка', '❓ Довідка', '❓ Help'],
+    cmdList: ['Список для телефона', 'Список для телефона', 'List for phone'],
+    cmdListPc: ['Список для ПК', 'Список для ПК', 'List for PC'],
+    cmdBackup: ['Прислать бэкап', 'Надіслати резервну копію', 'Send a backup'],
+    cmdHelp: ['Справка', 'Довідка', 'Help'],
+    nothingToday: ['На сегодня дел нет.', 'На сьогодні справ немає.', 'No tasks for today.'],
+    noFeedback: ['Отзывы пока не настроены.', 'Відгуки поки не налаштовані.', 'Feedback is not set up yet.'],
+    emptyFeedback: ['Напишите текст отзыва.', 'Напишіть текст відгуку.', 'Write your feedback text.'],
+    feedbackLimit: ['На сегодня лимит отзывов исчерпан, напишите завтра.', 'Ліміт відгуків на сьогодні вичерпано, напишіть завтра.', 'Daily feedback limit reached, please write tomorrow.'],
+    feedbackSent: ['Спасибо, отзыв отправлен!', 'Дякуємо, відгук надіслано!', 'Thank you, your feedback was sent!'],
+    feedbackHow: ['Напишите отзыв после команды, например: /feedback Не хватает поиска', 'Напишіть відгук після команди, наприклад: /feedback Бракує пошуку', 'Write your feedback after the command, for example: /feedback I miss search'],
+    stale: ['Этот запрос устарел. Отправьте файл ещё раз.', 'Цей запит застарів. Надішліть файл ще раз.', 'This request has expired. Send the file again.'],
+    restoreCancelled: ['Восстановление отменено.', 'Відновлення скасовано.', 'Restore cancelled.'],
+    restored: ['Задачи восстановлены. Копия прежнего списка — в файле выше.', 'Завдання відновлено. Копія попереднього списку — у файлі вище.', 'Tasks restored. A copy of the previous list is in the file above.'],
+    badFile: ['Не удалось прочитать файл. Нужен бэкап этого бота (JSON до 5 МБ).', 'Не вдалося прочитати файл. Потрібна резервна копія цього бота (JSON до 5 МБ).', 'Could not read the file. A backup from this bot is needed (JSON up to 5 MB).'],
+    confirmRestore: ['Заменить текущие задачи и историю данными из бэкапа от {date}? Задач в нём: {n}.', 'Замінити поточні завдання та історію даними з копії від {date}? Завдань у ній: {n}.', 'Replace current tasks and history with the backup from {date}? Tasks in it: {n}.'],
+    replace: ['Заменить', 'Замінити', 'Replace'],
+    yourId: ['Ваш ID: {id}', 'Ваш ID: {id}', 'Your ID: {id}'],
+    keyboardRemoved: ['Клавиатура внизу убрана.', 'Клавіатуру внизу прибрано.', 'The bottom keyboard was removed.'],
+    addHint: ['Задачи добавляются в «Мои дела» кнопкой «+». Обычные сообщения здесь остаются вашими заметками.', 'Завдання додаються в «Мої справи» кнопкою «+». Звичайні повідомлення тут залишаються вашими нотатками.', 'Add tasks in “My tasks” with the “+” button. Ordinary messages here stay as your notes.'],
+    help: [
+      `<b>Список дел: справка</b>
+
+<b>Чат</b>
+/list или «📱 Список» — дела на сегодня для телефона
+/listpc или «💻 Список» — то же для ПК
+/backup — прислать бэкап (файл JSON без шифрования)
+/feedback текст — отправить отзыв автору бота (он увидит ваше имя)
+Чтобы восстановить список, отправьте боту файл бэкапа и подтвердите замену
+/help или «❓ Справка» — эта справка
+/start — показать кнопки заново
+Обычные сообщения остаются заметками.
+
+В списке: ✅ сделано сегодня, 👉 следующее дело, в скобках время.
+
+<b>Приложение «Мои дела»</b> (кнопка у поля ввода)
+• Галочка — отметить дело. Мигает следующее по очереди.
+• Название — изменить и добавить описание (📝). Левая треть названия не реагирует на нажатие.
+• ≡ или название — перетащить (на телефоне удержать).
+• При перетаскивании: зона 1 — верхний уровень, зона 2 — второй, правая часть — по месту; наведите на дело, чтобы сделать подзадачей.
+• Кнопка настроек дела — пауза, удаление, повтор через 1–7 дней или по дням недели, дата и время, отключение расписания.
+• + у дела — дело того же уровня или подзадача в начало или конец.
+
+<b>Нижняя панель</b>
+↶ ↷ — отменить и вернуть
+◀ ▶ — прошлые и будущие дни. В будущем дне можно добавлять дела, а запланированные на этот день — изменять, удалять и перетаскивать. Сегодня они стоят на паузе и включаются в свой день
+⚙ — язык, срок хранения истории, частота бэкапа, ширина зон и обучение. Бэкап приходит после 9:00 без звука, если список изменился
++ — новое дело в начало или конец списка
+
+<b>Клавиши на ПК</b>
+Enter — того же уровня (внизу: в конец)
+Alt+Enter — подзадача в конец
+Ctrl+Enter — подзадача в начало (внизу: в начало)
+
+<b>Правила</b>
+Выполненные разовые дела исчезают на следующий день. Повторяющиеся остаются и ждут своего дня на паузе. Дела с будущей датой тоже на паузе. Напоминаний бот не присылает.
+
+Часовой пояс берётся с устройства, на котором открыто приложение. После переезда откройте приложение, чтобы обновить его и в чате.`,
+      `<b>Список справ: довідка</b>
+
+<b>Чат</b>
+/list або «📱 Список» — справи на сьогодні для телефона
+/listpc або «💻 Список» — те саме для ПК
+/backup — надіслати резервну копію (файл JSON без шифрування)
+/feedback текст — надіслати відгук автору бота (він побачить ваше імʼя)
+Щоб відновити список, надішліть боту файл копії та підтвердьте заміну
+/help або «❓ Довідка» — ця довідка
+/start — показати кнопки знову
+Звичайні повідомлення залишаються нотатками.
+
+У списку: ✅ зроблено сьогодні, 👉 наступна справа, у дужках час.
+
+<b>Застосунок «Мої справи»</b> (кнопка біля поля введення)
+• Позначка — відмітити справу. Блимає наступна за чергою.
+• Назва — змінити та додати опис (📝). Ліва третина назви не реагує на натискання.
+• ≡ або назва — перетягнути (на телефоні утримати).
+• Під час перетягування: зона 1 — верхній рівень, зона 2 — другий, права частина — за місцем; наведіть на справу, щоб зробити підзавданням.
+• Кнопка налаштувань справи — пауза, видалення, повтор через 1–7 днів або за днями тижня, дата й час, вимкнення розкладу.
+• + біля справи — справа того ж рівня або підзавдання на початок чи в кінець.
+
+<b>Нижня панель</b>
+↶ ↷ — скасувати та повернути
+◀ ▶ — минулі й майбутні дні. У майбутньому дні можна додавати справи, а заплановані на цей день — змінювати, видаляти та перетягувати. Сьогодні вони на паузі та вмикаються у свій день
+⚙ — мова, термін зберігання історії, частота копій, ширина зон і навчання. Копія надходить після 9:00 без звуку, якщо список змінився
++ — нова справа на початок або в кінець списку
+
+<b>Клавіші на ПК</b>
+Enter — того ж рівня (внизу: в кінець)
+Alt+Enter — підзавдання в кінець
+Ctrl+Enter — підзавдання на початок (внизу: на початок)
+
+<b>Правила</b>
+Виконані разові справи зникають наступного дня. Повторювані залишаються й чекають свого дня на паузі. Справи з майбутньою датою теж на паузі. Нагадувань бот не надсилає.
+
+Часовий пояс береться з пристрою, на якому відкрито застосунок. Після переїзду відкрийте застосунок, щоб оновити його і в чаті.`,
+      `<b>To-do list: help</b>
+
+<b>Chat</b>
+/list or “📱 List” — today’s tasks for a phone
+/listpc or “💻 List” — the same for a PC
+/backup — get a backup (unencrypted JSON file)
+/feedback text — send feedback to the bot author (they will see your name)
+To restore the list, send the bot a backup file and confirm the replacement
+/help or “❓ Help” — this help
+/start — show the buttons again
+Ordinary messages stay as notes.
+
+In the list: ✅ done today, 👉 next task, time in brackets.
+
+<b>The “My tasks” app</b> (button next to the message field)
+• Checkbox — mark a task done. The next one in line blinks.
+• Name — edit and add a description (📝). The left third of the name ignores taps.
+• ≡ or name — drag (on a phone, hold first).
+• While dragging: zone 1 is the top level, zone 2 the second, the right part places freely; hover over a task to make a subtask.
+• Task settings button — pause, delete, repeat every 1–7 days or on weekdays, date and time, turn the schedule off.
+• + next to a task — a task on the same level, or a subtask at the start or end.
+
+<b>Bottom bar</b>
+↶ ↷ — undo and redo
+◀ ▶ — past and future days. On a future day you can add tasks, and edit, delete and drag those planned for it. They stay paused today and start on their day
+⚙ — language, history length, backup frequency, zone width and the tour. A backup arrives silently after 9:00 if the list has changed
++ — a new task at the top or end of the list
+
+<b>PC keys</b>
+Enter — same level (bottom button: to the end)
+Alt+Enter — subtask at the end
+Ctrl+Enter — subtask at the start (bottom button: to the top)
+
+<b>Rules</b>
+Done one-off tasks disappear the next day. Repeating ones stay and wait, paused, for their day. Tasks with a future date are paused too. The bot sends no reminders.
+
+The time zone comes from the device where the app is open. After moving, open the app to update it in the chat as well.`,
+    ],
+  };
+  // returns a translator for the language; {name} placeholders are filled from vars
+  const translator = (lang) => {
+    const i = Math.max(LANGS.indexOf(lang), 0); // Russian by default
+    return (key, vars = {}) => T[key][i].replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m);
+  };
+  const api = { LANGS, translator };
+  if (typeof module !== 'undefined') module.exports = api;
+  else root.I18N = api;
+})(this);
