@@ -167,14 +167,24 @@ footer .history{width:36px;min-width:0}
 #edit textarea,#feedback textarea{width:100%;margin-top:8px;font:inherit;font-size:16px;padding:10px;resize:vertical;
   border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}
 #editCancel{flex:1}
-#lang{grid-template-columns:repeat(3,1fr);margin:8px 0}
-#notify{grid-template-columns:repeat(2,1fr);margin:8px 0}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px}
+.opt select{flex:none;max-width:55%;font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text)}
+dialog .opt input[type=checkbox]{padding:0;flex:none}
+.hint{margin:0;color:var(--mute);font-size:12px}
+#options details{margin-top:6px}
+#options summary{cursor:pointer;min-height:28px}
+#options .row{margin-top:8px;padding-top:8px}
+.head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#pausedToggle{border:1px solid var(--line);border-radius:8px;padding:0 8px;height:30px;white-space:nowrap}
+#pausedToggle[hidden]{display:none}
+li.folded{display:none}
+li button.fold{min-width:28px;white-space:nowrap}
 #options{margin:auto;max-height:96dvh}
 </style>
 </head>
 <body>
 <p id="error"></p>
-<h1 id="today"></h1>
+<div class="head"><h1 id="today"></h1><button id="pausedToggle" hidden></button></div>
 <ul id="list"><li class="empty" data-t="loading">Загрузка…</li></ul>
 <footer>
   <div class="row"><button class="history" id="undo" data-tl="undo" title="Отменить" aria-label="Отменить" disabled>↶</button><button class="history" id="redo" data-tl="redo" title="Вернуть" aria-label="Вернуть" disabled>↷</button><span style="flex:1"></span><button class="history" id="prevDay" data-tl="prevDay" title="День назад" aria-label="День назад" disabled>◀</button><button class="history" id="nextDay" data-tl="nextDay" title="День вперёд" aria-label="День вперёд">▶</button><span style="flex:1"></span><button class="history" id="settings" data-tl="settings" title="Настройки" aria-label="Настройки">⚙</button><button class="add" id="add" data-tl="add" title="Добавить" aria-label="Добавить">+</button></div>
@@ -221,18 +231,17 @@ if (!Element.prototype.replaceChildren) {
 }
 </script>
 <dialog id="options">
-  <p class="title" data-t="language">Язык</p>
-  <div class="choices" id="lang"></div>
-  <p class="title" data-t="reminders">Напоминания в чат</p>
-  <div class="choices" id="notify"></div>
-  <p class="title" data-t="keepTitle">Хранить историю, дней</p>
-  <div class="choices" id="keep"></div>
-  <p class="title" data-t="keepNote">Более старая история удаляется без возможности восстановления.</p>
-  <p class="title" data-t="backupTitle">Бэкап в чат</p>
-  <div class="choices" id="backup"></div>
-  <p class="title" data-t="zonesTitle">Ширина зон перетаскивания, % экрана</p>
-  <label class="slider"><span data-t="zone">Зона</span> 1 <input type="range" id="zone0" min="8" max="35"><output></output></label>
-  <label class="slider"><span data-t="zone">Зона</span> 2 <input type="range" id="zone1" min="8" max="35"><output></output></label>
+  <label class="opt"><span data-t="language"></span><select id="lang"></select></label>
+  <label class="opt"><span data-t="reminders"></span><input type="checkbox" id="notify"></label>
+  <label class="opt"><span data-t="foldOption"></span><input type="checkbox" id="fold"></label>
+  <label class="opt"><span data-t="pausedOption"></span><input type="checkbox" id="pausedButton"></label>
+  <label class="opt"><span data-t="keepTitle"></span><select id="keep"></select></label>
+  <p class="hint" data-t="keepNote"></p>
+  <label class="opt"><span data-t="backupTitle"></span><select id="backup"></select></label>
+  <details><summary data-t="zonesTitle"></summary>
+    <label class="slider"><span data-t="zone"></span> 1 <input type="range" id="zone0" min="8" max="35"><output></output></label>
+    <label class="slider"><span data-t="zone"></span> 2 <input type="range" id="zone1" min="8" max="35"><output></output></label>
+  </details>
   <div class="row"><button id="feedbackOpen" data-t="feedback" hidden>💬 Отзыв</button><button id="tourStart" data-t="tutorial">❓ Обучение</button><button id="optionsClose" data-t="close">Закрыть</button></div>
 </dialog>
 <dialog id="feedback">
@@ -268,6 +277,62 @@ const $ = (id) => document.getElementById(id);
 let dragging = false;
 let keep = 90; // how long history is kept, 0 = forever
 let notify = true; // reminders in the chat
+const features = { fold: true, pausedButton: true }; // optional functions, switched in the settings
+let shownTasks = []; // tasks of the last drawn list
+// what is collapsed and whether paused tasks are hidden is remembered on this device
+let collapsed = new Set();
+let hidePaused = false;
+try {
+  collapsed = new Set(JSON.parse(localStorage.getItem('collapsed')) || []);
+  hidePaused = localStorage.getItem('hidePaused') === '1';
+} catch {}
+function saveView() {
+  try {
+    localStorage.setItem('collapsed', JSON.stringify([...collapsed]));
+    localStorage.setItem('hidePaused', hidePaused ? '1' : '0');
+  } catch {}
+}
+const visibleRows = () => [...$('list').children].filter((x) => x.dataset.id && !x.classList.contains('folded'));
+
+// hides collapsed branches and paused tasks, then redraws the lines and the blinking row
+function applyView() {
+  const tasks = shownTasks;
+  const rows = new Map([...$('list').children].filter((x) => x.dataset.id).map((x) => [x.dataset.id, x]));
+  const next = nextTask(tasks);
+  // a paused task is hidden only together with a fully paused branch, so no active subtask is left orphaned
+  const idle = tasks.map((task) => task.deferred);
+  for (let i = tasks.length - 1; i >= 0; i--) {
+    for (let j = i + 1; j < tasks.length && tasks[j].level > tasks[i].level; j++) idle[i] &&= tasks[j].deferred;
+  }
+  const hiding = features.pausedButton && hidePaused;
+  let foldedAt = Infinity; // level of the collapsed task whose branch we are inside
+  let marked; // the row that blinks: the next task or the collapsed task that hides it
+  tasks.forEach((task, i) => {
+    if (task.level <= foldedAt) foldedAt = Infinity;
+    const li = rows.get(task.id);
+    const hidden = foldedAt !== Infinity || (hiding && idle[i]);
+    li.classList.toggle('folded', hidden);
+    li.classList.remove('next');
+    li.querySelector('.fold')?.remove();
+    if (!hidden) {
+      let count = 0;
+      while (tasks[i + 1 + count]?.level > task.level) count++;
+      const closed = features.fold && collapsed.has(task.id);
+      if (features.fold && count) {
+        li.querySelector('.grip').before(el('button', { className: 'fold', textContent: closed ? '▸' + count : '▾',
+          ariaLabel: t(closed ? 'expand' : 'collapse'), ariaExpanded: String(!closed),
+          onclick: () => { if (!collapsed.delete(task.id)) collapsed.add(task.id); saveView(); applyView(); } }));
+        if (closed) foldedAt = task.level;
+      }
+    }
+    if (task.id === next) marked = hidden ? [...rows.values()].slice(0, i).reverse().find((x) => !x.classList.contains('folded')) : li;
+  });
+  marked?.classList.add('next');
+  const paused = idle.filter(Boolean).length;
+  $('pausedToggle').hidden = !features.pausedButton || !paused;
+  $('pausedToggle').textContent = t(hidePaused ? 'showPaused' : 'hidePaused', { n: paused });
+  drawTree();
+}
 let backup = 1; // days between backups in the chat, 0 = off
 let offered = false; // the tour was offered in this session
 let offset = 0; // how many days ahead we are looking
@@ -324,7 +389,7 @@ function stayed(a, b) {
 
 // Animated undo and redo: items are "dragged" back to their places
 function replay(data) {
-  const snapshot = () => new Map([...$('list').children].filter((x) => x.dataset.id).map((x) => [x.dataset.id, {
+  const snapshot = () => new Map(visibleRows().map((x) => [x.dataset.id, {
     rect: x.getBoundingClientRect(), level: +x.dataset.level, node: x,
     state: x.className.replace('next', '').trim() + x.querySelector('.name').textContent + x.querySelector('.repeat').innerHTML + x.querySelector('.repeat').className,
   }]));
@@ -459,7 +524,7 @@ function el(tag, props) { return Object.assign(document.createElement(tag), prop
 
 // Lines showing the group structure
 function drawTree() {
-  const rows = [...$('list').children].filter((x) => x.dataset.level !== undefined);
+  const rows = [...$('list').children].filter((x) => x.dataset.level !== undefined && !x.classList.contains('folded'));
   const open = []; // open[n]: there is another level-n task below in the same group
   let below = 0;
   for (let i = rows.length - 1; i >= 0; i--) {
@@ -504,6 +569,7 @@ function render(data) {
   if (data.keep !== undefined) keep = data.keep;
   if (data.backup !== undefined) backup = data.backup;
   if (data.notify !== undefined) notify = data.notify;
+  for (const name of ['fold', 'pausedButton']) if (data[name] !== undefined) features[name] = data[name];
   if (data.feedback !== undefined) $('feedbackOpen').hidden = !data.feedback;
   if (data.toured === false && !offered) { // first opening: offer the tour once, after the list is drawn
     offered = true;
@@ -540,9 +606,9 @@ function render(data) {
       li.append(guard, name, grip, kind, plus);
       return li;
     }));
-    drawTree();
-    const next = nextTask(data.tasks);
-    for (const li of list.children) li.classList.toggle('next', !!next && li.dataset.id === next);
+    shownTasks = data.tasks;
+    applyView();
+    if ($('options').open) fillOptions();
     if (!data.tasks.length) list.append(el('li', { className: 'empty', textContent: t('empty') }));
 }
 
@@ -620,6 +686,7 @@ function drag(e, li, list) {
   highlight();
 
   const place = (next, level) => {
+    while (next && next !== li && next.classList.contains('folded')) next = next.nextElementSibling;
     const moved = li.nextElementSibling !== next;
     if (!moved && level === +li.dataset.level) return false;
     if (moved) list.insertBefore(li, next);
@@ -715,6 +782,12 @@ function drag(e, li, list) {
     click(800, 0.18); // dropped
     li.classList.remove('drag');
     dragging = false;
+    // a task dropped into a collapsed branch opens it, so it does not disappear
+    let level = +li.dataset.level;
+    for (let x = li.previousElementSibling; x && level; x = x.previousElementSibling) {
+      if (+x.dataset.level < level) { level = +x.dataset.level; collapsed.delete(x.dataset.id); }
+    }
+    saveView();
     send('place', { id: li.dataset.id,
       beforeId: li.nextElementSibling?.dataset.id, level: +li.dataset.level });
   };
@@ -876,6 +949,7 @@ async function addAfter(sub, atStart = false) {
   const name = $('newName').value.trim();
   if (!name) return $('newName').focus();
   $('dialog').close();
+  if (sub && collapsed.delete(current.id)) saveView();
   await send('add', { name, sub, atStart, id: current?.id });
 }
 $('asTask').onclick = () => addAfter(false);
@@ -901,30 +975,26 @@ try {
   };
 });
 
-$('settings').onclick = () => {
-  $('keep').replaceChildren(...[7, 30, 90, 365, 0].map((n) => el('button', {
-    textContent: n || t('all'), className: n === keep ? 'active' : '',
-    onclick: () => { $('options').close(); send('settings', { keep: n }); },
-  })));
-  $('backup').replaceChildren(...[[0, 'off'], [1, 'day'], [3, 'days3'], [7, 'week'], [30, 'month']].map(([n, label]) => el('button', {
-    textContent: t(label), className: n === backup ? 'active' : '',
-    onclick: () => { $('options').close(); send('settings', { backup: n }); },
-  })));
+function fillOptions() {
+  const fill = (id, items, value) => $(id).replaceChildren(...items.map(([v, label]) =>
+    el('option', { value: v, textContent: label, selected: v === value })));
   // language names are written in their own language
-  $('lang').replaceChildren(...[['en', 'English'], ['ru', 'Русский'], ['uk', 'Українська']].map(([value, label]) => el('button', {
-    textContent: label, className: value === lang ? 'active' : '',
-    onclick: () => { $('options').close(); send('settings', { lang: value }); },
-  })));
-  $('notify').replaceChildren(...[[true, 'on'], [false, 'off']].map(([value, label]) => el('button', {
-    textContent: t(label), className: value === notify ? 'active' : '',
-    onclick: () => { $('options').close(); send('settings', { notify: value }); },
-  })));
-  $('options').showModal();
-};
+  fill('lang', [['en', 'English'], ['ru', 'Русский'], ['uk', 'Українська']], lang);
+  fill('keep', [7, 30, 90, 365, 0].map((n) => [n, n || t('all')]), keep);
+  fill('backup', [[0, t('off')], [1, t('day')], [3, t('days3')], [7, t('week')], [30, t('month')]], backup);
+  $('notify').checked = notify;
+  $('fold').checked = features.fold;
+  $('pausedButton').checked = features.pausedButton;
+}
+$('lang').onchange = () => send('settings', { lang: $('lang').value });
+for (const id of ['keep', 'backup']) $(id).onchange = () => send('settings', { [id]: +$(id).value });
+for (const id of ['notify', 'fold', 'pausedButton']) $(id).onchange = () => send('settings', { [id]: $(id).checked });
+$('settings').onclick = () => { fillOptions(); $('options').showModal(); };
+$('pausedToggle').onclick = () => { hidePaused = !hidePaused; saveView(); applyView(); };
 $('optionsClose').onclick = () => $('options').close();
 
 // Guided tour: highlights the elements one by one. Task elements are looked up in the first row.
-const row = (part) => () => $('list').querySelector('li[data-id]' + (part ? ' ' + part : ''));
+const row = (part) => () => $('list').querySelector('li[data-id]:not(.folded)' + (part ? ' ' + part : ''));
 const TOUR = [
   [() => $('today'), 'tourDate', 'tourDateText'],
   [row(), 'tourTask', 'tourTaskText'],
