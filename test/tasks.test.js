@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { prune, isDone, planned, pausedIds, applyChange } = require('../tasks');
+const { due, prune, isDone, planned, pausedIds, applyChange } = require('../tasks');
 
 const DAY = '2026-12-25'; // Friday
 const YESTERDAY = '2026-12-24';
@@ -139,4 +139,15 @@ test('repeat: interval, weekdays and turning off', () => {
   assert.deepEqual([t.every, t.weekdays], [undefined, [1, 5, 0]]);
   run(tasks, { action: 'repeat', id: 'a' });
   assert.deepEqual([t.daily, t.weekdays, t.time], [false, undefined, undefined]);
+});
+
+test('due: only active unfinished tasks whose time has just come', () => {
+  const at = (id, extra) => task(id, 0, { time: '09:30', ...extra });
+  const tasks = [at('now'), at('done', { done_on: DAY }), at('paused', { deferred: true }),
+    at('future', { date: TOMORROW }), at('today', { date: DAY }), task('untimed')];
+  const ids = (minutes) => due(tasks, DAY, minutes).map((t) => t.id);
+  assert.deepEqual(ids(9 * 60 + 30), ['now', 'today']);
+  assert.deepEqual(ids(9 * 60 + 39), ['now', 'today']);
+  assert.deepEqual(ids(9 * 60 + 29), []);
+  assert.deepEqual(ids(9 * 60 + 40), []);
 });
