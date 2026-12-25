@@ -61,6 +61,9 @@ function parseTask(text) {
   return m ? { name: m[1], time: `${m[2].padStart(2, '0')}:${m[3]}` } : { name: clean };
 }
 
+// looks of the task checkbox, drawn in public/index.html
+const CHECK_STYLES = ['classic', 'square', 'blue', 'purple', 'gold', 'outline', 'cross', 'star', 'heart', 'dot', 'diamond', 'fire'];
+
 // own notes and advice: at most 30 non-empty strings of up to 300 characters
 const cleanTips = (tips) => tips.filter((x) => typeof x === 'string' && x.trim()).slice(0, 30).map((x) => x.trim().slice(0, 300));
 
@@ -170,4 +173,4 @@ function due(tasks, day, minutes, late = 10) {
   });
 }
 
-module.exports = { cleanTips, parseTask, due, prune, size, isDone, planned, pausedIds, applyChange };
+module.exports = { CHECK_STYLES, cleanTips, parseTask, due, prune, size, isDone, planned, pausedIds, applyChange };
