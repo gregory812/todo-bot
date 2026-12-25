@@ -414,11 +414,49 @@ function importList(user, text) {
   return { day, count: tasks.length };
 }
 
+const HELP = `<b>Список дел: справка</b>
+
+<b>Чат</b>
+/list или «📱 Список» — дела на сегодня для телефона
+/listpc или «💻 Список» — то же для ПК
+/help или «❓ Справка» — эта справка
+/start — показать кнопки заново
+Обычные сообщения остаются заметками.
+
+В списке: ✅ сделано сегодня, 👉 следующее дело, в скобках время.
+
+<b>Приложение «Мои дела»</b> (кнопка у поля ввода)
+• Галочка — отметить дело. Мигает следующее по очереди.
+• Название — изменить и добавить описание (📝). Левая треть названия не реагирует на нажатие.
+• ≡ или название — перетащить (на телефоне удержать).
+• При перетаскивании: зона 1 — верхний уровень, зона 2 — второй, правая часть — по месту; наведите на дело, чтобы сделать подзадачей.
+• Кнопка настроек дела — пауза, удаление, повтор через 1–7 дней или по дням недели, дата и время, отключение расписания.
+• + у дела — дело того же уровня или подзадача в начало или конец.
+
+<b>Нижняя панель</b>
+↶ ↷ — отменить и вернуть
+◀ ▶ — прошлые и будущие дни (только просмотр)
+⚙ — срок хранения истории и ширина зон
++ — новое дело в начало или конец списка
+
+<b>Клавиши на ПК</b>
+Enter — того же уровня (внизу: в конец)
+Alt+Enter — подзадача в конец
+Ctrl+Enter — подзадача в начало (внизу: в начало)
+
+<b>Правила</b>
+Выполненные разовые дела исчезают на следующий день. Повторяющиеся остаются и ждут своего дня на паузе. Дела с будущей датой тоже на паузе. Напоминаний бот не присылает.`;
+
 async function bot() {
   let offset = 0;
   const hasApp = URL_APP.startsWith('https://') && !URL_APP.includes('ваш');
   const button = { text: 'Мои дела', web_app: { url: URL_APP } };
   if (hasApp) await tg('setChatMenuButton', { menu_button: { type: 'web_app', ...button } }).catch(console.error);
+  await tg('setMyCommands', { commands: [
+    { command: 'list', description: 'Список для телефона' },
+    { command: 'listpc', description: 'Список для ПК' },
+    { command: 'help', description: 'Справка' },
+  ] }).catch(console.error);
   for (;;) {
     try {
       const updates = await tg('getUpdates',
@@ -431,7 +469,9 @@ async function bot() {
         const user = String(q ? q.from.id : m.from.id);
         const send = (text, extra = {}) => tg('sendMessage', { chat_id: m.chat.id, text, ...extra });
         const buttons = { inline_keyboard: [[{ text: '📱 Список', callback_data: 'list' },
-          { text: '💻 Список', callback_data: 'listpc' }]] };
+          { text: '💻 Список', callback_data: 'listpc' }],
+          [{ text: '❓ Справка', callback_data: 'help' }]] };
+        const sendHelp = () => send(HELP, { parse_mode: 'HTML', reply_markup: buttons });
         const sendList = async (width) => {
           const parts = textList(user, width);
           for (const [i, part] of parts.entries()) {
@@ -443,8 +483,11 @@ async function bot() {
           await tg('answerCallbackQuery', { callback_query_id: q.id }).catch(console.error);
           if (q.data === 'list') await sendList(PHONE_WIDTH);
           if (q.data === 'listpc') await sendList(PC_WIDTH);
+          if (q.data === 'help') await sendHelp();
         } else if (m.text === LIST_BTN || m.text === '/list') {
           await sendList(PHONE_WIDTH);
+        } else if (m.text === '/help') {
+          await sendHelp();
         } else if (m.text === '/listpc') {
           await sendList(PC_WIDTH);
         } else if (m.text.startsWith('/') || m.text === '🗑 Очистить') {
