@@ -222,9 +222,10 @@ async function sendFeedback(from, text) {
 }
 
 http.createServer((req, res) => {
-  if (req.method === 'GET' && req.url.split('?')[0] === '/i18n.js') {
+  const script = req.method === 'GET' && ['/i18n.js', '/fox.js'].find((path) => path === req.url.split('?')[0]);
+  if (script) {
     res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' });
-    return fs.createReadStream(file('public/i18n.js')).pipe(res);
+    return fs.createReadStream(file('public' + script)).pipe(res);
   }
   if (req.method === 'POST' && req.url === '/api') {
     let body = '';

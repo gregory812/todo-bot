@@ -114,38 +114,7 @@ li.done>.repeat.on{opacity:.35;filter:grayscale(1)}
 li.next>.name{font-weight:700}
 #today.sim{color:#d9822b;cursor:pointer}
 #list.view{pointer-events:none}
-.mascot{position:fixed;z-index:21;width:44px;height:48px;pointer-events:none}
-.mascot svg{width:100%;height:100%;overflow:visible}
-.mascot .skin,.mascot .sprout{fill:#45c878;stroke:#14743c;stroke-width:1.5}
-.mascot .leg,.mascot .arm,.mascot .face{fill:none;stroke:#14743c;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
-.mascot .eye{fill:#14743c}
-.mascot .tear{fill:#4aa8ff}
-.mascot .body,.mascot .arm,.mascot .leg,.mascot .tear{transform-box:view-box}
-.mascot .body{transform-origin:24px 49px}
-.mascot .arm.l{transform-origin:11px 27px}.mascot .arm.r{transform-origin:37px 27px}
-.mascot .leg.l{transform-origin:19px 40px}.mascot .leg.r{transform-origin:29px 40px}
-/* happy: pops up, dances, jumps away */
-.mascot.happy{animation:pop 2.6s ease both}
-.happy .body{animation:dance .5s .3s ease-in-out 4}
-.happy .arm{animation:wave .25s ease-in-out infinite alternate}
-.happy .arm.r{animation-direction:alternate-reverse}
-.happy .leg.l{animation:kick .5s .3s ease-in-out 4}
-.happy .leg.r{animation:kick .5s .55s ease-in-out 3 reverse}
-@keyframes pop{0%{transform:translateY(20px) scale(0);opacity:0}12%{transform:translateY(-10px) scale(1.15);opacity:1}
-  18%,85%{transform:none;opacity:1}92%{transform:translateY(-26px)}100%{transform:translateY(10px) scale(0);opacity:0}}
-@keyframes dance{25%{transform:translate(-7px,-7px) rotate(-14deg)}50%{transform:scale(1.12,.88)}75%{transform:translate(7px,-7px) rotate(14deg)}}
-@keyframes wave{from{transform:rotate(-25deg)}to{transform:rotate(25deg)}}
-@keyframes kick{50%{transform:rotate(30deg)}}
-/* sad: sighs, then drags its feet off the screen */
-.mascot.sad{animation:leave 3.2s linear both}
-.sad .body{animation:droop .7s ease-in-out infinite}
-.sad .leg.l{animation:step .7s ease-in-out infinite}
-.sad .leg.r{animation:step .7s .35s ease-in-out infinite}
-.sad .tear{animation:drip 1.1s ease-in infinite}
-@keyframes leave{0%{transform:none;opacity:0}8%,25%{transform:none;opacity:1}85%{opacity:1}100%{transform:translateX(45vw);opacity:0}}
-@keyframes droop{0%,100%{transform:rotate(6deg) scaleY(.94)}50%{transform:rotate(11deg) scaleY(.88)}}
-@keyframes step{50%{transform:rotate(-22deg)}}
-@keyframes drip{to{transform:translateY(14px);opacity:0}}
+.fox{position:fixed;z-index:21;pointer-events:none}
 /* guided tour: a transparent full-screen dialog with a spotlight and a tip */
 #tour{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:transparent;overflow:hidden}
 #tour::backdrop{background:transparent}
@@ -254,6 +223,7 @@ li button.fold{min-width:28px;white-space:nowrap}
   </div>
 </dialog>
 <script src="/i18n.js"></script>
+<script src="/fox.js"></script>
 <script>
 window.onerror = function (message, source, line) {
   var box = document.getElementById('error');
@@ -529,28 +499,11 @@ function draw() {
   else { running = false; fx.remove(); fx = null; }
 }
 
-// The mascot stands on the line of the task: dances when it is done, walks away sadly when the mark is removed.
-// It lives outside the list, so redrawing the list does not interrupt it.
-let mascot;
+// the mascot lives outside the list, so redrawing the list does not interrupt it
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 function showMascot(li, happy) {
-  mascot?.remove();
-  if (!features.mascot || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const r = li.getBoundingClientRect();
-  const node = el('div', { className: 'mascot ' + (happy ? 'happy' : 'sad'), ariaHidden: 'true', innerHTML:
-    '<svg viewBox="0 0 48 52"><g class="body">'
-    + '<path class="leg l" d="M19 40v9h-5"/><path class="leg r" d="M29 40v9h5"/>'
-    + '<path class="arm l" d="M11 27L3 ' + (happy ? 18 : 37) + '"/><path class="arm r" d="M37 27L45 ' + (happy ? 18 : 37) + '"/>'
-    + '<path class="sprout" d="M24 10q0-7 7-7q0 7-7 7"/><ellipse class="skin" cx="24" cy="26" rx="15" ry="16"/>'
-    + (happy
-      ? '<path class="face" d="M16 23q3-4 6 0M26 23q3-4 6 0M18 30q6 8 12 0"/>'
-      : '<path class="face" d="M16 23l6-2M32 23l-6-2M19 34q5-5 10 0"/><circle class="eye" cx="19" cy="26" r="1.8"/>'
-        + '<circle class="eye" cx="29" cy="26" r="1.8"/><path class="tear" d="M31 29q3 4 0 5q-3-1 0-5"/>')
-    + '</g></svg>' });
-  node.style.left = r.left + r.width * 0.55 + 'px';
-  node.style.top = r.bottom - 48 + 'px';
-  document.body.append(node);
-  mascot = node;
-  node.addEventListener('animationend', (e) => { if (e.target === node) node.remove(); });
+  if (features.mascot && !calm()) Fox.show(li.getBoundingClientRect(), happy);
+  else Fox.stop();
 }
 
 function celebrate(level, box) {
@@ -639,6 +592,7 @@ function render(data) {
   if (data.backup !== undefined) backup = data.backup;
   if (data.notify !== undefined) notify = data.notify;
   for (const name of ['fold', 'pausedButton', 'grip', 'mascot']) if (data[name] !== undefined) features[name] = data[name];
+  if (data.mascot && !calm()) Fox.load(); // ready before the first checkbox
   if (data.feedback !== undefined) $('feedbackOpen').hidden = !data.feedback;
   if (data.toured === false && !offered) { // first opening: offer the tour once, after the list is drawn
     offered = true;
