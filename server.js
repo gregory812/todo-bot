@@ -460,6 +460,7 @@ const HELP = `<b>Список дел: справка</b>
 /list или «📱 Список» — дела на сегодня для телефона
 /listpc или «💻 Список» — то же для ПК
 /backup — прислать бэкап (файл JSON без шифрования)
+Чтобы восстановить список, отправьте боту файл бэкапа и подтвердите замену
 /help или «❓ Справка» — эта справка
 /start — показать кнопки заново
 Обычные сообщения остаются заметками.
@@ -513,13 +514,13 @@ function makeBackup(user, manual) {
   return { day, hash, json };
 }
 
-async function sendBackup(user, manual = false) {
+async function sendBackup(user, manual = false, label = 'backup') {
   const backup = makeBackup(user, manual);
   if (!backup) return;
   const form = new FormData();
   form.append('chat_id', user);
   form.append('disable_notification', 'true');
-  form.append('document', new Blob([backup.json], { type: 'application/json' }), `todo-backup-${backup.day}.json`);
+  form.append('document', new Blob([backup.json], { type: 'application/json' }), `todo-${label}-${backup.day}.json`);
   const r = await (await fetch(`https://api.telegram.org/bot${TOKEN}/sendDocument`, { method: 'POST', body: form })).json();
   if (!r.ok) throw new Error(r.description);
   Object.assign(db[user], { backupAt: backup.day, backupHash: backup.hash });
@@ -538,6 +539,70 @@ async function autoBackup() {
   } finally {
     backingUp = false;
   }
+}
+
+// Restore: the user sends a backup file back and confirms the replacement
+const MAX_BACKUP = 5 * 1024 * 1024;
+const pending = new Map(); // user -> parsed backup waiting for confirmation
+
+// A file from the chat is untrusted: only known fields with expected values get into the list
+// (the Mini App puts some of them into HTML)
+function cleanTasks(tasks) {
+  if (!Array.isArray(tasks)) throw new Error('not a list');
+  const match = (x, re) => (typeof x === 'string' && re.test(x) ? x : undefined);
+  const day = (x) => match(x, /^\d{4}-\d{2}-\d{2}$/);
+  return tasks.map((t) => {
+    if (typeof t?.name !== 'string' || !t.name.trim()) throw new Error('task without a name');
+    const weekdays = Array.isArray(t.weekdays) ? [1, 2, 3, 4, 5, 6, 0].filter((d) => t.weekdays.includes(d)) : [];
+    return {
+      id: match(t.id, /^[\w-]{1,64}$/) || crypto.randomUUID(),
+      name: t.name.trim().slice(0, 100),
+      note: typeof t.note === 'string' ? t.note.slice(0, 2000) : undefined,
+      level: [1, 2, 3].includes(t.level) ? t.level : 0,
+      daily: t.daily === true,
+      done_on: day(t.done_on) || null,
+      deferred: t.deferred === true || undefined,
+      resumed: day(t.resumed),
+      date: day(t.date),
+      time: match(t.time, /^\d{2}:\d{2}$/),
+      every: Number.isInteger(t.every) && t.every >= 1 && t.every <= 7 ? t.every : undefined,
+      weekdays: weekdays.length ? weekdays : undefined,
+    };
+  });
+}
+
+function parseBackup(text) {
+  const data = JSON.parse(text.replace(/^\uFEFF/, ''));
+  if (data?.version !== 1) throw new Error('unknown format');
+  const log = Object.entries(data.log || {}).filter(([day]) => /^\d{4}-\d{2}-\d{2}$/.test(day));
+  return {
+    date: /^\d{4}-\d{2}-\d{2}$/.test(data.date) ? data.date : '?',
+    keep: [0, 7, 30, 90, 365].includes(data.keep) ? data.keep : undefined,
+    tasks: cleanTasks(data.tasks),
+    log: Object.fromEntries(log.map(([day, tasks]) => [day, cleanTasks(tasks)])),
+  };
+}
+
+async function readBackup(document) {
+  if (document.file_size > MAX_BACKUP) throw new Error('file is too big');
+  const { file_path } = await tg('getFile', { file_id: document.file_id });
+  const r = await fetch(`https://api.telegram.org/file/bot${TOKEN}/${file_path}`);
+  if (!r.ok) throw new Error('download failed');
+  return parseBackup(await r.text());
+}
+
+function restore(user, backup) {
+  useZone(user);
+  const before = JSON.stringify(list(user));
+  const u = db[user];
+  u.tasks = backup.tasks;
+  u.log = backup.log;
+  if (backup.keep !== undefined) u.keep = backup.keep;
+  storage.replaceLog(user, u.log);
+  save(user);
+  const h = (history[user] ||= { undo: [], redo: [] });
+  h.undo = [{ tasks: before }]; // the list can be brought back with the undo button
+  h.redo = [];
 }
 
 async function bot() {
@@ -559,7 +624,7 @@ async function bot() {
         offset = u.update_id + 1;
         const q = u.callback_query; // a button under a message was pressed
         const m = q ? q.message : u.message;
-        if (!m || m.chat.type !== 'private' || (!q && !m.text)) continue;
+        if (!m || m.chat.type !== 'private' || (!q && !m.text && !m.document)) continue;
         const user = String(q ? q.from.id : m.from.id);
         const send = (text, extra = {}) => tg('sendMessage', { chat_id: m.chat.id, text, ...extra });
         const buttons = { inline_keyboard: [[{ text: '📱 Список', callback_data: 'list' },
@@ -575,9 +640,36 @@ async function bot() {
 
         if (q) {
           await tg('answerCallbackQuery', { callback_query_id: q.id }).catch(console.error);
+          if (q.data === 'restore' || q.data === 'cancel') {
+            const waiting = pending.get(user);
+            // the buttons work once and only for the file they were sent for
+            const valid = waiting && waiting.message === m.message_id;
+            await tg('editMessageReplyMarkup', { chat_id: m.chat.id, message_id: m.message_id }).catch(console.error);
+            if (!valid) await send('Этот запрос устарел. Отправьте файл ещё раз.');
+            else {
+              pending.delete(user);
+              if (q.data === 'cancel') await send('Восстановление отменено.');
+              else {
+                await sendBackup(user, true, 'before-restore'); // if this fails, nothing is replaced
+                restore(user, waiting.backup);
+                await send('Задачи восстановлены. Копия прежнего списка — в файле выше.', { reply_markup: buttons });
+              }
+            }
+          }
           if (q.data === 'list') await sendList(PHONE_WIDTH);
           if (q.data === 'listpc') await sendList(PC_WIDTH);
           if (q.data === 'help') await sendHelp();
+        } else if (m.document) {
+          // other files stay in the chat as notes
+          if (m.document.file_name?.toLowerCase().endsWith('.json')) {
+            const backup = await readBackup(m.document).catch((e) => console.error('Restore: ' + e.message));
+            if (!backup) await send('Не удалось прочитать файл. Нужен бэкап этого бота (JSON до 5 МБ).');
+            else {
+              const sent = await send(`Заменить текущие задачи и историю данными из бэкапа от ${backup.date}? Задач в нём: ${backup.tasks.length}.`,
+                { reply_markup: { inline_keyboard: [[{ text: 'Заменить', callback_data: 'restore' }, { text: 'Отмена', callback_data: 'cancel' }]] } });
+              pending.set(user, { backup, message: sent.message_id });
+            }
+          }
         } else if (m.text === LIST_BTN || m.text === '/list') {
           await sendList(PHONE_WIDTH);
         } else if (m.text === '/help') {
@@ -591,7 +683,7 @@ async function bot() {
           await send('Задачи добавляются в «Мои дела» кнопкой «+». Обычные сообщения здесь остаются вашими заметками.', { reply_markup: buttons });
         }
         // plain text stays in the chat as a note: the bot does not reply
-        if (!q) { // one-time import of a past day
+        if (!q && m.text) { // one-time import of a past day
           const done = importList(user, m.text);
           if (done) await send(`История за ${done.day} сохранена, задач: ${done.count}.`);
         }
