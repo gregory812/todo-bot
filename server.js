@@ -225,6 +225,12 @@ const firstDay = (user) => { // earliest day in history (0 or negative)
   const min = first ? Math.round((Date.parse(first) - Date.parse(today())) / 86400000) : 0;
   return keepDays(db[user]) ? Math.max(min, -keepDays(db[user])) : min;
 };
+// What a future day's view may change: tasks planned for that day. Deleting or dragging takes subtasks along,
+// so none of them may be active before that day.
+const editableIds = (tasks, day) => new Set(tasks
+  .filter((t, i) => t.date === day && tasks.slice(i + 1, i + size(tasks, i)).every((s) => s.date >= day))
+  .map((t) => t.id));
+
 function simulate(user, days) {
   list(user);
   const real = db[user];
@@ -238,7 +244,12 @@ function simulate(user, days) {
   db[user] = { tasks: structuredClone(tasks), copy: true };
   shift = days;
   try {
-    return { ...view(user), min };
+    const result = { ...view(user), min };
+    if (days > 0) {
+      const editable = editableIds(real.tasks, today());
+      for (const t of result.tasks) t.editable = editable.has(t.id);
+    }
+    return result;
   } finally {
     db[user] = real;
     shift = 0;
@@ -254,11 +265,15 @@ function apply(user, data) {
     remember(user);
     if (offset) return { ...simulate(user, Math.max(offset, firstDay(user))), keep: keepDays(db[user]) };
   }
-  // other days are read-only, except that tasks can be added to a future one
-  const planning = offset > 0 && data.action === 'add';
+  // other days are read-only, except for planning a future one
+  const planning = offset > 0 && ['add', 'rename', 'delete', 'place'].includes(data.action);
   if (offset && !planning) return { ...simulate(user, offset), keep: keepDays(db[user]) };
   const h = (history[user] ||= { undo: [], redo: [] });
   list(user);
+  // adding is always allowed; other changes only touch tasks planned for the viewed day
+  if (planning && data.action !== 'add' && !editableIds(db[user].tasks, dayAt(offset)).has(data.id)) {
+    return { ...simulate(user, offset), keep: keepDays(db[user]) };
+  }
   const before = JSON.stringify(db[user].tasks);
   let result;
   if (data.action === 'undo' || data.action === 'redo') {
@@ -277,7 +292,7 @@ function apply(user, data) {
       h.redo = [];
     }
   }
-  // stay on the day being viewed: the new task is already in the real list
+  // stay on the day being viewed: the change is already in the real list
   if (planning) return { ...simulate(user, offset), keep: keepDays(db[user]) };
   return { ...result, keep: keepDays(db[user]), min: firstDay(user), canUndo: h.undo.length > 0, canRedo: h.redo.length > 0 };
 }
@@ -456,7 +471,7 @@ const HELP = `<b>Список дел: справка</b>
 
 <b>Нижняя панель</b>
 ↶ ↷ — отменить и вернуть
-◀ ▶ — прошлые и будущие дни. В будущем дне можно только добавлять дела: сегодня они стоят на паузе и включаются в свой день
+◀ ▶ — прошлые и будущие дни. В будущем дне можно добавлять дела, а запланированные на этот день — изменять, удалять и перетаскивать. Сегодня они стоят на паузе и включаются в свой день
 ⚙ — срок хранения истории и ширина зон
 + — новое дело в начало или конец списка
 
