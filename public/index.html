@@ -502,7 +502,7 @@ function draw() {
 // the mascot lives outside the list, so redrawing the list does not interrupt it
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 function showMascot(li, happy) {
-  if (features.mascot && !calm()) Dancer.show(li.getBoundingClientRect(), happy);
+  if (happy && features.mascot && !calm()) Dancer.show(li.getBoundingClientRect());
   else Dancer.stop();
 }
 

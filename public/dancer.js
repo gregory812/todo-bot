@@ -1,26 +1,73 @@
-// A small 3D street dancer, inspired by the dancer of Victor Hugo's "Notre-Dame de Paris", standing
-// hangs its head and trudges away when the mark is removed. three.js is loaded only when the mascot is on.
+// The mascot dances on the line of a row when a task is marked done. If the server has public/mascot.glb
+// (a rigged character with a dance clip), it is shown; otherwise a small figure built here, a street
+// dancer inspired by Victor Hugo's "Notre-Dame de Paris". three.js is loaded only when the mascot is on.
 (() => {
   const SRC = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
-  let loading, renderer, scene, camera, girl, parts, frame;
+  const LOADER = 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js';
+  const MODEL_SPEED = 2;
+  let model, loading, renderer, scene, camera, girl, parts, frame;
+
+  const script = (src) => new Promise((resolve, reject) => {
+    const tag = document.createElement('script');
+    tag.src = src;
+    tag.onload = resolve;
+    tag.onerror = () => { tag.remove(); reject(new Error(src + ' did not load')); };
+    document.head.append(tag);
+  });
 
   function load() {
-    loading ||= new Promise((resolve, reject) => {
-      const s = document.createElement('script');
-      s.src = SRC;
-      s.onload = () => { build(); resolve(); };
-      s.onerror = () => { loading = null; s.remove(); reject(new Error('three.js did not load')); };
-      document.head.append(s);
-    });
+    loading ||= script(SRC).then(async () => {
+      try { await loadModel(); } catch { build(); } // no model file: the built-in figure
+    }).catch((e) => { loading = null; throw e; });
     return loading;
+  }
+
+  function createRenderer() {
+    renderer = new window.THREE.WebGLRenderer({ alpha: true, antialias: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 3));
+    renderer.domElement.className = 'dancer';
+    renderer.domElement.setAttribute('aria-hidden', 'true');
+  }
+
+  async function loadModel() {
+    const T = window.THREE;
+    await script(LOADER);
+    const gltf = await new Promise((resolve, reject) => new T.GLTFLoader().load('/mascot.glb', resolve, undefined, reject));
+    const clip = gltf.animations[0];
+    const bones = [];
+    gltf.scene.traverse((o) => {
+      if (o.isBone) bones.push(o);
+      if (!o.isSkinnedMesh) return;
+      o.frustumCulled = false; // the pose goes far from the initial bounds
+      o.material = new T.MeshLambertMaterial({ map: o.material.map, skinning: true, alphaTest: 0.5, side: T.DoubleSide });
+    });
+    const mixer = new T.AnimationMixer(gltf.scene);
+    mixer.clipAction(clip).play();
+    // the space the dance needs, measured by the bones over the whole clip
+    const box = new T.Box3();
+    for (let i = 0; i <= 60; i++) {
+      mixer.setTime(clip.duration * i / 61);
+      gltf.scene.updateMatrixWorld(true);
+      for (const bone of bones) box.expandByPoint(bone.getWorldPosition(new T.Vector3()));
+    }
+    const pad = (box.max.y - box.min.y) * 0.07; // the body is wider than its bones
+    box.expandByScalar(pad);
+    const size = box.getSize(new T.Vector3());
+    createRenderer();
+    renderer.outputEncoding = T.sRGBEncoding;
+    scene = new T.Scene();
+    scene.add(gltf.scene, new T.HemisphereLight(0xffffff, 0x886655, 1.1));
+    const sun = new T.DirectionalLight(0xffffff, 0.5);
+    sun.position.set(1, 2, 3);
+    scene.add(sun);
+    camera = new T.OrthographicCamera(box.min.x, box.max.x, box.max.y, box.min.y, 0, size.z + size.y * 4);
+    camera.position.z = box.max.z + size.y * 2;
+    model = { mixer, duration: clip.duration, aspect: size.x / size.y };
   }
 
   function build() {
     const T = window.THREE;
-    renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 3));
-    renderer.domElement.className = 'dancer';
-    renderer.domElement.setAttribute('aria-hidden', 'true');
+    createRenderer();
     scene = new T.Scene();
     // looks straight ahead: the ground (y = 0) is at 95% of the canvas height
     camera = new T.PerspectiveCamera(24, 1, 1, 50);
@@ -150,32 +197,31 @@
   }
 
   // pose at time s (seconds); returns how far the canvas has moved and its opacity
-  function pose(happy, s) {
+  function pose(s) {
     const T = window.THREE, V = (p) => new T.Vector3(...p);
     const { skirt, hips, chest, head, mouth, eyes, arms, legs, braids, tambourine } = parts;
-    const end = happy ? 5.4 : 4.2;
-    const leave = happy ? span(s, 4.2, 4.6) : span(s, 1.5, 2.1); // turns sideways and walks off
-    const droop = happy ? 0 : span(s, 0, 0.9);
-    // happy: side steps with waves, then a spin with raised arms, then a bow
-    const groove = happy ? span(s, 0.2, 0.7) * (1 - span(s, 3.25, 3.65)) : 0;
-    const up = happy ? span(s, 1.9, 2.35) * (1 - span(s, 3.2, 3.6)) : 0;
-    const spin = happy ? span(s, 2.2, 3.2) : 0;
-    const bow = happy ? span(s, 3.5, 3.9) * (1 - span(s, 3.95, 4.3)) : 0;
+    const end = 5.4;
+    const leave = span(s, 4.2, 4.6); // turns sideways and walks off
+    // side steps with waves, then a spin with raised arms, then a bow
+    const groove = span(s, 0.2, 0.7) * (1 - span(s, 3.25, 3.65));
+    const up = span(s, 1.9, 2.35) * (1 - span(s, 3.2, 3.6));
+    const spin = span(s, 2.2, 3.2);
+    const bow = span(s, 3.5, 3.9) * (1 - span(s, 3.95, 4.3));
     const beat = (s - 0.2) * Math.PI * 2 * 0.95; // one sway there and back is about a second
     const sway = Math.sin(beat) * groove;
     const bounce = Math.cos(beat * 2) * groove;
-    const walk = s * (happy ? 9 : 4.6);
+    const walk = s * 9;
 
     girl.rotation.y = spin * Math.PI * 2 + leave * Math.PI * 0.45;
-    girl.scale.setScalar(happy ? Math.max(0.01, span(s, 0, 0.35)) : 1);
-    hips.position.set(sway * 0.17, 0.86 - 0.05 * bounce - 0.06 * droop - 0.06 * bow + leave * Math.abs(Math.sin(walk)) * 0.04, 0);
+    girl.scale.setScalar(Math.max(0.01, span(s, 0, 0.35)));
+    hips.position.set(sway * 0.17, 0.86 - 0.05 * bounce - 0.06 * bow + leave * Math.abs(Math.sin(walk)) * 0.04, 0);
     hips.rotation.set(0, sway * 0.22, -sway * 0.13);
-    chest.rotation.set(droop * 0.32 + bow * 0.75, -sway * 0.32, sway * 0.2);
-    head.rotation.set(droop * 0.45 + bow * 0.15 - up * 0.12, Math.sin(beat - 0.6) * 0.18 * groove,
-      -Math.sin(beat - 0.5) * 0.17 * groove + droop * Math.sin(s * 2.2) * 0.07);
-    mouth.scale.set(happy ? 0.07 : 0.05, happy ? 0.045 : 0.012, 0.03);
+    chest.rotation.set(bow * 0.75, -sway * 0.32, sway * 0.2);
+    head.rotation.set(bow * 0.15 - up * 0.12, Math.sin(beat - 0.6) * 0.18 * groove,
+      -Math.sin(beat - 0.5) * 0.17 * groove);
+    mouth.scale.set(0.07, 0.045, 0.03);
     const blink = 1 - 0.9 * Math.max(0, 1 - Math.abs((s % 1.7) - 1.2) / 0.08);
-    eyes.forEach((eye) => { eye.scale.y = blink * (1 - droop * 0.4) * (1 - bow * 0.85); });
+    eyes.forEach((eye) => { eye.scale.y = blink * (1 - bow * 0.85); });
     braids.forEach((links, i) => links.forEach((link, j) => {
       // swing with the dance and fly outwards in the spin
       link.rotation.z = (Math.sin(beat - 0.8 - j * 0.5) * 0.16 * groove + (i ? 1 : -1) * 0.3 * Math.sin(Math.PI * spin)) * (j ? 0.7 : 1);
@@ -204,7 +250,7 @@
       hand = mix(hand, [side * (0.56 + 0.06 * wave), 0.36 + 0.24 * wave, 0.24], groove);
       hand = mix(hand, [side * (0.74 + 0.07 * Math.sin(beat * 2)), 0.88 + 0.07 * bounce, 0.18], up);
       hand = mix(hand, side < 0 ? [-0.02, 0.2, 0.34] : [0.62, 0.2, -0.12], bow);
-      hand = mix(hand, [side * 0.3, -0.24, 0.08 + leave * -Math.sin(walk + (i ? Math.PI : 0)) * 0.16], Math.max(droop, leave));
+      hand = mix(hand, [side * 0.3, -0.24, 0.08 + leave * -Math.sin(walk + (i ? Math.PI : 0)) * 0.16], leave);
       reach(arm, at(chest, [side * 0.23, 0.42, 0]), at(chest, hand), V([side, -0.5, -0.45]));
     });
 
@@ -212,8 +258,8 @@
     tambourine.position.set(right.x + 0.1, right.y + 0.06, right.z + 0.03);
     tambourine.rotation.set(0, 0, Math.sin(s * 22) * 0.25 * up); // she shakes it with raised arms
 
-    const away = clamp((s - (happy ? 4.45 : 1.9)) / (happy ? 0.95 : 2.3));
-    return { x: (happy ? away * away : away) * (happy ? 130 : 80), opacity: clamp((end - s) / 0.4), done: s >= end };
+    const away = clamp((s - 4.45) / 0.95);
+    return { x: away * away * 130, opacity: clamp((end - s) / 0.4), done: s >= end };
   }
 
   function stop() {
@@ -221,24 +267,32 @@
     renderer?.domElement.remove();
   }
 
-  // shows the girl on the line of the row; rect is the row's position at the moment of the click
-  async function show(rect, happy) {
+  // the model plays its clip once, twice as fast as recorded
+  function poseModel(s) {
+    const t = s * MODEL_SPEED;
+    model.mixer.setTime(Math.min(t, model.duration - 0.001));
+    return { x: 0, opacity: clamp((model.duration - t) / 0.6) * clamp(s / 0.15), done: t >= model.duration };
+  }
+
+  // shows the dancer on the line of the row; rect is the row's position at the moment of the click
+  async function show(rect) {
     stop();
     const asked = performance.now();
     try { await load(); } catch { return; } // no WebGL or no network: simply no mascot
     if (performance.now() - asked > 1000) return; // too late to react to this click
     stop();
-    const size = Math.round(rect.height); // never taller than the row, the paws stand on its bottom line
-    renderer.setSize(size, size);
+    const height = Math.round(rect.height); // never taller than the row, the feet stand on its bottom line
+    const width = Math.round(height * (model ? model.aspect : 1));
+    renderer.setSize(width, height);
     const canvas = renderer.domElement;
-    canvas.dataset.mood = happy ? 'happy' : 'sad';
-    canvas.style.left = rect.left + rect.width * 0.5 - size / 4 + 'px';
-    canvas.style.top = rect.bottom - size * 0.95 + 'px';
+    canvas.style.left = rect.left + rect.width * 0.5 - (model ? width / 2 : width / 4) + 'px';
+    canvas.style.top = rect.bottom - height * (model ? 1 : 0.95) + 'px';
     document.body.append(canvas);
     let start;
     const draw = (now) => {
       start ??= now;
-      const state = pose(happy, (now - start) / 1000 * SPEED);
+      const s = (now - start) / 1000;
+      const state = model ? poseModel(s) : pose(s * SPEED);
       canvas.style.transform = `translateX(${state.x}px)`;
       canvas.style.opacity = state.opacity;
       renderer.render(scene, camera);

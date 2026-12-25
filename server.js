@@ -227,6 +227,13 @@ http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' });
     return fs.createReadStream(file('public' + script)).pipe(res);
   }
+  // the optional mascot model is a local file that is not kept in the repository
+  if (req.method === 'GET' && req.url.split('?')[0] === '/mascot.glb') {
+    const model = file('public/mascot.glb');
+    if (!fs.existsSync(model)) return res.writeHead(404).end();
+    res.writeHead(200, { 'Content-Type': 'model/gltf-binary', 'Cache-Control': 'max-age=86400' });
+    return fs.createReadStream(model).pipe(res);
+  }
   if (req.method === 'POST' && req.url === '/api') {
     let body = '';
     req.on('data', (c) => { body += c; if (body.length > 20000) req.destroy(); });
