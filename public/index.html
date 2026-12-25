@@ -305,6 +305,9 @@ li button.fold{min-width:28px;white-space:nowrap}
 .head #today{min-width:0}
 #tipsOpen{margin-left:auto}
 .head button{flex:none}
+#pausedToggle{display:flex;align-items:center;justify-content:center;gap:4px;min-width:34px;padding:0 6px;font-size:13px}
+#pausedToggle::before{content:"";width:3px;height:12px;border:solid currentColor;border-width:0 3px}
+#pausedToggle[aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
 #checkOpen{width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:0}
 #checkOpen>[data-check]{display:flex;align-items:center;gap:8px}
 #checkOpen input,#checkStyles input{pointer-events:none;padding:0;flex:none}
@@ -510,7 +513,10 @@ function applyView() {
   marked?.classList.add('next');
   const paused = idle.filter(Boolean).length;
   $('pausedToggle').hidden = !features.pausedButton || !paused;
-  $('pausedToggle').textContent = t(hidePaused ? 'showPaused' : 'hidePaused', { n: paused });
+  const pausedLabel = t(hidePaused ? 'showPaused' : 'hidePaused', { n: paused });
+  // only the count is visible, the pause sign is drawn in CSS
+  Object.assign($('pausedToggle'), { textContent: paused, title: pausedLabel, ariaLabel: pausedLabel });
+  $('pausedToggle').setAttribute('aria-pressed', hidePaused);
   // one button collapses every branch, or expands all when everything is already collapsed
   const parents = parentIds();
   const allClosed = parents.every((id) => collapsed.has(id));
