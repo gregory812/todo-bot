@@ -144,6 +144,9 @@ footer .history{width:36px;min-width:0}
   border-left:1px dashed rgba(46,182,103,.6)}
 .zones>div:last-child{border-right:1px dashed rgba(46,182,103,.6)}
 .zones>div.active{background:rgba(46,182,103,.13);color:#1f9d55}
+.slider{display:flex;align-items:center;gap:8px;margin:8px 0}
+.slider input{flex:1;min-width:0;accent-color:#2eb667}
+.slider output{width:2em;text-align:right}
 </style>
 </head>
 <body>
@@ -197,6 +200,9 @@ if (!Element.prototype.replaceChildren) {
   <p class="title">Хранить историю, дней</p>
   <div class="choices" id="keep"></div>
   <p class="title">Более старая история удаляется без возможности восстановления.</p>
+  <p class="title">Ширина зон перетаскивания, % экрана</p>
+  <label class="slider">Зона 1 <input type="range" id="zone0" min="8" max="35"><output></output></label>
+  <label class="slider">Зона 2 <input type="range" id="zone1" min="8" max="35"><output></output></label>
   <div class="row"><button id="optionsClose">Закрыть</button></div>
 </dialog>
 <script>
@@ -550,10 +556,14 @@ function drag(e, li, list) {
   zones.append(el('div', { textContent: '1' }), el('div', { textContent: '2' }), el('div', { textContent: '↕' }));
   zones.style.left = area.left + 'px';
   zones.style.width = area.width + 'px';
+  zones.children[0].style.flex = '0 0 ' + zoneWidth[0] + '%';
+  zones.children[1].style.flex = '0 0 ' + zoneWidth[1] + '%';
+  const first = area.width * zoneWidth[0] / 100;
+  const second = first + area.width * zoneWidth[1] / 100;
   document.body.append(zones);
   let zone = -1;
   const setZone = (x) => {
-    const current = Math.min(2, Math.max(0, Math.floor((x - area.left) / (area.width / 3))));
+    const current = x - area.left < first ? 0 : x - area.left < second ? 1 : 2;
     if (current === zone) return;
     zone = current;
     lockY = null;
@@ -773,6 +783,23 @@ $('asFirst').onclick = () => addAfter(true, true);
 $('cancel').onclick = () => $('dialog').close();
 
 $('add').onclick = () => openDialog(null);
+// widths of the first two drag zones, remembered on this device
+let zoneWidth = [17, 17];
+try {
+  const saved = JSON.parse(localStorage.getItem('zoneWidth'));
+  if (Array.isArray(saved)) zoneWidth = saved;
+} catch {}
+[0, 1].forEach((i) => {
+  const input = $('zone' + i);
+  input.value = zoneWidth[i];
+  input.nextElementSibling.textContent = zoneWidth[i];
+  input.oninput = () => {
+    zoneWidth[i] = +input.value;
+    input.nextElementSibling.textContent = input.value;
+    try { localStorage.setItem('zoneWidth', JSON.stringify(zoneWidth)); } catch {}
+  };
+});
+
 $('settings').onclick = () => {
   $('keep').replaceChildren(...[7, 30, 90, 365, 0].map((n) => el('button', {
     textContent: n || 'Всё', className: n === keep ? 'active' : '',
