@@ -1,6 +1,7 @@
 // Interface texts shared by the server and the Mini App. Every entry is [Russian, Ukrainian, English].
 (function (root) {
-  const LANGS = ['ru', 'uk', 'en'];
+  const LANGS = ['ru', 'uk', 'en']; // order of the translations in every entry
+  const DEFAULT = 'en';
   const T = {
     locale: ['ru-RU', 'uk-UA', 'en-GB'],
     appName: ['Мои дела', 'Мої справи', 'My tasks'],
@@ -232,10 +233,10 @@ The time zone comes from the device where the app is open. After moving, open th
   };
   // returns a translator for the language; {name} placeholders are filled from vars
   const translator = (lang) => {
-    const i = Math.max(LANGS.indexOf(lang), 0); // Russian by default
+    const i = LANGS.indexOf(LANGS.includes(lang) ? lang : DEFAULT);
     return (key, vars = {}) => T[key][i].replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m);
   };
-  const api = { LANGS, translator };
+  const api = { LANGS, DEFAULT, translator };
   if (typeof module !== 'undefined') module.exports = api;
   else root.I18N = api;
 })(this);

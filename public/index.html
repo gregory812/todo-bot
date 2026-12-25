@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Мои дела</title>
+<title>My tasks</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{--bg:var(--tg-theme-bg-color,#fff);--text:var(--tg-theme-text-color,#17212b);
@@ -267,7 +267,7 @@ let backup = 1; // days between backups in the chat, 0 = off
 let offered = false; // the tour was offered in this session
 let offset = 0; // how many days ahead we are looking
 const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; // the device's time zone
-let lang = 'ru';
+let lang = I18N.DEFAULT;
 let t = I18N.translator(lang);
 function setLang(value) {
   lang = value;
@@ -905,7 +905,7 @@ $('settings').onclick = () => {
     onclick: () => { $('options').close(); send('settings', { backup: n }); },
   })));
   // language names are written in their own language
-  $('lang').replaceChildren(...[['ru', 'Русский'], ['uk', 'Українська'], ['en', 'English']].map(([value, label]) => el('button', {
+  $('lang').replaceChildren(...[['en', 'English'], ['ru', 'Русский'], ['uk', 'Українська']].map(([value, label]) => el('button', {
     textContent: label, className: value === lang ? 'active' : '',
     onclick: () => { $('options').close(); send('settings', { lang: value }); },
   })));
