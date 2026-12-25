@@ -175,8 +175,9 @@ dialog .opt input[type=checkbox]{padding:0;flex:none}
 #options summary{cursor:pointer;min-height:28px}
 #options .row{margin-top:8px;padding-top:8px}
 .head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#pausedToggle{border:1px solid var(--line);border-radius:8px;padding:0 8px;height:30px;white-space:nowrap}
-#pausedToggle[hidden]{display:none}
+#foldAll,#pausedToggle{border:1px solid var(--line);border-radius:8px;padding:0 8px;height:30px;white-space:nowrap}
+#foldAll[hidden],#pausedToggle[hidden]{display:none}
+#foldAll{min-width:34px;font-size:20px;line-height:1}
 li.folded{display:none}
 #list li{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #list.nogrip .grip{display:none}
@@ -187,7 +188,7 @@ li button.fold{min-width:28px;white-space:nowrap}
 </head>
 <body>
 <p id="error"></p>
-<div class="head"><h1 id="today"></h1><button id="pausedToggle" hidden></button></div>
+<div class="head"><h1 id="today"></h1><span style="flex:1"></span><button id="foldAll" hidden></button><button id="pausedToggle" hidden></button></div>
 <ul id="list"><li class="empty" data-t="loading">Загрузка…</li></ul>
 <footer>
   <div class="row"><button class="history" id="undo" data-tl="undo" title="Отменить" aria-label="Отменить" disabled>↶</button><button class="history" id="redo" data-tl="redo" title="Вернуть" aria-label="Вернуть" disabled>↷</button><span style="flex:1"></span><button class="history" id="prevDay" data-tl="prevDay" title="День назад" aria-label="День назад" disabled>◀</button><button class="history" id="nextDay" data-tl="nextDay" title="День вперёд" aria-label="День вперёд">▶</button><span style="flex:1"></span><button class="history" id="settings" data-tl="settings" title="Настройки" aria-label="Настройки">⚙</button><button class="add" id="add" data-tl="add" title="Добавить" aria-label="Добавить">+</button></div>
@@ -336,8 +337,14 @@ function applyView() {
   const paused = idle.filter(Boolean).length;
   $('pausedToggle').hidden = !features.pausedButton || !paused;
   $('pausedToggle').textContent = t(hidePaused ? 'showPaused' : 'hidePaused', { n: paused });
+  // one button collapses every branch, or expands all when everything is already collapsed
+  const parents = parentIds();
+  const allClosed = parents.every((id) => collapsed.has(id));
+  const label = t(allClosed ? 'expandAll' : 'collapseAll');
+  Object.assign($('foldAll'), { hidden: !features.fold || !parents.length, textContent: allClosed ? '⊞' : '⊟', title: label, ariaLabel: label });
   drawTree();
 }
+const parentIds = () => shownTasks.filter((task, i) => shownTasks[i + 1]?.level > task.level).map((task) => task.id);
 let backup = 1; // days between backups in the chat, 0 = off
 let offered = false; // the tour was offered in this session
 let offset = 0; // how many days ahead we are looking
@@ -998,6 +1005,13 @@ $('lang').onchange = () => send('settings', { lang: $('lang').value });
 for (const id of ['keep', 'backup']) $(id).onchange = () => send('settings', { [id]: +$(id).value });
 for (const id of ['notify', 'fold', 'pausedButton', 'grip']) $(id).onchange = () => send('settings', { [id]: $(id).checked });
 $('settings').onclick = () => { fillOptions(); $('options').showModal(); };
+$('foldAll').onclick = () => {
+  const parents = parentIds();
+  const open = parents.every((id) => collapsed.has(id));
+  for (const id of parents) open ? collapsed.delete(id) : collapsed.add(id);
+  saveView();
+  applyView();
+};
 $('pausedToggle').onclick = () => { hidePaused = !hidePaused; saveView(); applyView(); };
 $('optionsClose').onclick = () => $('options').close();
 
