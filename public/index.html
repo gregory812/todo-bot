@@ -167,47 +167,49 @@ footer .history{width:36px;min-width:0}
 #edit textarea,#feedback textarea{width:100%;margin-top:8px;font:inherit;font-size:16px;padding:10px;resize:vertical;
   border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}
 #editCancel{flex:1}
+#lang{grid-template-columns:repeat(3,1fr);margin:8px 0}
 </style>
 </head>
 <body>
 <p id="error"></p>
 <h1 id="today"></h1>
-<ul id="list"><li class="empty">Загрузка…</li></ul>
+<ul id="list"><li class="empty" data-t="loading">Загрузка…</li></ul>
 <footer>
-  <div class="row"><button class="history" id="undo" title="Отменить" aria-label="Отменить" disabled>↶</button><button class="history" id="redo" title="Вернуть" aria-label="Вернуть" disabled>↷</button><span style="flex:1"></span><button class="history" id="prevDay" title="День назад" aria-label="День назад" disabled>◀</button><button class="history" id="nextDay" title="День вперёд" aria-label="День вперёд">▶</button><span style="flex:1"></span><button class="history" id="settings" title="Настройки" aria-label="Настройки">⚙</button><button class="add" id="add" title="Добавить" aria-label="Добавить">+</button></div>
+  <div class="row"><button class="history" id="undo" data-tl="undo" title="Отменить" aria-label="Отменить" disabled>↶</button><button class="history" id="redo" data-tl="redo" title="Вернуть" aria-label="Вернуть" disabled>↷</button><span style="flex:1"></span><button class="history" id="prevDay" data-tl="prevDay" title="День назад" aria-label="День назад" disabled>◀</button><button class="history" id="nextDay" data-tl="nextDay" title="День вперёд" aria-label="День вперёд">▶</button><span style="flex:1"></span><button class="history" id="settings" data-tl="settings" title="Настройки" aria-label="Настройки">⚙</button><button class="add" id="add" data-tl="add" title="Добавить" aria-label="Добавить">+</button></div>
 </footer>
 <dialog id="dialog">
   <p id="after"></p>
-  <input id="newName" placeholder="Что нужно сделать" maxlength="100">
+  <input id="newName" data-tp="namePlaceholder" placeholder="Что нужно сделать" maxlength="100">
   <div class="row">
-    <button class="add" id="asTask" title="Задача" aria-label="Задача"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h8M17 12v8M13 16h8"/></svg></button>
-    <button class="add" id="asFirst" title="Подзадача в начало" aria-label="Подзадача в начало"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18M6 7v3h3M16 7v6M13 10h6M9 16h12M9 21h12"/></svg></button>
-    <button class="add" id="asSub" title="Подзадача в конец" aria-label="Подзадача в конец"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18M9 9h12M9 14h12M6 16v3h3M16 16v6M13 19h6"/></svg></button>
-    <button class="add" id="toStart" title="В начало списка" aria-label="В начало списка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18M12 8v12M7 13l5-5 5 5"/></svg></button>
-    <button class="add" id="toEnd" title="В конец списка" aria-label="В конец списка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M12 4v12M7 11l5 5 5-5"/></svg></button>
-    <button id="cancel">Отмена</button>
+    <button class="add" id="asTask" data-tl="asTask" title="Задача" aria-label="Задача"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h8M17 12v8M13 16h8"/></svg></button>
+    <button class="add" id="asFirst" data-tl="asFirst" title="Подзадача в начало" aria-label="Подзадача в начало"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18M6 7v3h3M16 7v6M13 10h6M9 16h12M9 21h12"/></svg></button>
+    <button class="add" id="asSub" data-tl="asSub" title="Подзадача в конец" aria-label="Подзадача в конец"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18M9 9h12M9 14h12M6 16v3h3M16 16v6M13 19h6"/></svg></button>
+    <button class="add" id="toStart" data-tl="toStart" title="В начало списка" aria-label="В начало списка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18M12 8v12M7 13l5-5 5 5"/></svg></button>
+    <button class="add" id="toEnd" data-tl="toEnd" title="В конец списка" aria-label="В конец списка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M12 4v12M7 11l5 5 5-5"/></svg></button>
+    <button id="cancel" data-t="cancel">Отмена</button>
   </div>
 </dialog>
 <dialog id="repeat">
   <p id="repeatTitle" class="title"></p>
   <div class="row top">
     <button class="add" id="defer"></button>
-    <button class="add danger" id="remove" title="Удалить" aria-label="Удалить"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 3h4M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
+    <button class="add danger" id="remove" data-tl="remove" title="Удалить" aria-label="Удалить"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 3h4M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
   </div>
-  <p>Каждые … дней</p><div class="choices" id="every"></div>
-  <p>Дни недели</p><div class="choices" id="week"></div>
-  <p>Дата и/или время</p>
-  <div class="dateRow"><input type="date" id="date" aria-label="Дата"><input type="time" id="time" aria-label="Время"><button class="add" id="saveDate" title="Назначить" aria-label="Назначить">✓</button></div>
+  <p data-t="everyDays">Каждые … дней</p><div class="choices" id="every"></div>
+  <p data-t="weekdaysTitle">Дни недели</p><div class="choices" id="week"></div>
+  <p data-t="dateTime">Дата и/или время</p>
+  <div class="dateRow"><input type="date" id="date" data-tl="date" aria-label="Дата"><input type="time" id="time" data-tl="time" aria-label="Время"><button class="add" id="saveDate" data-tl="assign" title="Назначить" aria-label="Назначить">✓</button></div>
   <div class="row">
-    <button class="add" id="saveDays">Готово</button>
-    <button class="add" id="noRepeat">Отключить</button>
-    <button id="repeatClose">Отмена</button>
+    <button class="add" id="saveDays" data-t="done">Готово</button>
+    <button class="add" id="noRepeat" data-t="disable">Отключить</button>
+    <button id="repeatClose" data-t="cancel">Отмена</button>
   </div>
 </dialog>
+<script src="/i18n.js"></script>
 <script>
 window.onerror = function (message, source, line) {
   var box = document.getElementById('error');
-  box.textContent = 'Ошибка: ' + message + ' (строка ' + line + ')';
+  box.textContent = 'Error: ' + message + ' (line ' + line + ')';
 };
 if (!Element.prototype.replaceChildren) {
   Element.prototype.replaceChildren = function () {
@@ -217,40 +219,42 @@ if (!Element.prototype.replaceChildren) {
 }
 </script>
 <dialog id="options">
-  <p class="title">Хранить историю, дней</p>
+  <p class="title" data-t="language">Язык</p>
+  <div class="choices" id="lang"></div>
+  <p class="title" data-t="keepTitle">Хранить историю, дней</p>
   <div class="choices" id="keep"></div>
-  <p class="title">Более старая история удаляется без возможности восстановления.</p>
-  <p class="title">Бэкап в чат</p>
+  <p class="title" data-t="keepNote">Более старая история удаляется без возможности восстановления.</p>
+  <p class="title" data-t="backupTitle">Бэкап в чат</p>
   <div class="choices" id="backup"></div>
-  <p class="title">Ширина зон перетаскивания, % экрана</p>
-  <label class="slider">Зона 1 <input type="range" id="zone0" min="8" max="35"><output></output></label>
-  <label class="slider">Зона 2 <input type="range" id="zone1" min="8" max="35"><output></output></label>
-  <div class="row"><button id="feedbackOpen" hidden>💬 Отзыв</button><button id="tourStart">❓ Обучение</button><button id="optionsClose">Закрыть</button></div>
+  <p class="title" data-t="zonesTitle">Ширина зон перетаскивания, % экрана</p>
+  <label class="slider"><span data-t="zone">Зона</span> 1 <input type="range" id="zone0" min="8" max="35"><output></output></label>
+  <label class="slider"><span data-t="zone">Зона</span> 2 <input type="range" id="zone1" min="8" max="35"><output></output></label>
+  <div class="row"><button id="feedbackOpen" data-t="feedback" hidden>💬 Отзыв</button><button id="tourStart" data-t="tutorial">❓ Обучение</button><button id="optionsClose" data-t="close">Закрыть</button></div>
 </dialog>
 <dialog id="feedback">
-  <textarea id="feedbackText" placeholder="Что понравилось, а чего не хватает?" maxlength="2000" rows="6"></textarea>
-  <p class="title">Автор бота получит текст, ваше имя и ID в Telegram.</p>
+  <textarea id="feedbackText" data-tp="feedbackPlaceholder" placeholder="Что понравилось, а чего не хватает?" maxlength="2000" rows="6"></textarea>
+  <p class="title" data-t="feedbackNote">Автор бота получит текст, ваше имя и ID в Telegram.</p>
   <p id="feedbackStatus" class="title" role="status"></p>
-  <div class="row"><button id="feedbackCancel">Закрыть</button><button class="add" id="feedbackSend">Отправить</button></div>
+  <div class="row"><button id="feedbackCancel" data-t="close">Закрыть</button><button class="add" id="feedbackSend" data-t="send">Отправить</button></div>
 </dialog>
 <dialog id="welcome">
-  <p class="title">Показать, как пользоваться приложением? Позже обучение можно запустить в настройках ⚙.</p>
-  <div class="row"><button id="welcomeNo">Не сейчас</button><button class="add" id="welcomeYes">Показать</button></div>
+  <p class="title" data-t="welcome">Показать, как пользоваться приложением? Позже обучение можно запустить в настройках ⚙.</p>
+  <div class="row"><button id="welcomeNo" data-t="notNow">Не сейчас</button><button class="add" id="welcomeYes" data-t="show">Показать</button></div>
 </dialog>
-<dialog id="tour" aria-label="Обучение">
+<dialog id="tour" data-tl="tutorial" aria-label="Обучение">
   <div id="spot"></div>
   <div id="tip">
     <b id="tipTitle"></b>
     <p id="tipText"></p>
-    <div><span id="tipCount"></span><button id="tourSkip">Закрыть</button><button id="tourBack">Назад</button><button class="add" id="tourNext">Далее</button></div>
+    <div><span id="tipCount"></span><button id="tourSkip" data-t="close">Закрыть</button><button id="tourBack" data-t="back">Назад</button><button class="add" id="tourNext" data-t="next">Далее</button></div>
   </div>
 </dialog>
 <dialog id="edit">
-  <input id="editName" placeholder="Название" maxlength="100">
-  <textarea id="editNote" placeholder="Описание (необязательно)" maxlength="2000" rows="6"></textarea>
+  <input id="editName" data-tp="title" placeholder="Название" maxlength="100">
+  <textarea id="editNote" data-tp="notePlaceholder" placeholder="Описание (необязательно)" maxlength="2000" rows="6"></textarea>
   <div class="row">
-    <button class="add" id="editSave">Сохранить</button>
-    <button id="editCancel">Отмена</button>
+    <button class="add" id="editSave" data-t="save">Сохранить</button>
+    <button id="editCancel" data-t="cancel">Отмена</button>
   </div>
 </dialog>
 <script>
@@ -263,20 +267,33 @@ let backup = 1; // days between backups in the chat, 0 = off
 let offered = false; // the tour was offered in this session
 let offset = 0; // how many days ahead we are looking
 const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; // the device's time zone
+let lang = 'ru';
+let t = I18N.translator(lang);
+function setLang(value) {
+  lang = value;
+  t = I18N.translator(lang);
+  document.documentElement.lang = lang;
+  document.title = t('appName');
+  for (const x of document.querySelectorAll('[data-t]')) x.textContent = t(x.dataset.t);
+  for (const x of document.querySelectorAll('[data-tl]')) { x.ariaLabel = t(x.dataset.tl); if (x.tagName !== 'DIALOG') x.title = x.ariaLabel; }
+  for (const x of document.querySelectorAll('[data-tp]')) x.placeholder = t(x.dataset.tp);
+  try { localStorage.setItem('lang', lang); } catch {} // for the first screen of the next opening
+}
+try { setLang(localStorage.getItem('lang') || lang); } catch {}
 
 async function send(action, extra = {}) {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), 20000);
   try {
     const r = await fetch('/api', { method: 'POST', signal: abort.signal, body: JSON.stringify({ initData: tg.initData, tz, action, offset, ...extra }) });
-    if (!r.ok) throw new Error(r.status === 401 ? 'Закройте и откройте список из бота.' : 'Ошибка сервера.');
+    if (!r.ok) throw new Error(t(r.status === 401 ? 'reopen' : 'serverError'));
     const data = await r.json();
     if (!dragging) (action === 'undo' || action === 'redo' ? replay : render)(data);
     $('error').textContent = '';
     return true;
   } catch (e) {
     $('error').textContent = e.name === 'AbortError'
-      ? 'Сервер не отвечает. Проверьте интернет и откройте список снова.' : 'Не удалось выполнить. ' + e.message;
+      ? t('noResponse') : t('failed') + ' ' + e.message;
     return false;
   } finally {
     clearTimeout(timer);
@@ -461,9 +478,9 @@ function drawTree() {
 
 // date above the list
 function showDate() {
-  const date = new Intl.DateTimeFormat('ru-RU', { timeZone: tz, weekday: 'short', day: 'numeric', month: 'long' })
+  const date = new Intl.DateTimeFormat(t('locale'), { timeZone: tz, weekday: 'short', day: 'numeric', month: 'long' })
     .format(new Date(Date.now() + offset * 86400000));
-  $('today').textContent = (offset > 0 ? '🔮 +' + offset + ' дн: ' : offset < 0 ? '🕘 ' + offset + ' дн: ' : '') + date[0].toUpperCase() + date.slice(1);
+  $('today').textContent = (offset > 0 ? '🔮 +' + offset + ' ' + t('daysShort') + ': ' : offset < 0 ? '🕘 ' + offset + ' ' + t('daysShort') + ': ' : '') + date[0].toUpperCase() + date.slice(1);
   $('today').classList.toggle('sim', !!offset);
 }
 
@@ -478,6 +495,7 @@ function nextTask(tasks) {
 }
 
 function render(data) {
+  if (data.lang && data.lang !== lang) setLang(data.lang);
   if (data.keep !== undefined) keep = data.keep;
   if (data.backup !== undefined) backup = data.backup;
   if (data.feedback !== undefined) $('feedbackOpen').hidden = !data.feedback;
@@ -494,22 +512,22 @@ function render(data) {
   $('undo').disabled = !data.canUndo;
   $('redo').disabled = !data.canRedo;
     const list = $('list');
-    list.replaceChildren(...data.tasks.map((t) => {
-      const li = el('li', { className: (t.done ? 'done' : '') + (t.deferred ? ' deferred' : '') + (t.editable ? ' editable' : '') });
-      li.dataset.id = t.id;
-      li.dataset.level = t.level;
-      li.style.paddingLeft = t.level * 22 + 'px';
-      const plus = el('button', { textContent: '+', className: 'plus', title: 'Добавить после этой',
-        onclick: () => openDialog(t) });
-      const box = el('input', { type: 'checkbox', checked: t.done, ariaLabel: t.name,
-        onchange: () => { tg.HapticFeedback?.impactOccurred('light'); li.classList.toggle('done', box.checked); if (box.checked) celebrate(t.level, box); setTimeout(() => send('toggle', { id: t.id }), 250); } });
-      const name = el('span', { className: t.note ? 'name noted' : 'name', textContent: t.name });
+    list.replaceChildren(...data.tasks.map((task) => {
+      const li = el('li', { className: (task.done ? 'done' : '') + (task.deferred ? ' deferred' : '') + (task.editable ? ' editable' : '') });
+      li.dataset.id = task.id;
+      li.dataset.level = task.level;
+      li.style.paddingLeft = task.level * 22 + 'px';
+      const plus = el('button', { textContent: '+', className: 'plus', title: t('addAfter'),
+        onclick: () => openDialog(task) });
+      const box = el('input', { type: 'checkbox', checked: task.done, ariaLabel: task.name,
+        onchange: () => { tg.HapticFeedback?.impactOccurred('light'); li.classList.toggle('done', box.checked); if (box.checked) celebrate(task.level, box); setTimeout(() => send('toggle', { id: task.id }), 250); } });
+      const name = el('span', { className: task.note ? 'name noted' : 'name', textContent: task.name });
       holdToDrag(name, li, list, () => {
-        openEdit(t);
+        openEdit(task);
       });
-      const kind = el('button', { className: t.daily || t.date || t.time ? 'repeat on' : 'repeat settings',
-        title: 'Настроить задачу', innerHTML: repeatIcon(t), onclick: () => openRepeat(t) });
-      const grip = el('button', { className: 'grip', textContent: '≡', title: 'Удерживайте, чтобы перетащить' });
+      const kind = el('button', { className: task.daily || task.date || task.time ? 'repeat on' : 'repeat settings',
+        title: t('configure'), innerHTML: repeatIcon(task), onclick: () => openRepeat(task) });
+      const grip = el('button', { className: 'grip', textContent: '≡', title: t('holdToDrag') });
       holdToDrag(grip, li, list, () => {}, 250);
       const guard = el('span', { className: 'guard' });
       guard.append(box);
@@ -519,7 +537,7 @@ function render(data) {
     drawTree();
     const next = nextTask(data.tasks);
     for (const li of list.children) li.classList.toggle('next', !!next && li.dataset.id === next);
-    if (!data.tasks.length) list.append(el('li', { className: 'empty', textContent: 'Пока пусто. Добавьте дело внизу.' }));
+    if (!data.tasks.length) list.append(el('li', { className: 'empty', textContent: t('empty') }));
 }
 
 // Clicks are synthesized in the browser, no sound files needed
@@ -744,7 +762,7 @@ addEventListener('touchmove', (e) => { if (dragging) e.preventDefault(); }, { pa
 let current;
 function openDialog(task) {
   current = task;
-  $('after').textContent = task ? 'После «' + task.name + '»' : 'Новая задача';
+  $('after').textContent = task ? t('after', { name: task.name }) : t('newTask');
   for (const id of ['asTask', 'asFirst', 'asSub']) $(id).hidden = !task;
   for (const id of ['toStart', 'toEnd']) $(id).hidden = !!task;
   $('newName').value = '';
@@ -754,30 +772,27 @@ function openDialog(task) {
   $('newName').focus();
 }
 
-const DAYS = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
-
 // icon: circular arrows with the period, date and time
-const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
-function repeatIcon(t) {
-  if (!t.daily && !t.date && !t.time) { // sliders: "configure"
+function repeatIcon(task) {
+  if (!task.daily && !task.date && !task.time) { // sliders: "configure"
     return '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 9h11M24 9h3M5 16h3M16 16h11M5 23h13M26 23h1"/>'
       + '<circle cx="20" cy="9" r="3"/><circle cx="12" cy="16" r="3"/><circle cx="22" cy="23" r="3"/></svg>';
   }
   const text = (value, y, cls = '') => `<text class="${cls}" x="16" y="${y}">${value}</text>`;
   const svg = (body, height = 32) =>
     `<svg viewBox="0 0 32 ${height}" style="height:${height - 4}px" aria-hidden="true">${body}</svg>`;
-  if (t.date) {
-    const [, month, day] = t.date.split('-').map(Number);
-    return svg(text(day, 14, 'day') + text(MONTHS[month - 1], 24, 'month')
-      + (t.time ? text(t.time, 36, 'time') : ''), t.time ? 40 : 32);
+  if (task.date) {
+    const [, month, day] = task.date.split('-').map(Number);
+    return svg(text(day, 14, 'day') + text(t('months').split(' ')[month - 1], 24, 'month')
+      + (task.time ? text(task.time, 36, 'time') : ''), task.time ? 40 : 32);
   }
-  if (!t.daily && t.time) return svg(text(t.time, 20, 'time'));
-  const days = (t.weekdays || []).map((d) => DAYS[d]);
+  if (!task.daily && task.time) return svg(text(task.time, 20, 'time'));
+  const days = (task.weekdays || []).map((d) => t('days').split(' ')[d]);
   let lines = days.length > 2 ? [days[0], '+' + (days.length - 1)] : days;
-  if (!days.length && t.daily) lines = [t.every || 1];
+  if (!days.length && task.daily) lines = [task.every || 1];
   const label = lines.map((x, i) => (lines.length > 1 ? text(x, 15 + i * 8, 'small') : text(x, 20))).join('');
   const arrows = '<path d="M4 13A12.5 12.5 0 0 1 26 8M26 2v6h-6M28 19A12.5 12.5 0 0 1 6 24M6 30v-6h6"/>';
-  return svg(arrows + label + (t.time ? text(t.time, 41, 'time') : ''), t.time ? 43 : 32);
+  return svg(arrows + label + (task.time ? text(task.time, 41, 'time') : ''), task.time ? 43 : 32);
 }
 let repeated;
 function setRepeat(value) {
@@ -786,7 +801,7 @@ function setRepeat(value) {
 }
 function openRepeat(task) {
   repeated = task;
-  const label = task.deferred ? 'Вернуть' : 'Отложить';
+  const label = t(task.deferred ? 'resume' : 'postpone');
   Object.assign($('defer'), { title: label, ariaLabel: label,
     innerHTML: task.deferred ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>' });
   const act = (action) => { $('repeat').close(); send(action, { id: task.id }); };
@@ -801,7 +816,7 @@ function openRepeat(task) {
   const selected = new Set(task.weekdays || []);
   $('saveDays').disabled = !selected.size;
   $('week').replaceChildren(...[1, 2, 3, 4, 5, 6, 0].map((d) => {
-    const button = el('button', { textContent: DAYS[d], className: selected.has(d) ? 'active' : '' });
+    const button = el('button', { textContent: t('days').split(' ')[d], className: selected.has(d) ? 'active' : '' });
     button.onclick = () => {
       if (!selected.delete(d)) selected.add(d);
       button.classList.toggle('active', selected.has(d));
@@ -882,12 +897,17 @@ try {
 
 $('settings').onclick = () => {
   $('keep').replaceChildren(...[7, 30, 90, 365, 0].map((n) => el('button', {
-    textContent: n || 'Всё', className: n === keep ? 'active' : '',
+    textContent: n || t('all'), className: n === keep ? 'active' : '',
     onclick: () => { $('options').close(); send('settings', { keep: n }); },
   })));
-  $('backup').replaceChildren(...[[0, 'Выкл'], [1, 'День'], [3, '3 дня'], [7, 'Неделя'], [30, 'Месяц']].map(([n, label]) => el('button', {
-    textContent: label, className: n === backup ? 'active' : '',
+  $('backup').replaceChildren(...[[0, 'off'], [1, 'day'], [3, 'days3'], [7, 'week'], [30, 'month']].map(([n, label]) => el('button', {
+    textContent: t(label), className: n === backup ? 'active' : '',
     onclick: () => { $('options').close(); send('settings', { backup: n }); },
+  })));
+  // language names are written in their own language
+  $('lang').replaceChildren(...[['ru', 'Русский'], ['uk', 'Українська'], ['en', 'English']].map(([value, label]) => el('button', {
+    textContent: label, className: value === lang ? 'active' : '',
+    onclick: () => { $('options').close(); send('settings', { lang: value }); },
   })));
   $('options').showModal();
 };
@@ -896,17 +916,17 @@ $('optionsClose').onclick = () => $('options').close();
 // Guided tour: highlights the elements one by one. Task elements are looked up in the first row.
 const row = (part) => () => $('list').querySelector('li[data-id]' + (part ? ' ' + part : ''));
 const TOUR = [
-  [() => $('today'), 'Дата', 'День, список которого вы видите. В другом дне нажатие на дату возвращает в сегодня.'],
-  [row(), 'Дело', 'Мигает следующее по очереди. Подзадачи показываются с отступом под своим делом.'],
-  [row('input'), 'Галочка', 'Отмечает дело выполненным. Разовое исчезнет на следующий день, повторяющееся дождётся своего дня.'],
-  [row('.name'), 'Название', 'Нажмите, чтобы изменить название или добавить описание (📝). Левая треть не реагирует на нажатие.'],
-  [row('.grip'), 'Перетаскивание', 'Тяните за ≡ или название (на телефоне сначала удержите). Зона 1 — верхний уровень, зона 2 — второй, правее — по месту; наведите на дело, чтобы сделать подзадачей.'],
-  [row('.repeat'), 'Настройки дела', 'Пауза, удаление, повтор через несколько дней или по дням недели, дата и время.'],
-  [row('.plus'), 'Добавить рядом', 'Новое дело того же уровня или подзадача в начало или конец.'],
-  [() => $('add'), 'Новое дело', 'Добавляет дело в начало или конец списка.'],
-  [() => $('undo'), 'Отмена', '↶ отменяет последнее изменение, а соседняя ↷ возвращает его.'],
-  [() => $('nextDay'), 'Другие дни', '◀ ▶ листают дни. Прошлое только для просмотра, а на будущий день можно планировать дела: сегодня они будут на паузе.'],
-  [() => $('settings'), 'Настройки', 'Срок хранения истории, частота бэкапа, ширина зон и это обучение.'],
+  [() => $('today'), 'tourDate', 'tourDateText'],
+  [row(), 'tourTask', 'tourTaskText'],
+  [row('input'), 'tourBox', 'tourBoxText'],
+  [row('.name'), 'tourName', 'tourNameText'],
+  [row('.grip'), 'tourDrag', 'tourDragText'],
+  [row('.repeat'), 'tourSettings', 'tourSettingsText'],
+  [row('.plus'), 'tourPlus', 'tourPlusText'],
+  [() => $('add'), 'tourAdd', 'tourAddText'],
+  [() => $('undo'), 'tourUndo', 'tourUndoText'],
+  [() => $('nextDay'), 'tourDays', 'tourDaysText'],
+  [() => $('settings'), 'settings', 'tourOptionsText'],
 ];
 let step = 0;
 // an empty list gets an example row that exists only on screen
@@ -915,7 +935,7 @@ function demoRow() {
   const li = el('li', { className: 'demo' });
   li.dataset.id = 'demo';
   li.dataset.level = 0;
-  li.append(el('input', { type: 'checkbox' }), el('span', { className: 'name', textContent: 'Пример дела' }),
+  li.append(el('input', { type: 'checkbox' }), el('span', { className: 'name', textContent: t('example') }),
     el('button', { className: 'grip', textContent: '≡' }), el('button', { className: 'repeat settings', innerHTML: repeatIcon({}) }),
     el('button', { className: 'plus', textContent: '+' }));
   $('list').replaceChildren(li);
@@ -927,11 +947,11 @@ function showStep() {
   node.scrollIntoView({ block: 'nearest' });
   const r = node.getBoundingClientRect();
   Object.assign($('spot').style, { left: r.left - 4 + 'px', top: r.top - 4 + 'px', width: r.width + 8 + 'px', height: r.height + 8 + 'px' });
-  $('tipTitle').textContent = title;
-  $('tipText').textContent = text;
+  $('tipTitle').textContent = t(title);
+  $('tipText').textContent = t(text);
   $('tipCount').textContent = step + 1 + ' / ' + TOUR.length;
   $('tourBack').disabled = !step;
-  $('tourNext').textContent = step === TOUR.length - 1 ? 'Готово' : 'Далее';
+  $('tourNext').textContent = t(step === TOUR.length - 1 ? 'done' : 'next');
   // the tip goes to the half of the screen away from the element
   const below = r.top + r.height / 2 < innerHeight / 2;
   Object.assign($('tip').style, { top: below ? r.bottom + 14 + 'px' : 'auto', bottom: below ? 'auto' : innerHeight - r.top + 14 + 'px' });
@@ -962,7 +982,7 @@ $('feedbackSend').onclick = async () => {
     $('feedbackStatus').textContent = data.message;
     if (data.ok) $('feedbackText').value = ''; // the text is kept if it was not sent
   } catch {
-    $('feedbackStatus').textContent = 'Не удалось отправить. Попробуйте позже.';
+    $('feedbackStatus').textContent = t('sendFailed');
   }
   $('feedbackSend').disabled = false;
 };

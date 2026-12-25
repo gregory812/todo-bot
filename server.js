@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const openStorage = require('./storage');
+const { LANGS, translator } = require('./public/i18n');
 
 const file = (name) => path.join(__dirname, name);
 const cfg = fs.existsSync(file('config.json'))
@@ -64,6 +65,9 @@ const size = (tasks, i) => {
   while (i + n < tasks.length && tasks[i + n].level > tasks[i].level) n++;
   return n;
 };
+// translator for the user's language; the user must already be loaded by useZone()
+const tr = (user) => translator(db[user].lang);
+
 // daily means repeating; every = every N days, weekdays = on these weekdays (0 = Sunday)
 // a repeating task stays checked only on the day it was completed
 const isDone = (t) => (t.daily ? t.done_on >= today() : !!t.done_on);
@@ -177,7 +181,7 @@ function change(user, { action, id, name, daily, sub, beforeId, parentId, level:
 
 // how often the backup is sent to the chat, in days (0 = never)
 const backupEvery = (u) => u.backupEvery ?? 1;
-const prefs = (u) => ({ keep: keepDays(u), backup: backupEvery(u), toured: !!u.toured, feedback: !!ADMIN_ID });
+const prefs = (u) => ({ keep: keepDays(u), backup: backupEvery(u), toured: !!u.toured, lang: u.lang || LANGS[0], feedback: !!ADMIN_ID });
 
 // daily snapshot: the last state of the list; keep = days to store (0 = whole history)
 const keepDays = (u) => u.keep ?? 90;
@@ -263,6 +267,7 @@ function apply(user, data) {
     list(user);
     if ([0, 7, 30, 90, 365].includes(data.keep)) db[user].keep = data.keep;
     if ([0, 1, 3, 7, 30].includes(data.backup)) db[user].backupEvery = data.backup;
+    if (LANGS.includes(data.lang)) db[user].lang = data.lang;
     if (data.toured === true) db[user].toured = true; // the tour has been offered
     remember(user);
     if (offset) return otherDay(user, Math.max(offset, firstDay(user)));
@@ -318,24 +323,29 @@ const FEEDBACK_PER_DAY = 5;
 // forwards a user's feedback to the admin; returns the text to show to the user
 async function sendFeedback(from, text) {
   const clean = String(text || '').trim().slice(0, 2000);
-  if (!ADMIN_ID) return { ok: false, message: 'Отзывы пока не настроены.' };
-  if (!clean) return { ok: false, message: 'Напишите текст отзыва.' };
   const user = String(from.id);
   useZone(user);
+  const t = tr(user);
+  if (!ADMIN_ID) return { ok: false, message: t('noFeedback') };
+  if (!clean) return { ok: false, message: t('emptyFeedback') };
   const day = today();
   const u = db[user];
   const count = u.feedback?.day === day ? u.feedback.count : 0;
-  if (count >= FEEDBACK_PER_DAY) return { ok: false, message: 'На сегодня лимит отзывов исчерпан, напишите завтра.' };
+  if (count >= FEEDBACK_PER_DAY) return { ok: false, message: t('feedbackLimit') };
   u.feedback = { day, count: count + 1 }; // counted before sending, so parallel requests cannot pass the limit
   save(user);
   const name = [from.first_name, from.last_name].filter(Boolean).join(' ') || 'Без имени';
   const author = `${name}${from.username ? ' @' + from.username : ''} (ID ${user})`;
   // plain text without parse_mode: nothing in the message is treated as markup
   await tg('sendMessage', { chat_id: ADMIN_ID, text: `💬 Отзыв от ${author}\n\n${clean}` });
-  return { ok: true, message: 'Спасибо, отзыв отправлен!' };
+  return { ok: true, message: t('feedbackSent') };
 }
 
 http.createServer((req, res) => {
+  if (req.method === 'GET' && req.url.split('?')[0] === '/i18n.js') {
+    res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' });
+    return fs.createReadStream(file('public/i18n.js')).pipe(res);
+  }
   if (req.method === 'POST' && req.url === '/api') {
     let body = '';
     req.on('data', (c) => { body += c; if (body.length > 20000) req.destroy(); });
@@ -347,6 +357,7 @@ http.createServer((req, res) => {
         const result = data.action === 'feedback'
           ? await sendFeedback(JSON.parse(new URLSearchParams(data.initData).get('user')), data.text)
           : apply(user, data);
+        if (data.action === 'settings' && LANGS.includes(data.lang)) enqueue(user, () => setChatLang(user));
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify(result));
       } catch (e) { console.error(e.message); res.writeHead(400).end(); }
@@ -367,6 +378,19 @@ async function tg(method, body) {
 }
 
 const LIST_BTN = '📋 Список';
+const hasApp = URL_APP.startsWith('https://') && !URL_APP.includes('ваш');
+
+const menuButton = (t) => ({ type: 'web_app', text: t('appName'), web_app: { url: URL_APP } });
+const commands = (t) => [['list', 'cmdList'], ['listpc', 'cmdListPc'], ['backup', 'cmdBackup'], ['help', 'cmdHelp']]
+  .map(([command, key]) => ({ command, description: t(key) }));
+
+// the command menu and the app button of one chat follow the chosen language
+async function setChatLang(user) {
+  useZone(user);
+  const t = tr(user);
+  await tg('setMyCommands', { scope: { type: 'chat', chat_id: user }, commands: commands(t) });
+  if (hasApp) await tg('setChatMenuButton', { chat_id: user, menu_button: menuButton(t) });
+}
 
 // characters per line in the chat list; lower a value if lines still wrap on that device
 const PHONE_WIDTH = 30;
@@ -395,7 +419,7 @@ function wrap(text, width, used = 0) {
 function textList(user, width = PHONE_WIDTH) {
   useZone(user);
   const escape = (x) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const date = new Intl.DateTimeFormat('ru-RU', { timeZone: zone, weekday: 'short', day: 'numeric', month: 'long' })
+  const date = new Intl.DateTimeFormat(tr(user)('locale'), { timeZone: zone, weekday: 'short', day: 'numeric', month: 'long' })
     .format(new Date());
   const header = `<b>${date[0].toUpperCase() + date.slice(1)}</b>\n\n`;
   const parts = [''];
@@ -450,47 +474,9 @@ function textList(user, width = PHONE_WIDTH) {
     if (parts.at(-1).length + text.length > 3500) parts.push('');
     parts[parts.length - 1] += text;
   }
-  parts[0] = header + (parts[0] || 'На сегодня дел нет.');
+  parts[0] = header + (parts[0] || tr(user)('nothingToday'));
   return parts;
 }
-
-const HELP = `<b>Список дел: справка</b>
-
-<b>Чат</b>
-/list или «📱 Список» — дела на сегодня для телефона
-/listpc или «💻 Список» — то же для ПК
-/backup — прислать бэкап (файл JSON без шифрования)
-/feedback текст — отправить отзыв автору бота (он увидит ваше имя)
-Чтобы восстановить список, отправьте боту файл бэкапа и подтвердите замену
-/help или «❓ Справка» — эта справка
-/start — показать кнопки заново
-Обычные сообщения остаются заметками.
-
-В списке: ✅ сделано сегодня, 👉 следующее дело, в скобках время.
-
-<b>Приложение «Мои дела»</b> (кнопка у поля ввода)
-• Галочка — отметить дело. Мигает следующее по очереди.
-• Название — изменить и добавить описание (📝). Левая треть названия не реагирует на нажатие.
-• ≡ или название — перетащить (на телефоне удержать).
-• При перетаскивании: зона 1 — верхний уровень, зона 2 — второй, правая часть — по месту; наведите на дело, чтобы сделать подзадачей.
-• Кнопка настроек дела — пауза, удаление, повтор через 1–7 дней или по дням недели, дата и время, отключение расписания.
-• + у дела — дело того же уровня или подзадача в начало или конец.
-
-<b>Нижняя панель</b>
-↶ ↷ — отменить и вернуть
-◀ ▶ — прошлые и будущие дни. В будущем дне можно добавлять дела, а запланированные на этот день — изменять, удалять и перетаскивать. Сегодня они стоят на паузе и включаются в свой день
-⚙ — срок хранения истории, частота бэкапа, ширина зон и обучение. Бэкап приходит после 9:00 без звука, если список изменился
-+ — новое дело в начало или конец списка
-
-<b>Клавиши на ПК</b>
-Enter — того же уровня (внизу: в конец)
-Alt+Enter — подзадача в конец
-Ctrl+Enter — подзадача в начало (внизу: в начало)
-
-<b>Правила</b>
-Выполненные разовые дела исчезают на следующий день. Повторяющиеся остаются и ждут своего дня на паузе. Дела с будущей датой тоже на паузе. Напоминаний бот не присылает.
-
-Часовой пояс берётся с устройства, на котором открыто приложение. После переезда откройте приложение, чтобы обновить его и в чате.`;
 
 // Backup: a plain JSON file with the user's own data, sent to their chat
 const BACKUP_HOUR = 9; // automatic backups are sent after this hour, user's local time
@@ -606,9 +592,9 @@ function restore(user, backup) {
   h.redo = [];
 }
 
-const buttons = { inline_keyboard: [[{ text: '📱 Список', callback_data: 'list' },
-  { text: '💻 Список', callback_data: 'listpc' }],
-  [{ text: '❓ Справка', callback_data: 'help' }]] };
+const buttons = (t) => ({ inline_keyboard: [[{ text: t('phone'), callback_data: 'list' },
+  { text: t('pc'), callback_data: 'listpc' }],
+  [{ text: t('helpButton'), callback_data: 'help' }]] });
 
 // Updates of one user are handled strictly in the order they arrived,
 // different users do not wait for each other.
@@ -623,12 +609,14 @@ function enqueue(user, task) {
 
 // q: the pressed button under a message (if any), m: the message itself
 async function handleUpdate(user, q, m) {
+  useZone(user);
+  const t = tr(user);
   const send = (text, extra = {}) => tg('sendMessage', { chat_id: m.chat.id, text, ...extra });
-  const sendHelp = () => send(HELP, { parse_mode: 'HTML', reply_markup: buttons });
+  const sendHelp = () => send(t('help'), { parse_mode: 'HTML', reply_markup: buttons(t) });
   const sendList = async (width) => {
     const parts = textList(user, width);
     for (const [i, part] of parts.entries()) {
-      await send(part, { parse_mode: 'HTML', ...(i === parts.length - 1 && { reply_markup: buttons }) });
+      await send(part, { parse_mode: 'HTML', ...(i === parts.length - 1 && { reply_markup: buttons(t) }) });
     }
   };
 
@@ -639,14 +627,14 @@ async function handleUpdate(user, q, m) {
       // the buttons work once and only for the file they were sent for
       const valid = waiting && waiting.message === m.message_id;
       await tg('editMessageReplyMarkup', { chat_id: m.chat.id, message_id: m.message_id }).catch(console.error);
-      if (!valid) await send('Этот запрос устарел. Отправьте файл ещё раз.');
+      if (!valid) await send(t('stale'));
       else {
         pending.delete(user);
-        if (q.data === 'cancel') await send('Восстановление отменено.');
+        if (q.data === 'cancel') await send(t('restoreCancelled'));
         else {
           await sendBackup(user, true, 'before-restore'); // if this fails, nothing is replaced
           restore(user, waiting.backup);
-          await send('Задачи восстановлены. Копия прежнего списка — в файле выше.', { reply_markup: buttons });
+          await send(t('restored'), { reply_markup: buttons(t) });
         }
       }
     }
@@ -657,10 +645,10 @@ async function handleUpdate(user, q, m) {
     // other files stay in the chat as notes
     if (m.document.file_name?.toLowerCase().endsWith('.json')) {
       const backup = await readBackup(m.document).catch((e) => console.error('Restore: ' + e.message));
-      if (!backup) await send('Не удалось прочитать файл. Нужен бэкап этого бота (JSON до 5 МБ).');
+      if (!backup) await send(t('badFile'));
       else {
-        const sent = await send(`Заменить текущие задачи и историю данными из бэкапа от ${backup.date}? Задач в нём: ${backup.tasks.length}.`,
-          { reply_markup: { inline_keyboard: [[{ text: 'Заменить', callback_data: 'restore' }, { text: 'Отмена', callback_data: 'cancel' }]] } });
+        const sent = await send(t('confirmRestore', { date: backup.date, n: backup.tasks.length }),
+          { reply_markup: { inline_keyboard: [[{ text: t('replace'), callback_data: 'restore' }, { text: t('cancel'), callback_data: 'cancel' }]] } });
         pending.set(user, { backup, message: sent.message_id });
       }
     }
@@ -671,31 +659,25 @@ async function handleUpdate(user, q, m) {
   } else if (m.text === '/backup') {
     await sendBackup(user, true);
   } else if (m.text === '/id') {
-    await send(`Ваш ID: ${user}`);
+    await send(t('yourId', { id: user }));
   } else if (/^\/feedback(\s|$)/.test(m.text)) {
     const text = m.text.slice('/feedback'.length).trim();
-    if (!text) await send('Напишите отзыв после команды, например: /feedback Не хватает поиска');
+    if (!text) await send(t('feedbackHow'));
     else await send((await sendFeedback(m.from, text)).message);
   } else if (m.text === '/listpc') {
     await sendList(PC_WIDTH);
   } else if (m.text.startsWith('/') || m.text === '🗑 Очистить') {
-    await send('Клавиатура внизу убрана.', { reply_markup: { remove_keyboard: true } });
-    await send('Задачи добавляются в «Мои дела» кнопкой «+». Обычные сообщения здесь остаются вашими заметками.', { reply_markup: buttons });
+    await send(t('keyboardRemoved'), { reply_markup: { remove_keyboard: true } });
+    await send(t('addHint'), { reply_markup: buttons(t) });
   }
   // plain text stays in the chat as a note: the bot does not reply
 }
 
 async function bot() {
   let offset = 0;
-  const hasApp = URL_APP.startsWith('https://') && !URL_APP.includes('ваш');
-  const button = { text: 'Мои дела', web_app: { url: URL_APP } };
-  if (hasApp) await tg('setChatMenuButton', { menu_button: { type: 'web_app', ...button } }).catch(console.error);
-  await tg('setMyCommands', { commands: [
-    { command: 'list', description: 'Список для телефона' },
-    { command: 'listpc', description: 'Список для ПК' },
-    { command: 'backup', description: 'Прислать бэкап' },
-    { command: 'help', description: 'Справка' },
-  ] }).catch(console.error);
+  const t = translator(LANGS[0]); // defaults for chats that have not chosen a language
+  if (hasApp) await tg('setChatMenuButton', { menu_button: menuButton(t) }).catch(console.error);
+  await tg('setMyCommands', { commands: commands(t) }).catch(console.error);
   for (;;) {
     try {
       const updates = await tg('getUpdates',
