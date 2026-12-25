@@ -164,7 +164,7 @@ footer .history{width:36px;min-width:0}
 .slider input{flex:1;min-width:0;accent-color:#2eb667}
 .slider output{width:2em;text-align:right}
 .name.noted::after{content:" 📝";font-size:.8em;opacity:.6}
-#edit textarea{width:100%;margin-top:8px;font:inherit;font-size:16px;padding:10px;resize:vertical;
+#edit textarea,#feedback textarea{width:100%;margin-top:8px;font:inherit;font-size:16px;padding:10px;resize:vertical;
   border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}
 #editCancel{flex:1}
 </style>
@@ -225,7 +225,13 @@ if (!Element.prototype.replaceChildren) {
   <p class="title">Ширина зон перетаскивания, % экрана</p>
   <label class="slider">Зона 1 <input type="range" id="zone0" min="8" max="35"><output></output></label>
   <label class="slider">Зона 2 <input type="range" id="zone1" min="8" max="35"><output></output></label>
-  <div class="row"><button id="tourStart">❓ Обучение</button><button id="optionsClose">Закрыть</button></div>
+  <div class="row"><button id="feedbackOpen" hidden>💬 Отзыв</button><button id="tourStart">❓ Обучение</button><button id="optionsClose">Закрыть</button></div>
+</dialog>
+<dialog id="feedback">
+  <textarea id="feedbackText" placeholder="Что понравилось, а чего не хватает?" maxlength="2000" rows="6"></textarea>
+  <p class="title">Автор бота получит текст, ваше имя и ID в Telegram.</p>
+  <p id="feedbackStatus" class="title" role="status"></p>
+  <div class="row"><button id="feedbackCancel">Закрыть</button><button class="add" id="feedbackSend">Отправить</button></div>
 </dialog>
 <dialog id="welcome">
   <p class="title">Показать, как пользоваться приложением? Позже обучение можно запустить в настройках ⚙.</p>
@@ -474,6 +480,7 @@ function nextTask(tasks) {
 function render(data) {
   if (data.keep !== undefined) keep = data.keep;
   if (data.backup !== undefined) backup = data.backup;
+  if (data.feedback !== undefined) $('feedbackOpen').hidden = !data.feedback;
   if (data.toured === false && !offered) { // first opening: offer the tour once, after the list is drawn
     offered = true;
     setTimeout(() => $('welcome').showModal());
@@ -937,6 +944,28 @@ async function startTour() {
   showStep();
 }
 $('tourStart').onclick = startTour;
+
+$('feedbackOpen').onclick = () => {
+  $('options').close();
+  $('feedbackStatus').textContent = '';
+  $('feedback').showModal();
+};
+$('feedbackCancel').onclick = () => $('feedback').close();
+$('feedbackSend').onclick = async () => {
+  const text = $('feedbackText').value.trim();
+  if (!text) return $('feedbackText').focus();
+  $('feedbackSend').disabled = true;
+  try {
+    const r = await fetch('/api', { method: 'POST', body: JSON.stringify({ initData: tg.initData, action: 'feedback', text }) });
+    if (!r.ok) throw new Error();
+    const data = await r.json();
+    $('feedbackStatus').textContent = data.message;
+    if (data.ok) $('feedbackText').value = ''; // the text is kept if it was not sent
+  } catch {
+    $('feedbackStatus').textContent = 'Не удалось отправить. Попробуйте позже.';
+  }
+  $('feedbackSend').disabled = false;
+};
 $('welcomeNo').onclick = () => $('welcome').close();
 $('welcomeYes').onclick = () => { $('welcome').close(); startTour(); };
 // any way of closing the offer (also Esc) means it has been seen

@@ -2,5 +2,6 @@
   "BOT_TOKEN": "токен от BotFather",
   "WEBAPP_URL": "https://ваш-адрес-на-хостинге",
   "TIMEZONE": "Europe/Kyiv",
+  "ADMIN_ID": "ваш ID из команды /id, для отзывов",
   "DATA_KEY": "64 hex-символа, см. сообщение при запуске без ключа"
 }
