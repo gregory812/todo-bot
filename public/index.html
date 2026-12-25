@@ -158,8 +158,8 @@ footer .history{width:36px;min-width:0}
 .guard{align-self:stretch;display:flex;align-items:center;flex:none}
 .zones{position:fixed;top:0;bottom:0;z-index:8;display:flex;pointer-events:none}
 .zones>div{flex:1;text-align:center;padding-top:6px;color:var(--mute);font-weight:700;
-  border-left:1px dashed rgba(46,182,103,.6)}
-.zones>div:last-child{border-right:1px dashed rgba(46,182,103,.6)}
+}
+.zones>div+div{border-left:1px dashed rgba(46,182,103,.6)} /* lines only between the zones */
 .zones>div.active{background:rgba(46,182,103,.13);color:#1f9d55}
 .slider{display:flex;align-items:center;gap:8px;margin:8px 0}
 .slider input{flex:1;min-width:0;accent-color:#2eb667}
