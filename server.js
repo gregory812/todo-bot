@@ -256,6 +256,14 @@ function simulate(user, days) {
   }
 }
 
+// A future day's view can undo and redo only the changes made while viewing that same day
+function otherDay(user, offset) {
+  const view = simulate(user, offset);
+  const h = history[user];
+  const day = dayAt(offset);
+  return { ...view, keep: keepDays(db[user]), canUndo: h?.undo.at(-1)?.day === day, canRedo: h?.redo.at(-1)?.day === day };
+}
+
 function apply(user, data) {
   useZone(user, data.tz);
   const offset = Math.min(Math.max(Math.trunc(data.offset) || 0, -36500), 365);
@@ -263,16 +271,18 @@ function apply(user, data) {
     list(user);
     if ([0, 7, 30, 90, 365].includes(data.keep)) db[user].keep = data.keep;
     remember(user);
-    if (offset) return { ...simulate(user, Math.max(offset, firstDay(user))), keep: keepDays(db[user]) };
+    if (offset) return otherDay(user, Math.max(offset, firstDay(user)));
   }
   // other days are read-only, except for planning a future one
-  const planning = offset > 0 && ['add', 'rename', 'delete', 'place'].includes(data.action);
-  if (offset && !planning) return { ...simulate(user, offset), keep: keepDays(db[user]) };
+  const planning = offset > 0 && ['add', 'rename', 'delete', 'place', 'undo', 'redo'].includes(data.action);
+  if (offset && !planning) return otherDay(user, offset);
   const h = (history[user] ||= { undo: [], redo: [] });
   list(user);
-  // adding is always allowed; other changes only touch tasks planned for the viewed day
-  if (planning && data.action !== 'add' && !editableIds(db[user].tasks, dayAt(offset)).has(data.id)) {
-    return { ...simulate(user, offset), keep: keepDays(db[user]) };
+  const day = planning ? dayAt(offset) : undefined; // the future day the change is made from
+  if (planning) { // adding is always allowed
+    const allowed = data.action === 'undo' || data.action === 'redo' ? h[data.action].at(-1)?.day === day
+      : data.action === 'add' || editableIds(db[user].tasks, day).has(data.id);
+    if (!allowed) return otherDay(user, offset);
   }
   const before = JSON.stringify(db[user].tasks);
   let result;
@@ -280,20 +290,21 @@ function apply(user, data) {
     const from = h[data.action];
     const to = data.action === 'undo' ? h.redo : h.undo;
     if (from.length) {
-      to.push(before);
-      db[user].tasks = JSON.parse(from.pop());
+      const step = from.pop();
+      to.push({ tasks: before, day: step.day });
+      db[user].tasks = JSON.parse(step.tasks);
     }
     result = change(user, { action: 'list' });
   } else {
-    result = change(user, data, planning ? dayAt(offset) : undefined);
+    result = change(user, data, day);
     if (JSON.stringify(db[user].tasks) !== before) {
-      h.undo.push(before);
+      h.undo.push({ tasks: before, day });
       if (h.undo.length > 50) h.undo.shift();
       h.redo = [];
     }
   }
   // stay on the day being viewed: the change is already in the real list
-  if (planning) return { ...simulate(user, offset), keep: keepDays(db[user]) };
+  if (planning) return otherDay(user, offset);
   return { ...result, keep: keepDays(db[user]), min: firstDay(user), canUndo: h.undo.length > 0, canRedo: h.redo.length > 0 };
 }
 
