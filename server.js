@@ -174,6 +174,10 @@ function change(user, { action, id, name, daily, sub, beforeId, parentId, level:
   return view(user);
 }
 
+// how often the backup is sent to the chat, in days (0 = never)
+const backupEvery = (u) => u.backupEvery ?? 1;
+const prefs = (u) => ({ keep: keepDays(u), backup: backupEvery(u) });
+
 // daily snapshot: the last state of the list; keep = days to store (0 = whole history)
 const keepDays = (u) => u.keep ?? 90;
 function remember(user) {
@@ -248,7 +252,7 @@ function otherDay(user, offset) {
   const view = simulate(user, offset);
   const h = history[user];
   const day = dayAt(offset);
-  return { ...view, keep: keepDays(db[user]), canUndo: h?.undo.at(-1)?.day === day, canRedo: h?.redo.at(-1)?.day === day };
+  return { ...view, ...prefs(db[user]), canUndo: h?.undo.at(-1)?.day === day, canRedo: h?.redo.at(-1)?.day === day };
 }
 
 function apply(user, data) {
@@ -257,6 +261,7 @@ function apply(user, data) {
   if (data.action === 'settings') {
     list(user);
     if ([0, 7, 30, 90, 365].includes(data.keep)) db[user].keep = data.keep;
+    if ([0, 1, 3, 7, 30].includes(data.backup)) db[user].backupEvery = data.backup;
     remember(user);
     if (offset) return otherDay(user, Math.max(offset, firstDay(user)));
   }
@@ -292,7 +297,7 @@ function apply(user, data) {
   }
   // stay on the day being viewed: the change is already in the real list
   if (planning) return otherDay(user, offset);
-  return { ...result, keep: keepDays(db[user]), min: firstDay(user), canUndo: h.undo.length > 0, canRedo: h.redo.length > 0 };
+  return { ...result, ...prefs(db[user]), min: firstDay(user), canUndo: h.undo.length > 0, canRedo: h.redo.length > 0 };
 }
 
 // Make sure the request really comes from Telegram
@@ -454,6 +459,7 @@ const HELP = `<b>Список дел: справка</b>
 <b>Чат</b>
 /list или «📱 Список» — дела на сегодня для телефона
 /listpc или «💻 Список» — то же для ПК
+/backup — прислать бэкап (файл JSON без шифрования)
 /help или «❓ Справка» — эта справка
 /start — показать кнопки заново
 Обычные сообщения остаются заметками.
@@ -471,7 +477,7 @@ const HELP = `<b>Список дел: справка</b>
 <b>Нижняя панель</b>
 ↶ ↷ — отменить и вернуть
 ◀ ▶ — прошлые и будущие дни. В будущем дне можно добавлять дела, а запланированные на этот день — изменять, удалять и перетаскивать. Сегодня они стоят на паузе и включаются в свой день
-⚙ — срок хранения истории и ширина зон
+⚙ — срок хранения истории, частота бэкапа и ширина зон. Бэкап приходит после 9:00 без звука, если список изменился
 + — новое дело в начало или конец списка
 
 <b>Клавиши на ПК</b>
@@ -484,6 +490,56 @@ Ctrl+Enter — подзадача в начало (внизу: в начало)
 
 Часовой пояс берётся с устройства, на котором открыто приложение. После переезда откройте приложение, чтобы обновить его и в чате.`;
 
+// Backup: a plain JSON file with the user's own data, sent to their chat
+const BACKUP_HOUR = 9; // automatic backups are sent after this hour, user's local time
+
+// returns null when an automatic backup is not needed
+function makeBackup(user, manual) {
+  useZone(user);
+  const u = db[user];
+  const day = today();
+  if (!manual) {
+    const every = backupEvery(u);
+    const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
+    if (!every || hour < BACKUP_HOUR) return null;
+    if (u.backupAt && (Date.parse(day) - Date.parse(u.backupAt)) / 86400000 < every) return null;
+  }
+  const tasks = list(user);
+  const log = u.log || {};
+  if (!manual && !tasks.length && !Object.keys(log).length) return null;
+  const hash = crypto.createHash('sha256').update(JSON.stringify(tasks)).digest('hex');
+  if (!manual && hash === u.backupHash) return null; // nothing changed since the last one
+  const json = JSON.stringify({ version: 1, date: day, timezone: zone, keep: keepDays(u), tasks, log }, null, 1);
+  return { day, hash, json };
+}
+
+async function sendBackup(user, manual = false) {
+  const backup = makeBackup(user, manual);
+  if (!backup) return;
+  const form = new FormData();
+  form.append('chat_id', user);
+  form.append('disable_notification', 'true');
+  form.append('document', new Blob([backup.json], { type: 'application/json' }), `todo-backup-${backup.day}.json`);
+  const r = await (await fetch(`https://api.telegram.org/bot${TOKEN}/sendDocument`, { method: 'POST', body: form })).json();
+  if (!r.ok) throw new Error(r.description);
+  Object.assign(db[user], { backupAt: backup.day, backupHash: backup.hash });
+  save(user);
+}
+
+let backingUp = false;
+async function autoBackup() {
+  if (backingUp) return;
+  backingUp = true;
+  try {
+    for (const user of storage.userIds()) {
+      // one failed user (for example, the bot is blocked) must not stop the others
+      await sendBackup(user).catch((e) => console.error('Backup failed: ' + e.message));
+    }
+  } finally {
+    backingUp = false;
+  }
+}
+
 async function bot() {
   let offset = 0;
   const hasApp = URL_APP.startsWith('https://') && !URL_APP.includes('ваш');
@@ -492,6 +548,7 @@ async function bot() {
   await tg('setMyCommands', { commands: [
     { command: 'list', description: 'Список для телефона' },
     { command: 'listpc', description: 'Список для ПК' },
+    { command: 'backup', description: 'Прислать бэкап' },
     { command: 'help', description: 'Справка' },
   ] }).catch(console.error);
   for (;;) {
@@ -525,6 +582,8 @@ async function bot() {
           await sendList(PHONE_WIDTH);
         } else if (m.text === '/help') {
           await sendHelp();
+        } else if (m.text === '/backup') {
+          await sendBackup(user, true);
         } else if (m.text === '/listpc') {
           await sendList(PC_WIDTH);
         } else if (m.text.startsWith('/') || m.text === '🗑 Очистить') {
@@ -544,3 +603,5 @@ async function bot() {
   }
 }
 bot();
+autoBackup();
+setInterval(autoBackup, 10 * 60 * 1000);
