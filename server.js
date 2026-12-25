@@ -606,6 +606,85 @@ function restore(user, backup) {
   h.redo = [];
 }
 
+const buttons = { inline_keyboard: [[{ text: '📱 Список', callback_data: 'list' },
+  { text: '💻 Список', callback_data: 'listpc' }],
+  [{ text: '❓ Справка', callback_data: 'help' }]] };
+
+// Updates of one user are handled strictly in the order they arrived,
+// different users do not wait for each other.
+const queues = new Map(); // user -> promise of the last queued task
+function enqueue(user, task) {
+  const next = (queues.get(user) || Promise.resolve())
+    .then(task)
+    .catch((e) => console.error(e.message)); // a failed task must not stop the queue
+  queues.set(user, next);
+  next.then(() => { if (queues.get(user) === next) queues.delete(user); });
+}
+
+// q: the pressed button under a message (if any), m: the message itself
+async function handleUpdate(user, q, m) {
+  const send = (text, extra = {}) => tg('sendMessage', { chat_id: m.chat.id, text, ...extra });
+  const sendHelp = () => send(HELP, { parse_mode: 'HTML', reply_markup: buttons });
+  const sendList = async (width) => {
+    const parts = textList(user, width);
+    for (const [i, part] of parts.entries()) {
+      await send(part, { parse_mode: 'HTML', ...(i === parts.length - 1 && { reply_markup: buttons }) });
+    }
+  };
+
+  if (q) {
+    await tg('answerCallbackQuery', { callback_query_id: q.id }).catch(console.error);
+    if (q.data === 'restore' || q.data === 'cancel') {
+      const waiting = pending.get(user);
+      // the buttons work once and only for the file they were sent for
+      const valid = waiting && waiting.message === m.message_id;
+      await tg('editMessageReplyMarkup', { chat_id: m.chat.id, message_id: m.message_id }).catch(console.error);
+      if (!valid) await send('Этот запрос устарел. Отправьте файл ещё раз.');
+      else {
+        pending.delete(user);
+        if (q.data === 'cancel') await send('Восстановление отменено.');
+        else {
+          await sendBackup(user, true, 'before-restore'); // if this fails, nothing is replaced
+          restore(user, waiting.backup);
+          await send('Задачи восстановлены. Копия прежнего списка — в файле выше.', { reply_markup: buttons });
+        }
+      }
+    }
+    if (q.data === 'list') await sendList(PHONE_WIDTH);
+    if (q.data === 'listpc') await sendList(PC_WIDTH);
+    if (q.data === 'help') await sendHelp();
+  } else if (m.document) {
+    // other files stay in the chat as notes
+    if (m.document.file_name?.toLowerCase().endsWith('.json')) {
+      const backup = await readBackup(m.document).catch((e) => console.error('Restore: ' + e.message));
+      if (!backup) await send('Не удалось прочитать файл. Нужен бэкап этого бота (JSON до 5 МБ).');
+      else {
+        const sent = await send(`Заменить текущие задачи и историю данными из бэкапа от ${backup.date}? Задач в нём: ${backup.tasks.length}.`,
+          { reply_markup: { inline_keyboard: [[{ text: 'Заменить', callback_data: 'restore' }, { text: 'Отмена', callback_data: 'cancel' }]] } });
+        pending.set(user, { backup, message: sent.message_id });
+      }
+    }
+  } else if (m.text === LIST_BTN || m.text === '/list') {
+    await sendList(PHONE_WIDTH);
+  } else if (m.text === '/help') {
+    await sendHelp();
+  } else if (m.text === '/backup') {
+    await sendBackup(user, true);
+  } else if (m.text === '/id') {
+    await send(`Ваш ID: ${user}`);
+  } else if (/^\/feedback(\s|$)/.test(m.text)) {
+    const text = m.text.slice('/feedback'.length).trim();
+    if (!text) await send('Напишите отзыв после команды, например: /feedback Не хватает поиска');
+    else await send((await sendFeedback(m.from, text)).message);
+  } else if (m.text === '/listpc') {
+    await sendList(PC_WIDTH);
+  } else if (m.text.startsWith('/') || m.text === '🗑 Очистить') {
+    await send('Клавиатура внизу убрана.', { reply_markup: { remove_keyboard: true } });
+    await send('Задачи добавляются в «Мои дела» кнопкой «+». Обычные сообщения здесь остаются вашими заметками.', { reply_markup: buttons });
+  }
+  // plain text stays in the chat as a note: the bot does not reply
+}
+
 async function bot() {
   let offset = 0;
   const hasApp = URL_APP.startsWith('https://') && !URL_APP.includes('ваш');
@@ -627,69 +706,7 @@ async function bot() {
         const m = q ? q.message : u.message;
         if (!m || m.chat.type !== 'private' || (!q && !m.text && !m.document)) continue;
         const user = String(q ? q.from.id : m.from.id);
-        const send = (text, extra = {}) => tg('sendMessage', { chat_id: m.chat.id, text, ...extra });
-        const buttons = { inline_keyboard: [[{ text: '📱 Список', callback_data: 'list' },
-          { text: '💻 Список', callback_data: 'listpc' }],
-          [{ text: '❓ Справка', callback_data: 'help' }]] };
-        const sendHelp = () => send(HELP, { parse_mode: 'HTML', reply_markup: buttons });
-        const sendList = async (width) => {
-          const parts = textList(user, width);
-          for (const [i, part] of parts.entries()) {
-            await send(part, { parse_mode: 'HTML', ...(i === parts.length - 1 && { reply_markup: buttons }) });
-          }
-        };
-
-        if (q) {
-          await tg('answerCallbackQuery', { callback_query_id: q.id }).catch(console.error);
-          if (q.data === 'restore' || q.data === 'cancel') {
-            const waiting = pending.get(user);
-            // the buttons work once and only for the file they were sent for
-            const valid = waiting && waiting.message === m.message_id;
-            await tg('editMessageReplyMarkup', { chat_id: m.chat.id, message_id: m.message_id }).catch(console.error);
-            if (!valid) await send('Этот запрос устарел. Отправьте файл ещё раз.');
-            else {
-              pending.delete(user);
-              if (q.data === 'cancel') await send('Восстановление отменено.');
-              else {
-                await sendBackup(user, true, 'before-restore'); // if this fails, nothing is replaced
-                restore(user, waiting.backup);
-                await send('Задачи восстановлены. Копия прежнего списка — в файле выше.', { reply_markup: buttons });
-              }
-            }
-          }
-          if (q.data === 'list') await sendList(PHONE_WIDTH);
-          if (q.data === 'listpc') await sendList(PC_WIDTH);
-          if (q.data === 'help') await sendHelp();
-        } else if (m.document) {
-          // other files stay in the chat as notes
-          if (m.document.file_name?.toLowerCase().endsWith('.json')) {
-            const backup = await readBackup(m.document).catch((e) => console.error('Restore: ' + e.message));
-            if (!backup) await send('Не удалось прочитать файл. Нужен бэкап этого бота (JSON до 5 МБ).');
-            else {
-              const sent = await send(`Заменить текущие задачи и историю данными из бэкапа от ${backup.date}? Задач в нём: ${backup.tasks.length}.`,
-                { reply_markup: { inline_keyboard: [[{ text: 'Заменить', callback_data: 'restore' }, { text: 'Отмена', callback_data: 'cancel' }]] } });
-              pending.set(user, { backup, message: sent.message_id });
-            }
-          }
-        } else if (m.text === LIST_BTN || m.text === '/list') {
-          await sendList(PHONE_WIDTH);
-        } else if (m.text === '/help') {
-          await sendHelp();
-        } else if (m.text === '/backup') {
-          await sendBackup(user, true);
-        } else if (m.text === '/id') {
-          await send(`Ваш ID: ${user}`);
-        } else if (/^\/feedback(\s|$)/.test(m.text)) {
-          const text = m.text.slice('/feedback'.length).trim();
-          if (!text) await send('Напишите отзыв после команды, например: /feedback Не хватает поиска');
-          else await send((await sendFeedback(m.from, text)).message);
-        } else if (m.text === '/listpc') {
-          await sendList(PC_WIDTH);
-        } else if (m.text.startsWith('/') || m.text === '🗑 Очистить') {
-          await send('Клавиатура внизу убрана.', { reply_markup: { remove_keyboard: true } });
-          await send('Задачи добавляются в «Мои дела» кнопкой «+». Обычные сообщения здесь остаются вашими заметками.', { reply_markup: buttons });
-        }
-        // plain text stays in the chat as a note: the bot does not reply
+        enqueue(user, () => handleUpdate(user, q, m)); // not awaited: the next update must not wait
       }
     } catch (e) {
       console.error(e.message);
