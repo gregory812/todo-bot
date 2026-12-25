@@ -160,6 +160,11 @@ footer .history{width:36px;min-width:0}
 .zones>div{flex:1;text-align:center;padding-top:6px;color:var(--mute);font-weight:700;
 }
 .zones>div+div{border-left:1px dashed rgba(37,130,210,.7)} /* lines only between the zones */
+/* in the free zone the lines are cut down to the height of the future place (--y, --h) and follow it */
+.zones.free>div{position:relative}
+.zones.free>div+div{border-left-color:transparent}
+.zones.free>div+div::before{content:"";position:absolute;left:-1px;top:var(--y);height:var(--h);
+  border-left:1px dashed rgba(37,130,210,.9);transition:top .12s}
 /* blue, so that a zone is not confused with the green future place of the task */
 .zones>div.active:not(:last-child){background:rgba(37,130,210,.14);color:#2582d2} /* the free zone stays plain */
 .slider{display:flex;align-items:center;gap:8px;margin:8px 0}
@@ -933,8 +938,15 @@ function drag(e, li, list) {
     zone = current;
     lockY = null;
     [...zones.children].forEach((c, i) => c.classList.toggle('active', i === zone));
+    zones.classList.toggle('free', zone === 2);
+  };
+  // offsetTop ignores the animation of the rows, so this is where the task will end up
+  const followPlace = () => {
+    zones.style.setProperty('--y', li.offsetTop - scrollY + 'px');
+    zones.style.setProperty('--h', li.offsetHeight + 'px');
   };
   setZone(e.clientX);
+  followPlace();
 
   const move = (ev) => {
     setZone(ev.clientX);
@@ -988,6 +1000,7 @@ function drag(e, li, list) {
     }
     if (ev.clientY < 60) scrollBy(0, -10);
     if (ev.clientY > innerHeight - 110) scrollBy(0, 10);
+    followPlace();
   };
   const end = () => {
     removeEventListener('pointermove', move);
