@@ -300,7 +300,8 @@ const $ = (id) => document.getElementById(id);
 let dragging = false;
 let keep = 90; // how long history is kept, 0 = forever
 let tips = null; // the user's notes; null until changed, then the built-in advice is not used
-const shownTips = () => tips ?? [t('tip1'), t('tip2'), t('tip3')];
+const BUILT_IN_TIPS = 12; // keys tip1..tip12 in i18n.js
+const shownTips = () => tips ?? Array.from({ length: BUILT_IN_TIPS }, (x, i) => t(`tip${i + 1}`));
 function fillTips() {
   $('tipList').replaceChildren(...shownTips().map((text, i) => {
     const remove = el('button', { textContent: '✕', ariaLabel: t('remove') });
