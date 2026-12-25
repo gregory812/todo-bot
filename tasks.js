@@ -1,0 +1,142 @@
+// Rules of the task list: levels, repetition, pauses and editing. No storage and no Telegram here;
+// the current day is passed in as 'YYYY-MM-DD'.
+const crypto = require('crypto');
+
+// daily clean-up of the list: returns the tasks that are still alive on the given day
+function prune(tasks, day) {
+  // finished one-off tasks live until the end of the day; their subtasks move up into the freed place
+  const kept = [];
+  const removed = []; // levels of removed ancestors of the current task
+  for (const t of tasks) {
+    t.level ||= 0;
+    while (removed.length && removed.at(-1) >= t.level) removed.pop();
+    if (!t.daily && t.done_on && t.done_on < day) {
+      removed.push(t.level);
+      continue;
+    }
+    t.level -= removed.length;
+    kept.push(t);
+  }
+  for (const t of kept) {
+    t.id ||= crypto.randomUUID();
+    if (t.weekday != null) { t.weekdays = [t.weekday]; delete t.weekday; } // migrate data from the previous version
+  }
+  return kept;
+}
+
+// number of rows a task occupies together with its subtasks
+const size = (tasks, i) => {
+  let n = 1;
+  while (i + n < tasks.length && tasks[i + n].level > tasks[i].level) n++;
+  return n;
+};
+// daily means repeating; every = every N days, weekdays = on these weekdays (0 = Sunday)
+// a repeating task stays checked only on the day it was completed
+const isDone = (t, day) => (t.daily ? t.done_on >= day : !!t.done_on);
+
+// paused: postponed by hand or scheduled for the future (the task itself or its parent)
+const planned = (t, day) => {
+  if (t.date) return t.date > day;
+  if (!t.daily || isDone(t, day) || t.resumed === day) return false;
+  if (t.weekdays) return !t.weekdays.includes(new Date(day).getUTCDay());
+  // interval: wait until enough days have passed since completion
+  return !!t.done_on && (Date.parse(day) - Date.parse(t.done_on)) / 86400000 < (t.every || 1);
+};
+const pausedIds = (tasks, day) => {
+  const paused = new Set();
+  let waiting = Infinity; // level of the future-dated task whose group we are inside
+  for (const t of tasks) {
+    if (t.level <= waiting) waiting = Infinity;
+    if (planned(t, day) && waiting === Infinity) waiting = t.level;
+    if (t.deferred || waiting !== Infinity) paused.add(t.id);
+  }
+  return paused;
+};
+
+// applies one action to the list in place; day = today, planDate = the future day being viewed
+function applyChange(tasks, { action, id, name, daily, sub, beforeId, parentId, level: wanted, atStart, every, weekdays, date, time, note }, day, planDate) {
+  const clean = String(name || '').trim().slice(0, 100);
+  const i = tasks.findIndex((t) => t.id === id);
+  const task = tasks[i];
+
+  if (action === 'add' && clean) {
+    const item = { id: crypto.randomUUID(), name: clean, daily: !!daily, done_on: null, level: 0 };
+    if (planDate) Object.assign(item, { daily: false, date: planDate }); // added while viewing a future day
+    if (!task) {
+      if (atStart) tasks.unshift(item);
+      else tasks.push(item);
+    } else if (sub) {
+      item.level = Math.min(task.level + 1, 3);
+      item.deferred = !!task.deferred; // a subtask of a postponed task is postponed too
+      tasks.splice(atStart ? i + 1 : i + size(tasks, i), 0, item);
+    } else {
+      // task of the same level: after the selected one and all its subtasks
+      item.level = task.level;
+      tasks.splice(i + size(tasks, i), 0, item);
+    }
+  }
+  if (task) {
+    if (action === 'toggle') task.done_on = isDone(task, day) ? null : day;
+    if (action === 'rename' && clean) {
+      task.name = clean;
+      if (typeof note === 'string') task.note = note.trim().slice(0, 2000) || undefined;
+    }
+    if (action === 'delete') tasks.splice(i, size(tasks, i));
+    if (action === 'defer') { // postpone or resume together with subtasks
+      const deferred = !pausedIds(tasks, day).has(task.id);
+      for (const t of tasks.slice(i, i + size(tasks, i))) {
+        t.deferred = deferred;
+        if (!deferred && t.date > day) delete t.date; // "play" cancels waiting for the date
+        if (!deferred) t.resumed = day; // and wakes a weekday task for today
+        else delete t.resumed;
+      }
+    }
+    if (action === 'place') {
+      const block = tasks.splice(i, size(tasks, i));
+      const p = tasks.findIndex((t) => t.id === parentId);
+      let j, level;
+      if (p >= 0) { // dropped onto a task: becomes its last subtask
+        j = p + size(tasks, p);
+        level = Math.min(tasks[p].level + 1, 3);
+      } else { // dropped between rows: takes the level of the row below
+        j = tasks.findIndex((t) => t.id === beforeId);
+        if (j < 0) j = tasks.length;
+        const min = tasks[j]?.level || 0;
+        const max = j ? Math.min(tasks[j - 1].level + 1, 3) : 0;
+        level = Math.max(min, Math.min(Number(wanted) || 0, max));
+      }
+      const delta = level - task.level;
+      for (const t of block) t.level = Math.min(t.level + delta, 3);
+      tasks.splice(j, 0, ...block);
+    }
+    if (action === 'schedule') { // date and/or time
+      const valid = (x, re) => (re.test(x || '') ? x : undefined);
+      task.date = valid(date, /^\d{4}-\d{2}-\d{2}$/);
+      task.time = valid(time, /^\d{2}:\d{2}/)?.slice(0, 5);
+      if (task.date) { // a date replaces repetition
+        const done = isDone(task, day);
+        delete task.every;
+        delete task.weekdays;
+        task.daily = false;
+        task.done_on = done ? day : null;
+      }
+    }
+    if (action === 'repeat') {
+      if (every === undefined && weekdays === undefined) delete task.time; // the "turn off" button
+      const done = isDone(task, day);
+      const last = task.daily ? task.done_on : null;
+      delete task.every;
+      delete task.weekdays;
+      delete task.date;
+      if (Number.isInteger(every) && every >= 1 && every <= 7) task.every = every;
+      else if (Array.isArray(weekdays)) {
+        const days = [1, 2, 3, 4, 5, 6, 0].filter((d) => weekdays.includes(d)); // starting from Monday
+        if (days.length) task.weekdays = days;
+      }
+      task.daily = task.every !== undefined || task.weekdays !== undefined;
+      task.done_on = done ? day : task.daily ? last : null;
+    }
+  }
+}
+
+module.exports = { prune, size, isDone, planned, pausedIds, applyChange };
