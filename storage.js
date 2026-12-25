@@ -1,9 +1,32 @@
 // SQLite storage: one row per user plus one row per history day, so a change rewrites only its owner's data.
 const fs = require('fs');
+const crypto = require('crypto');
 const { DatabaseSync } = require('node:sqlite');
 
-module.exports = function openStorage(dbFile) {
+// Task data is encrypted with AES-256-GCM. The owner (user id, history day) is authenticated too,
+// so a value copied into another row does not decrypt.
+module.exports = function openStorage(dbFile, keyHex) {
+  if (!/^[0-9a-f]{64}$/i.test(keyHex || '')) {
+    throw new Error('DATA_KEY must be 64 hex characters. Generate one with: '
+      + `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`);
+  }
+  const key = Buffer.from(keyHex, 'hex');
+  const seal = (value, owner) => {
+    const iv = crypto.randomBytes(12);
+    const cipher = crypto.createCipheriv('aes-256-gcm', key, iv).setAAD(Buffer.from(owner));
+    const data = Buffer.concat([cipher.update(JSON.stringify(value)), cipher.final()]);
+    return 'v1:' + Buffer.concat([iv, cipher.getAuthTag(), data]).toString('base64');
+  };
+  const unseal = (text, owner) => {
+    if (!text.startsWith('v1:')) return JSON.parse(text); // saved before encryption
+    const raw = Buffer.from(text.slice(3), 'base64');
+    const decipher = crypto.createDecipheriv('aes-256-gcm', key, raw.subarray(0, 12), { authTagLength: 16 })
+      .setAAD(Buffer.from(owner)).setAuthTag(raw.subarray(12, 28));
+    return JSON.parse(Buffer.concat([decipher.update(raw.subarray(28)), decipher.final()]));
+  };
+
   const sql = new DatabaseSync(dbFile);
+  sql.exec('PRAGMA secure_delete = ON'); // overwrite replaced data instead of leaving it in the file
   sql.exec(`CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, data TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS log (user TEXT NOT NULL, day TEXT NOT NULL, tasks TEXT NOT NULL, PRIMARY KEY (user, day));`);
   const getUser = sql.prepare('SELECT data FROM users WHERE id = ?');
@@ -12,19 +35,38 @@ module.exports = function openStorage(dbFile) {
   const putDay = sql.prepare('INSERT OR REPLACE INTO log (user, day, tasks) VALUES (?, ?, ?)');
   const dropDay = sql.prepare('DELETE FROM log WHERE user = ? AND day = ?');
 
-  const saveUser = (id, { log, ...data }) => putUser.run(id, JSON.stringify(data));
+  const saveUser = (id, { log, ...data }) => putUser.run(id, seal(data, id));
   // writes one history day, or removes it if it is no longer in the log
   const saveDay = (id, day, tasks) => {
-    if (tasks) putDay.run(id, day, JSON.stringify(tasks));
+    if (tasks) putDay.run(id, day, seal(tasks, `${id}/${day}`));
     else dropDay.run(id, day);
   };
 
   function loadUser(id) {
     const row = getUser.get(id);
     if (!row) return null;
-    const log = Object.fromEntries(getDays.all(id).map((d) => [d.day, JSON.parse(d.tasks)]));
-    return { ...JSON.parse(row.data), log };
+    const log = Object.fromEntries(getDays.all(id).map((d) => [d.day, unseal(d.tasks, `${id}/${d.day}`)]));
+    return { ...unseal(row.data, id), log };
   }
+
+  // fail at startup on a wrong key, not on the first request
+  const sample = sql.prepare("SELECT id, data FROM users WHERE data LIKE 'v1:%' LIMIT 1").get();
+  if (sample) {
+    try { unseal(sample.data, sample.id); } catch { throw new Error('DATA_KEY does not match the database'); }
+  }
+
+  // encrypt rows written before encryption was added
+  function encryptPlain() {
+    const users = sql.prepare("SELECT id, data FROM users WHERE data NOT LIKE 'v1:%'").all();
+    const days = sql.prepare("SELECT user, day, tasks FROM log WHERE tasks NOT LIKE 'v1:%'").all();
+    if (!users.length && !days.length) return;
+    sql.exec('BEGIN');
+    for (const u of users) putUser.run(u.id, seal(JSON.parse(u.data), u.id));
+    for (const d of days) putDay.run(d.user, d.day, seal(JSON.parse(d.tasks), `${d.user}/${d.day}`));
+    sql.exec('COMMIT');
+    sql.exec('VACUUM');
+  }
+  encryptPlain();
 
   // one-time move from tasks.json; the file is renamed afterwards and stays as a backup
   function importJson(jsonFile, today) {

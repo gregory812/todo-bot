@@ -13,7 +13,7 @@ const TZ = cfg.TIMEZONE || 'Europe/Kyiv';
 const PORT = process.env.SERVER_PORT || process.env.PORT || 3000;
 if (!TOKEN) throw new Error('Нет BOT_TOKEN: создайте config.json');
 
-const storage = openStorage(file('tasks.db'));
+const storage = openStorage(file('tasks.db'), process.env.DATA_KEY || cfg.DATA_KEY);
 const db = {}; // users loaded from the database since the start
 const save = (user) => storage.saveUser(user, db[user]);
 let shift = 0; // day shift used to preview other dates
