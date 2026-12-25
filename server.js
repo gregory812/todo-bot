@@ -176,7 +176,7 @@ function change(user, { action, id, name, daily, sub, beforeId, parentId, level:
 
 // how often the backup is sent to the chat, in days (0 = never)
 const backupEvery = (u) => u.backupEvery ?? 1;
-const prefs = (u) => ({ keep: keepDays(u), backup: backupEvery(u) });
+const prefs = (u) => ({ keep: keepDays(u), backup: backupEvery(u), toured: !!u.toured });
 
 // daily snapshot: the last state of the list; keep = days to store (0 = whole history)
 const keepDays = (u) => u.keep ?? 90;
@@ -262,6 +262,7 @@ function apply(user, data) {
     list(user);
     if ([0, 7, 30, 90, 365].includes(data.keep)) db[user].keep = data.keep;
     if ([0, 1, 3, 7, 30].includes(data.backup)) db[user].backupEvery = data.backup;
+    if (data.toured === true) db[user].toured = true; // the tour has been offered
     remember(user);
     if (offset) return otherDay(user, Math.max(offset, firstDay(user)));
   }
@@ -478,7 +479,7 @@ const HELP = `<b>Список дел: справка</b>
 <b>Нижняя панель</b>
 ↶ ↷ — отменить и вернуть
 ◀ ▶ — прошлые и будущие дни. В будущем дне можно добавлять дела, а запланированные на этот день — изменять, удалять и перетаскивать. Сегодня они стоят на паузе и включаются в свой день
-⚙ — срок хранения истории, частота бэкапа, ширина зон и знакомство с приложением. Бэкап приходит после 9:00 без звука, если список изменился
+⚙ — срок хранения истории, частота бэкапа, ширина зон и обучение. Бэкап приходит после 9:00 без звука, если список изменился
 + — новое дело в начало или конец списка
 
 <b>Клавиши на ПК</b>
