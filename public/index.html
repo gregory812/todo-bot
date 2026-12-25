@@ -139,6 +139,11 @@ footer .row{gap:6px}
 footer .history{width:36px;min-width:0}
 /* the checkbox wrapper takes no extra space */
 .guard{align-self:stretch;display:flex;align-items:center;flex:none}
+.zones{position:fixed;top:0;bottom:0;z-index:8;display:flex;pointer-events:none}
+.zones>div{flex:1;text-align:center;padding-top:6px;color:var(--mute);font-weight:700;
+  border-left:1px dashed rgba(46,182,103,.6)}
+.zones>div:last-child{border-right:1px dashed rgba(46,182,103,.6)}
+.zones>div.active{background:rgba(46,182,103,.13);color:#1f9d55}
 </style>
 </head>
 <body>
@@ -539,7 +544,25 @@ function drag(e, li, list) {
     return moved;
   };
 
+  // three vertical zones: top level, second level, free placement
+  const area = list.getBoundingClientRect();
+  const zones = el('div', { className: 'zones' });
+  zones.append(el('div', { textContent: '1' }), el('div', { textContent: '2' }), el('div', { textContent: '↕' }));
+  zones.style.left = area.left + 'px';
+  zones.style.width = area.width + 'px';
+  document.body.append(zones);
+  let zone = -1;
+  const setZone = (x) => {
+    const current = Math.min(2, Math.max(0, Math.floor((x - area.left) / (area.width / 3))));
+    if (current === zone) return;
+    zone = current;
+    lockY = null;
+    [...zones.children].forEach((c, i) => c.classList.toggle('active', i === zone));
+  };
+  setZone(e.clientX);
+
   const move = (ev) => {
+    setZone(ev.clientX);
     ghost.style.top = ev.clientY - shift + 'px';
     const rows = [...list.children];
     const over = rows.find((x) => {
@@ -547,7 +570,20 @@ function drag(e, li, list) {
       return ev.clientY >= r.top && ev.clientY < r.bottom;
     });
     const locked = lockY !== null && Math.abs(ev.clientY - lockY) < 14;
-    if (!locked) {
+    if (!locked && zone < 2) { // fixed level: 0 in the first zone, 1 in the second
+      lockY = null;
+      onto = false;
+      let next = over === li ? li.nextElementSibling : rows.find((x) => {
+        const box = x.getBoundingClientRect();
+        return x !== li && ev.clientY < box.top + box.height / 2;
+      }) || null;
+      // skip deeper rows so the task does not split a group
+      while (next && (next === li || +next.dataset.level > zone)) next = next.nextElementSibling;
+      let prev = next ? next.previousElementSibling : list.lastElementChild;
+      if (prev === li) prev = li.previousElementSibling;
+      const level = prev ? Math.min(zone, +prev.dataset.level + 1) : 0;
+      if (place(next, level)) lockY = ev.clientY;
+    } else if (!locked) {
       lockY = null;
       const r = over?.getBoundingClientRect();
       const part = r ? (ev.clientY - r.top) / r.height : 0;
@@ -583,6 +619,7 @@ function drag(e, li, list) {
     removeEventListener('pointerup', end);
     removeEventListener('pointercancel', end);
     ghost.remove();
+    zones.remove();
     parent?.classList.remove('target');
     click(800, 0.18); // dropped
     li.classList.remove('drag');
