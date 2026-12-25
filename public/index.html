@@ -114,6 +114,16 @@ li.done>.repeat.on{opacity:.35;filter:grayscale(1)}
 li.next>.name{font-weight:700}
 #today.sim{color:#d9822b;cursor:pointer}
 #list.view{pointer-events:none}
+/* guided tour: a transparent full-screen dialog with a spotlight and a tip */
+#tour{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:transparent;overflow:hidden}
+#tour::backdrop{background:transparent}
+#spot{position:fixed;border:2px solid #2eb667;border-radius:10px;box-shadow:0 0 0 100vmax rgba(0,0,0,.65);transition:all .25s}
+#tip{position:fixed;left:12px;right:12px;max-width:420px;margin:auto;padding:12px 14px;border-radius:14px;background:var(--bg);color:var(--text)}
+#tip p{margin:6px 0 10px}
+#tip div{display:flex;align-items:center;gap:8px}
+#tip span{flex:1;color:var(--mute)}
+#tip .add{height:36px}
+@media (prefers-reduced-motion:reduce){#spot{transition:none}}
 #list.view.future .plus,
 #list.view.future li.editable>.name,#list.view.future li.editable>.grip,#list.view.future li.editable>.repeat{pointer-events:auto}
 #list.view.future li:not(.editable)>.grip{opacity:.2}
@@ -215,7 +225,15 @@ if (!Element.prototype.replaceChildren) {
   <p class="title">Ширина зон перетаскивания, % экрана</p>
   <label class="slider">Зона 1 <input type="range" id="zone0" min="8" max="35"><output></output></label>
   <label class="slider">Зона 2 <input type="range" id="zone1" min="8" max="35"><output></output></label>
-  <div class="row"><button id="optionsClose">Закрыть</button></div>
+  <div class="row"><button id="tourStart">❓ Знакомство с приложением</button><button id="optionsClose">Закрыть</button></div>
+</dialog>
+<dialog id="tour" aria-label="Знакомство с приложением">
+  <div id="spot"></div>
+  <div id="tip">
+    <b id="tipTitle"></b>
+    <p id="tipText"></p>
+    <div><span id="tipCount"></span><button id="tourSkip">Закрыть</button><button id="tourBack">Назад</button><button class="add" id="tourNext">Далее</button></div>
+  </div>
 </dialog>
 <dialog id="edit">
   <input id="editName" placeholder="Название" maxlength="100">
@@ -858,6 +876,66 @@ $('settings').onclick = () => {
   $('options').showModal();
 };
 $('optionsClose').onclick = () => $('options').close();
+
+// Guided tour: highlights the elements one by one. Task elements are looked up in the first row.
+const row = (part) => () => $('list').querySelector('li[data-id]' + (part ? ' ' + part : ''));
+const TOUR = [
+  [() => $('today'), 'Дата', 'День, список которого вы видите. В другом дне нажатие на дату возвращает в сегодня.'],
+  [row(), 'Дело', 'Мигает следующее по очереди. Подзадачи показываются с отступом под своим делом.'],
+  [row('input'), 'Галочка', 'Отмечает дело выполненным. Разовое исчезнет на следующий день, повторяющееся дождётся своего дня.'],
+  [row('.name'), 'Название', 'Нажмите, чтобы изменить название или добавить описание (📝). Левая треть не реагирует на нажатие.'],
+  [row('.grip'), 'Перетаскивание', 'Тяните за ≡ или название (на телефоне сначала удержите). Зона 1 — верхний уровень, зона 2 — второй, правее — по месту; наведите на дело, чтобы сделать подзадачей.'],
+  [row('.repeat'), 'Настройки дела', 'Пауза, удаление, повтор через несколько дней или по дням недели, дата и время.'],
+  [row('.plus'), 'Добавить рядом', 'Новое дело того же уровня или подзадача в начало или конец.'],
+  [() => $('add'), 'Новое дело', 'Добавляет дело в начало или конец списка.'],
+  [() => $('undo'), 'Отмена', '↶ отменяет последнее изменение, а соседняя ↷ возвращает его.'],
+  [() => $('nextDay'), 'Другие дни', '◀ ▶ листают дни. Прошлое только для просмотра, а на будущий день можно планировать дела: сегодня они будут на паузе.'],
+  [() => $('settings'), 'Настройки', 'Срок хранения истории, частота бэкапа, ширина зон и это знакомство.'],
+];
+let step = 0;
+// an empty list gets an example row that exists only on screen
+function demoRow() {
+  if (row()()) return;
+  const li = el('li', { className: 'demo' });
+  li.dataset.id = 'demo';
+  li.dataset.level = 0;
+  li.append(el('input', { type: 'checkbox' }), el('span', { className: 'name', textContent: 'Пример дела' }),
+    el('button', { className: 'grip', textContent: '≡' }), el('button', { className: 'repeat settings', innerHTML: repeatIcon({}) }),
+    el('button', { className: 'plus', textContent: '+' }));
+  $('list').replaceChildren(li);
+}
+function showStep() {
+  demoRow();
+  const [target, title, text] = TOUR[step];
+  const node = target();
+  node.scrollIntoView({ block: 'nearest' });
+  const r = node.getBoundingClientRect();
+  Object.assign($('spot').style, { left: r.left - 4 + 'px', top: r.top - 4 + 'px', width: r.width + 8 + 'px', height: r.height + 8 + 'px' });
+  $('tipTitle').textContent = title;
+  $('tipText').textContent = text;
+  $('tipCount').textContent = step + 1 + ' / ' + TOUR.length;
+  $('tourBack').disabled = !step;
+  $('tourNext').textContent = step === TOUR.length - 1 ? 'Готово' : 'Далее';
+  // the tip goes to the half of the screen away from the element
+  const below = r.top + r.height / 2 < innerHeight / 2;
+  Object.assign($('tip').style, { top: below ? r.bottom + 14 + 'px' : 'auto', bottom: below ? 'auto' : innerHeight - r.top + 14 + 'px' });
+}
+$('tourStart').onclick = async () => {
+  $('options').close();
+  if (offset) { offset = 0; await send('list'); } // the tour describes today's view
+  step = 0;
+  $('tour').showModal();
+  showStep();
+};
+$('tourNext').onclick = () => {
+  if (step === TOUR.length - 1) return $('tour').close();
+  step++;
+  showStep();
+};
+$('tourBack').onclick = () => { step--; showStep(); };
+$('tourSkip').onclick = () => $('tour').close();
+$('tour').onclose = () => { if ($('list').querySelector('.demo')) send('list'); };
+addEventListener('resize', () => { if ($('tour').open) showStep(); });
 function travel(days) {
   offset = Math.min(Math.max(days, -36500), 365);
   click(1600);
