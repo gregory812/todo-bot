@@ -139,7 +139,7 @@ footer .add:disabled{opacity:.3}
 /* repeat, date and time info is always muted */
 .repeat.on{opacity:.45}
 li.done>.repeat.on{opacity:.3}
-#keep{grid-template-columns:repeat(5,1fr);margin:8px 0}
+#keep,#backup{grid-template-columns:repeat(5,1fr);margin:8px 0}
 #optionsClose{flex:1}
 footer .row{gap:6px}
 footer .history{width:36px;min-width:0}
@@ -210,6 +210,8 @@ if (!Element.prototype.replaceChildren) {
   <p class="title">Хранить историю, дней</p>
   <div class="choices" id="keep"></div>
   <p class="title">Более старая история удаляется без возможности восстановления.</p>
+  <p class="title">Бэкап в чат</p>
+  <div class="choices" id="backup"></div>
   <p class="title">Ширина зон перетаскивания, % экрана</p>
   <label class="slider">Зона 1 <input type="range" id="zone0" min="8" max="35"><output></output></label>
   <label class="slider">Зона 2 <input type="range" id="zone1" min="8" max="35"><output></output></label>
@@ -229,6 +231,7 @@ tg.ready(); tg.expand(); tg.disableVerticalSwipes?.();
 const $ = (id) => document.getElementById(id);
 let dragging = false;
 let keep = 90; // how long history is kept, 0 = forever
+let backup = 1; // days between backups in the chat, 0 = off
 let offset = 0; // how many days ahead we are looking
 const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; // the device's time zone
 
@@ -447,6 +450,7 @@ function nextTask(tasks) {
 
 function render(data) {
   if (data.keep !== undefined) keep = data.keep;
+  if (data.backup !== undefined) backup = data.backup;
   showDate();
   // other days are read-only, but tasks can be added to future ones
   $('list').classList.toggle('view', !!offset);
@@ -846,6 +850,10 @@ $('settings').onclick = () => {
   $('keep').replaceChildren(...[7, 30, 90, 365, 0].map((n) => el('button', {
     textContent: n || 'Всё', className: n === keep ? 'active' : '',
     onclick: () => { $('options').close(); send('settings', { keep: n }); },
+  })));
+  $('backup').replaceChildren(...[[0, 'Выкл'], [1, 'День'], [3, '3 дня'], [7, 'Неделя'], [30, 'Месяц']].map(([n, label]) => el('button', {
+    textContent: label, className: n === backup ? 'active' : '',
+    onclick: () => { $('options').close(); send('settings', { backup: n }); },
   })));
   $('options').showModal();
 };

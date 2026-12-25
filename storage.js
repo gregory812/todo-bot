@@ -97,5 +97,7 @@ module.exports = function openStorage(dbFile, keyHex) {
     console.log('tasks.json moved to the database, users: ' + Object.keys(users).length);
   }
 
-  return { loadUser, saveUser, saveDay, importJson };
+  const userIds = () => sql.prepare('SELECT id FROM users').all().map((u) => u.id);
+
+  return { loadUser, saveUser, saveDay, importJson, userIds };
 };
