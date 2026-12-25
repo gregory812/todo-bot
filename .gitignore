@@ -2,5 +2,7 @@ config.json
 tasks.json
 tasks.tmp
 tasks.backup.json
+tasks.json.migrated
+tasks.db*
 node_modules/
 *.patch
