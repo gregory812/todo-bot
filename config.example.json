@@ -1,5 +1,6 @@
 {
   "BOT_TOKEN": "токен от BotFather",
   "WEBAPP_URL": "https://ваш-адрес-на-хостинге",
-  "TIMEZONE": "Europe/Kyiv"
+  "TIMEZONE": "Europe/Kyiv",
+  "DATA_KEY": "64 hex-символа, см. сообщение при запуске без ключа"
 }
