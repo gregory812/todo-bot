@@ -225,9 +225,13 @@ if (!Element.prototype.replaceChildren) {
   <p class="title">Ширина зон перетаскивания, % экрана</p>
   <label class="slider">Зона 1 <input type="range" id="zone0" min="8" max="35"><output></output></label>
   <label class="slider">Зона 2 <input type="range" id="zone1" min="8" max="35"><output></output></label>
-  <div class="row"><button id="tourStart">❓ Знакомство с приложением</button><button id="optionsClose">Закрыть</button></div>
+  <div class="row"><button id="tourStart">❓ Обучение</button><button id="optionsClose">Закрыть</button></div>
 </dialog>
-<dialog id="tour" aria-label="Знакомство с приложением">
+<dialog id="welcome">
+  <p class="title">Показать, как пользоваться приложением? Позже обучение можно запустить в настройках ⚙.</p>
+  <div class="row"><button id="welcomeNo">Не сейчас</button><button class="add" id="welcomeYes">Показать</button></div>
+</dialog>
+<dialog id="tour" aria-label="Обучение">
   <div id="spot"></div>
   <div id="tip">
     <b id="tipTitle"></b>
@@ -250,6 +254,7 @@ const $ = (id) => document.getElementById(id);
 let dragging = false;
 let keep = 90; // how long history is kept, 0 = forever
 let backup = 1; // days between backups in the chat, 0 = off
+let offered = false; // the tour was offered in this session
 let offset = 0; // how many days ahead we are looking
 const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; // the device's time zone
 
@@ -469,6 +474,10 @@ function nextTask(tasks) {
 function render(data) {
   if (data.keep !== undefined) keep = data.keep;
   if (data.backup !== undefined) backup = data.backup;
+  if (data.toured === false && !offered) { // first opening: offer the tour once, after the list is drawn
+    offered = true;
+    setTimeout(() => $('welcome').showModal());
+  }
   showDate();
   // other days are read-only, but tasks can be added to future ones
   $('list').classList.toggle('view', !!offset);
@@ -890,7 +899,7 @@ const TOUR = [
   [() => $('add'), 'Новое дело', 'Добавляет дело в начало или конец списка.'],
   [() => $('undo'), 'Отмена', '↶ отменяет последнее изменение, а соседняя ↷ возвращает его.'],
   [() => $('nextDay'), 'Другие дни', '◀ ▶ листают дни. Прошлое только для просмотра, а на будущий день можно планировать дела: сегодня они будут на паузе.'],
-  [() => $('settings'), 'Настройки', 'Срок хранения истории, частота бэкапа, ширина зон и это знакомство.'],
+  [() => $('settings'), 'Настройки', 'Срок хранения истории, частота бэкапа, ширина зон и это обучение.'],
 ];
 let step = 0;
 // an empty list gets an example row that exists only on screen
@@ -920,13 +929,18 @@ function showStep() {
   const below = r.top + r.height / 2 < innerHeight / 2;
   Object.assign($('tip').style, { top: below ? r.bottom + 14 + 'px' : 'auto', bottom: below ? 'auto' : innerHeight - r.top + 14 + 'px' });
 }
-$('tourStart').onclick = async () => {
+async function startTour() {
   $('options').close();
   if (offset) { offset = 0; await send('list'); } // the tour describes today's view
   step = 0;
   $('tour').showModal();
   showStep();
-};
+}
+$('tourStart').onclick = startTour;
+$('welcomeNo').onclick = () => $('welcome').close();
+$('welcomeYes').onclick = () => { $('welcome').close(); startTour(); };
+// any way of closing the offer (also Esc) means it has been seen
+$('welcome').addEventListener('close', () => send('settings', { toured: true }));
 $('tourNext').onclick = () => {
   if (step === TOUR.length - 1) return $('tour').close();
   step++;
