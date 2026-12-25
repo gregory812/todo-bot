@@ -4,7 +4,7 @@ const path = require('path');
 const crypto = require('crypto');
 const openStorage = require('./storage');
 const { LANGS, DEFAULT, translator } = require('./public/i18n');
-const { parseTask, due, prune, size, isDone, pausedIds, applyChange } = require('./tasks');
+const { parseTask, due, prune, size, isDone, pausedIds, applyChange, cleanTips } = require('./tasks');
 
 const file = (name) => path.join(__dirname, name);
 const cfg = fs.existsSync(file('config.json'))
@@ -145,7 +145,7 @@ function apply(user, data) {
     for (const flag of ['notify', 'fold', 'pausedButton', 'grip', 'mascot']) if (typeof data[flag] === 'boolean') db[user][flag] = data[flag];
     // own notes and advice; until the first change the built-in ones are shown
     if (Array.isArray(data.tips)) {
-      db[user].tips = data.tips.filter((x) => typeof x === 'string' && x.trim()).slice(0, 30).map((x) => x.trim().slice(0, 300));
+      db[user].tips = cleanTips(data.tips);
     }
     if (data.toured === true) db[user].toured = true; // the tour has been offered
     remember(user);
@@ -386,10 +386,10 @@ function makeBackup(user, manual) {
   }
   const tasks = list(user);
   const log = u.log || {};
-  if (!manual && !tasks.length && !Object.keys(log).length) return null;
-  const hash = crypto.createHash('sha256').update(JSON.stringify(tasks)).digest('hex');
+  if (!manual && !tasks.length && !Object.keys(log).length && !u.tips?.length) return null;
+  const hash = crypto.createHash('sha256').update(JSON.stringify(u.tips ? [tasks, u.tips] : tasks)).digest('hex');
   if (!manual && hash === u.backupHash) return null; // nothing changed since the last one
-  const json = JSON.stringify({ version: 1, date: day, timezone: zone, keep: keepDays(u), tasks, log }, null, 1);
+  const json = JSON.stringify({ version: 1, date: day, timezone: zone, keep: keepDays(u), tips: u.tips, tasks, log }, null, 1);
   return { day, hash, json };
 }
 
@@ -486,6 +486,8 @@ function parseBackup(text) {
   return {
     date: /^\d{4}-\d{2}-\d{2}$/.test(data.date) ? data.date : '?',
     keep: [0, 7, 30, 90, 365].includes(data.keep) ? data.keep : undefined,
+    // missing in old backups and while the built-in tips are in use
+    tips: Array.isArray(data.tips) ? cleanTips(data.tips) : undefined,
     tasks: cleanTasks(data.tasks),
     log: Object.fromEntries(log.map(([day, tasks]) => [day, cleanTasks(tasks)])),
   };
@@ -506,6 +508,7 @@ function restore(user, backup) {
   u.tasks = backup.tasks;
   u.log = backup.log;
   if (backup.keep !== undefined) u.keep = backup.keep;
+  if (backup.tips !== undefined) u.tips = backup.tips; // otherwise the current ones stay
   storage.replaceLog(user, u.log);
   save(user);
   const h = historyOf(user);
@@ -569,7 +572,8 @@ async function handleUpdate(user, q, m) {
       const backup = await readBackup(m.document).catch((e) => console.error('Restore: ' + e.message));
       if (!backup) await send(t('badFile'));
       else {
-        const sent = await send(t('confirmRestore', { date: backup.date, n: backup.tasks.length }),
+        const warning = backup.tips ? `\n${t('tipsReplaced')}` : '';
+        const sent = await send(t('confirmRestore', { date: backup.date, n: backup.tasks.length }) + warning,
           { reply_markup: { inline_keyboard: [[{ text: t('replace'), callback_data: 'restore' }, { text: t('cancel'), callback_data: 'cancel' }]] } });
         pending.set(user, { backup, message: sent.message_id });
       }

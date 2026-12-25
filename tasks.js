@@ -61,6 +61,9 @@ function parseTask(text) {
   return m ? { name: m[1], time: `${m[2].padStart(2, '0')}:${m[3]}` } : { name: clean };
 }
 
+// own notes and advice: at most 30 non-empty strings of up to 300 characters
+const cleanTips = (tips) => tips.filter((x) => typeof x === 'string' && x.trim()).slice(0, 30).map((x) => x.trim().slice(0, 300));
+
 function applyChange(tasks, { action, id, name, daily, sub, beforeId, parentId, level: wanted, atStart, every, weekdays, date, time, note }, day, planDate) {
   const clean = String(name || '').trim().slice(0, 100);
   const i = tasks.findIndex((t) => t.id === id);
@@ -167,4 +170,4 @@ function due(tasks, day, minutes, late = 10) {
   });
 }
 
-module.exports = { parseTask, due, prune, size, isDone, planned, pausedIds, applyChange };
+module.exports = { cleanTips, parseTask, due, prune, size, isDone, planned, pausedIds, applyChange };
