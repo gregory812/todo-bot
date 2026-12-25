@@ -227,10 +227,15 @@ li button.fold{min-width:28px;white-space:nowrap}
 [data-check="fire"] input[type=checkbox]:checked{border-color:#e5670a;background:transparent;box-shadow:0 0 0 4px color-mix(in srgb,#e5670a 18%,transparent)}
 [data-check="fire"] input[type=checkbox]::after{content:"\1F525";width:auto;height:auto;margin:0;border:0;color:#e5670a;font-size:16px;line-height:1;transform:scale(0)}
 [data-check="fire"] input[type=checkbox]:checked::after{transform:scale(1)}
-#checkStyles{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:4px 0 8px}
-#checkStyles button{display:flex;justify-content:center;align-items:center;height:40px;padding:0;border:1px solid var(--line);border-radius:8px}
-#checkStyles button[aria-pressed=true]{border:2px solid var(--accent)}
-#checkStyles input{pointer-events:none}
+#checkOpen{width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:0}
+#checkOpen>[data-check]{display:flex;align-items:center;gap:8px}
+#checkOpen input,#checkStyles input{pointer-events:none;padding:0;flex:none}
+#checkDialog{margin:auto;max-height:96dvh}
+#checkStyles{max-height:65dvh;overflow-y:auto;margin:0;padding:0;list-style:none}
+#checkStyles li{min-height:0;border:0;background:none}
+#checkStyles button{display:flex;align-items:center;gap:12px;width:100%;min-height:42px;padding:4px 10px;border:2px solid transparent;border-radius:8px;background:none;color:inherit;font:inherit;text-align:left}
+#checkStyles button[aria-pressed=true]{border-color:var(--accent)}
+#checkClose{flex:1}
 </style>
 </head>
 <body>
@@ -289,8 +294,7 @@ if (!Element.prototype.replaceChildren) {
   <label class="opt"><span data-t="pausedOption"></span><input type="checkbox" id="pausedButton"></label>
   <label class="opt"><span data-t="gripOption"></span><input type="checkbox" id="grip"></label>
   <label class="opt"><span data-t="mascotOption"></span><input type="checkbox" id="mascot"></label>
-  <p class="opt" data-t="checkStyle"></p>
-  <div id="checkStyles"></div>
+  <button type="button" class="opt" id="checkOpen"><span data-t="checkStyle"></span><span id="checkCurrent"><input type="checkbox" checked tabindex="-1" aria-hidden="true"> ›</span></button>
   <label class="opt"><span data-t="keepTitle"></span><select id="keep"></select></label>
   <p class="hint" data-t="keepNote"></p>
   <label class="opt"><span data-t="backupTitle"></span><select id="backup"></select></label>
@@ -299,6 +303,11 @@ if (!Element.prototype.replaceChildren) {
     <label class="slider"><span data-t="zone"></span> 2 <input type="range" id="zone1" min="8" max="35"><output></output></label>
   </details>
   <div class="row"><button id="feedbackOpen" data-t="feedback" hidden>💬 Отзыв</button><button id="tourStart" data-t="tutorial">❓ Обучение</button><button id="optionsClose" data-t="close">Закрыть</button></div>
+</dialog>
+<dialog id="checkDialog">
+  <p class="title" data-t="checkStyle"></p>
+  <ul id="checkStyles"></ul>
+  <div class="row"><button id="checkClose" data-t="close"></button></div>
 </dialog>
 <dialog id="feedback">
   <textarea id="feedbackText" data-tp="feedbackPlaceholder" placeholder="Что понравилось, а чего не хватает?" maxlength="2000" rows="6"></textarea>
@@ -365,7 +374,8 @@ const CHECK_STYLES = ['classic', 'square', 'blue', 'purple', 'gold', 'outline', 
 function setCheckStyle(name) {
   checkStyle = name;
   $('list').dataset.check = name;
-  for (const b of $('checkStyles').children) b.setAttribute('aria-pressed', b.dataset.check === name);
+  $('checkCurrent').dataset.check = name;
+  for (const b of $('checkStyles').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.check === name);
 }
 let notify = true; // reminders in the chat
 const features = { fold: true, pausedButton: true, grip: true, mascot: false }; // optional functions, switched in the settings
@@ -1105,12 +1115,15 @@ function fillOptions() {
   fill('lang', [['en', 'English'], ['ru', 'Русский'], ['uk', 'Українська']], lang);
   fill('keep', [7, 30, 90, 365, 0].map((n) => [n, n || t('all')]), keep);
   fill('backup', [[0, t('off')], [1, t('day')], [3, t('days3')], [7, t('week')], [30, t('month')]], backup);
-  $('checkStyles').replaceChildren(...CHECK_STYLES.map((name, i) => {
-    const button = el('button', { type: 'button', ariaLabel: `${t('checkStyle')} ${i + 1}` });
+  $('checkStyles').replaceChildren(...CHECK_STYLES.map((name) => {
+    const button = el('button', { type: 'button' });
     button.dataset.check = name;
-    button.append(el('input', { type: 'checkbox', checked: true, tabIndex: -1, ariaHidden: 'true' }));
+    button.append(el('input', { type: 'checkbox', checked: true, tabIndex: -1, ariaHidden: 'true' }),
+      el('span', { textContent: t(`check_${name}`) }));
     button.onclick = () => { setCheckStyle(name); send('settings', { checkStyle: name }); };
-    return button;
+    const li = el('li');
+    li.append(button);
+    return li;
   }));
   setCheckStyle(checkStyle);
   $('notify').checked = notify;
@@ -1132,6 +1145,8 @@ $('foldAll').onclick = () => {
 };
 $('pausedToggle').onclick = () => { hidePaused = !hidePaused; saveView(); applyView(); };
 $('optionsClose').onclick = () => $('options').close();
+$('checkOpen').onclick = () => $('checkDialog').showModal();
+$('checkClose').onclick = () => $('checkDialog').close();
 
 // Guided tour: highlights the elements one by one. Task elements are looked up in the first row.
 const row = (part) => () => $('list').querySelector('li[data-id]:not(.folded)' + (part ? ' ' + part : ''));
