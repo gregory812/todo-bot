@@ -158,3 +158,12 @@ test('parseTask takes an optional time from the end', () => {
   assert.deepEqual(parseTask('18:00'), { name: '18:00' });
   assert.equal(run([], { action: 'add', ...parseTask('x 18:00') })[0].time, '18:00');
 });
+
+test('duplicate copies a task with its subtasks right below, unfinished', () => {
+  const tasks = tree();
+  tasks[1].done_on = DAY;
+  run(tasks, { action: 'duplicate', id: 'a', name: 'A' });
+  assert.deepEqual(tasks.map((t) => `${t.name}:${t.level}`), ['A:0', 'b:1', 'c:2', 'A:0', 'b:1', 'c:2', 'd:0']);
+  assert.equal(new Set(tasks.map((t) => t.id)).size, 7);
+  assert.equal(tasks[4].done_on, null);
+});

@@ -83,6 +83,14 @@ function applyChange(tasks, { action, id, name, daily, sub, beforeId, parentId, 
       tasks.splice(i + size(tasks, i), 0, item);
     }
   }
+  if (action === 'duplicate' && task) {
+    // unsaved edits from the dialog go to both; the copy takes the subtasks along and starts unfinished
+    if (clean) task.name = clean;
+    if (typeof note === 'string') task.note = note.trim().slice(0, 2000);
+    const end = i + size(tasks, i);
+    tasks.splice(end, 0, ...tasks.slice(i, end).map((t) => ({ ...t, id: crypto.randomUUID(), done_on: null })));
+    return;
+  }
   if (task) {
     if (action === 'toggle') task.done_on = isDone(task, day) ? null : day;
     if (action === 'rename' && clean) {

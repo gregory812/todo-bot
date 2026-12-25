@@ -168,6 +168,13 @@ footer .history{width:36px;min-width:0}
 #edit textarea,#feedback textarea{width:100%;margin-top:8px;font:inherit;font-size:16px;padding:10px;resize:vertical;
   border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}
 #editCancel{flex:1}
+#duplicate{width:100%;border:1px solid var(--line);border-radius:8px;min-height:36px;margin:4px 0}
+#tipsOpen{min-width:34px;height:30px;border:1px solid var(--line);border-radius:8px}
+#tipList{max-height:45dvh;overflow-y:auto;margin:0 0 8px;padding:0;list-style:none}
+#tipList li{display:flex;align-items:flex-start;gap:8px;padding:6px 0}
+#tipList span{flex:1;white-space:pre-wrap;overflow-wrap:anywhere}
+#tipList button{flex:none;color:var(--mute)}
+#tipNew{box-sizing:border-box;width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);resize:vertical}
 .opt{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px}
 .opt select{flex:none;max-width:55%;font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text)}
 dialog .opt input[type=checkbox]{padding:0;flex:none}
@@ -189,7 +196,7 @@ li button.fold{min-width:28px;white-space:nowrap}
 </head>
 <body>
 <p id="error"></p>
-<div class="head"><h1 id="today"></h1><span style="flex:1"></span><button id="foldAll" hidden></button><button id="pausedToggle" hidden></button></div>
+<div class="head"><h1 id="today"></h1><span style="flex:1"></span><button id="tipsOpen" data-tl="tips">💡</button><button id="foldAll" hidden></button><button id="pausedToggle" hidden></button></div>
 <ul id="list"><li class="empty" data-t="loading">Загрузка…</li></ul>
 <footer>
   <div class="row"><button class="history" id="undo" data-tl="undo" title="Отменить" aria-label="Отменить" disabled>↶</button><button class="history" id="redo" data-tl="redo" title="Вернуть" aria-label="Вернуть" disabled>↷</button><span style="flex:1"></span><button class="history" id="prevDay" data-tl="prevDay" title="День назад" aria-label="День назад" disabled>◀</button><button class="history" id="nextDay" data-tl="nextDay" title="День вперёд" aria-label="День вперёд">▶</button><span style="flex:1"></span><button class="history" id="settings" data-tl="settings" title="Настройки" aria-label="Настройки">⚙</button><button class="add" id="add" data-tl="add" title="Добавить" aria-label="Добавить">+</button></div>
@@ -270,9 +277,17 @@ if (!Element.prototype.replaceChildren) {
     <div><span id="tipCount"></span><button id="tourSkip" data-t="close">Закрыть</button><button id="tourBack" data-t="back">Назад</button><button class="add" id="tourNext" data-t="next">Далее</button></div>
   </div>
 </dialog>
+<dialog id="tips">
+  <p class="title" data-t="tips"></p>
+  <ul id="tipList"></ul>
+  <textarea id="tipNew" data-tp="tipPlaceholder" maxlength="300" rows="2"></textarea>
+  <div class="row"><button class="add" id="tipAdd" data-t="add"></button><button id="tipsClose" data-t="close"></button></div>
+</dialog>
+
 <dialog id="edit">
   <input id="editName" data-tp="title" placeholder="Название" maxlength="100">
   <textarea id="editNote" data-tp="notePlaceholder" placeholder="Описание (необязательно)" maxlength="2000" rows="6"></textarea>
+  <button id="duplicate" data-t="duplicate">Дублировать</button>
   <div class="row">
     <button class="add" id="editSave" data-t="save">Сохранить</button>
     <button id="editCancel" data-t="cancel">Отмена</button>
@@ -284,6 +299,25 @@ tg.ready(); tg.expand(); tg.disableVerticalSwipes?.();
 const $ = (id) => document.getElementById(id);
 let dragging = false;
 let keep = 90; // how long history is kept, 0 = forever
+let tips = null; // the user's notes; null until changed, then the built-in advice is not used
+const shownTips = () => tips ?? [t('tip1'), t('tip2'), t('tip3')];
+function fillTips() {
+  $('tipList').replaceChildren(...shownTips().map((text, i) => {
+    const remove = el('button', { textContent: '✕', ariaLabel: t('remove') });
+    // the first tap asks, the second one deletes
+    remove.onclick = () => {
+      if (remove.textContent === '✕') remove.textContent = t('remove') + '?';
+      else saveTips(shownTips().filter((x, j) => j !== i));
+    };
+    const li = el('li');
+    li.append(el('span', { textContent: text }), remove);
+    return li;
+  }));
+}
+async function saveTips(list) {
+  await send('settings', { tips: list });
+  fillTips();
+}
 let notify = true; // reminders in the chat
 const features = { fold: true, pausedButton: true, grip: true, mascot: false }; // optional functions, switched in the settings
 let shownTasks = []; // tasks of the last drawn list
@@ -591,6 +625,7 @@ function render(data) {
   if (data.keep !== undefined) keep = data.keep;
   if (data.backup !== undefined) backup = data.backup;
   if (data.notify !== undefined) notify = data.notify;
+  if (data.tips !== undefined) tips = data.tips;
   for (const name of ['fold', 'pausedButton', 'grip', 'mascot']) if (data[name] !== undefined) features[name] = data[name];
   if (data.mascot && !calm()) Dancer.load(); // ready before the first checkbox
   if (data.feedback !== undefined) $('feedbackOpen').hidden = !data.feedback;
@@ -964,6 +999,18 @@ function saveEdit() {
   send('rename', { id: edited.id, name, note: $('editNote').value });
 }
 $('editSave').onclick = saveEdit;
+$('duplicate').onclick = () => {
+  $('edit').close();
+  send('duplicate', { id: edited.id, name: $('editName').value, note: $('editNote').value });
+};
+$('tipsOpen').onclick = () => { fillTips(); $('tips').showModal(); };
+$('tipsClose').onclick = () => $('tips').close();
+$('tipAdd').onclick = async () => {
+  const text = $('tipNew').value.trim();
+  if (!text || shownTips().length >= 30) return;
+  await saveTips([...shownTips(), text]);
+  $('tipNew').value = '';
+};
 $('editCancel').onclick = () => $('edit').close();
 $('edit').onkeydown = (e) => {
   if (e.key !== 'Enter' || e.repeat) return;

@@ -54,7 +54,7 @@ function change(user, data, planDate) {
 
 // how often the backup is sent to the chat, in days (0 = never)
 const backupEvery = (u) => u.backupEvery ?? 1;
-const prefs = (u) => ({ keep: keepDays(u), backup: backupEvery(u), toured: !!u.toured, notify: u.notify !== false, fold: u.fold !== false, pausedButton: u.pausedButton !== false, grip: u.grip !== false, mascot: u.mascot === true, lang: u.lang || DEFAULT, feedback: !!ADMIN_ID });
+const prefs = (u) => ({ keep: keepDays(u), backup: backupEvery(u), toured: !!u.toured, tips: u.tips || null, notify: u.notify !== false, fold: u.fold !== false, pausedButton: u.pausedButton !== false, grip: u.grip !== false, mascot: u.mascot === true, lang: u.lang || DEFAULT, feedback: !!ADMIN_ID });
 
 // daily snapshot: the last state of the list; keep = days to store (0 = whole history)
 const keepDays = (u) => u.keep ?? 90;
@@ -143,12 +143,16 @@ function apply(user, data) {
     if ([0, 1, 3, 7, 30].includes(data.backup)) db[user].backupEvery = data.backup;
     if (LANGS.includes(data.lang)) db[user].lang = data.lang;
     for (const flag of ['notify', 'fold', 'pausedButton', 'grip', 'mascot']) if (typeof data[flag] === 'boolean') db[user][flag] = data[flag];
+    // own notes and advice; until the first change the built-in ones are shown
+    if (Array.isArray(data.tips)) {
+      db[user].tips = data.tips.filter((x) => typeof x === 'string' && x.trim()).slice(0, 30).map((x) => x.trim().slice(0, 300));
+    }
     if (data.toured === true) db[user].toured = true; // the tour has been offered
     remember(user);
     if (offset) return otherDay(user, Math.max(offset, firstDay(user)));
   }
   // other days are read-only, except for planning a future one
-  const planning = offset > 0 && ['add', 'rename', 'delete', 'place', 'undo', 'redo'].includes(data.action);
+  const planning = offset > 0 && ['add', 'rename', 'duplicate', 'delete', 'place', 'undo', 'redo'].includes(data.action);
   if (offset && !planning) return otherDay(user, offset);
   const h = historyOf(user);
   list(user);
