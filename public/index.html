@@ -114,7 +114,12 @@ li.done>.repeat.on{opacity:.35;filter:grayscale(1)}
 li.next>.name{font-weight:700}
 #today.sim{color:#d9822b;cursor:pointer}
 #list.view{pointer-events:none}
-#list.view.future .plus{pointer-events:auto}
+#list.view.future .plus,
+#list.view.future li.editable>.name,#list.view.future li.editable>.grip,#list.view.future li.editable>.repeat{pointer-events:auto}
+#list.view.future li:not(.editable)>.grip{opacity:.2}
+/* in a future day the task settings offer only deletion */
+#repeat.onlyDelete>p:not(.title),#repeat.onlyDelete .choices,#repeat.onlyDelete .dateRow,
+#repeat.onlyDelete #defer,#repeat.onlyDelete #saveDays,#repeat.onlyDelete #noRepeat{display:none}
 footer .add:disabled{opacity:.3}
 .repeat.settings svg{width:24px;height:24px;stroke:var(--mute);stroke-width:2}
 .row.top{margin:10px 0 0;padding:0 0 12px;border-top:0;border-bottom:1px solid var(--line)}
@@ -452,7 +457,7 @@ function render(data) {
   $('redo').disabled = !data.canRedo;
     const list = $('list');
     list.replaceChildren(...data.tasks.map((t) => {
-      const li = el('li', { className: (t.done ? 'done' : '') + (t.deferred ? ' deferred' : '') });
+      const li = el('li', { className: (t.done ? 'done' : '') + (t.deferred ? ' deferred' : '') + (t.editable ? ' editable' : '') });
       li.dataset.id = t.id;
       li.dataset.level = t.level;
       li.style.paddingLeft = t.level * 22 + 'px';
@@ -780,6 +785,7 @@ function openRepeat(task) {
     $('repeat').close();
     send('schedule', { id: task.id, date, time });
   };
+  $('repeat').classList.toggle('onlyDelete', offset > 0);
   $('repeat').showModal();
 }
 $('noRepeat').onclick = () => setRepeat({});
