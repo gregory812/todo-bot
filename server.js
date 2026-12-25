@@ -305,8 +305,9 @@ async function tg(method, body) {
 
 const LIST_BTN = '📋 Список';
 
-// characters per line in the chat list; lower it if lines still wrap on your phone
-const LINE_WIDTH = 30;
+// characters per line in the chat list; lower a value if lines still wrap on that device
+const PHONE_WIDTH = 30;
+const PC_WIDTH = 60;
 
 // splits text by words; "used" is the room already taken on the first line
 function wrap(text, width, used = 0) {
@@ -328,7 +329,7 @@ function wrap(text, width, used = 0) {
 }
 
 // The list as text; a long one is split into several messages
-function textList(user) {
+function textList(user, width = PHONE_WIDTH) {
   const escape = (x) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const date = new Intl.DateTimeFormat('ru-RU', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'long' })
     .format(new Date());
@@ -355,7 +356,7 @@ function textList(user) {
     const done = isDone(t);
     // wrap the name by hand, because Telegram has no hanging indent
     const stamp = t.time ? t.time.length + 3 : 0;
-    const pieces = wrap(t.name, LINE_WIDTH - depth * 3, stamp).map((piece) => {
+    const pieces = wrap(t.name, width - depth * 3, stamp).map((piece) => {
       const text = escape(piece);
       if (done) return `<s>${text}</s>`;
       return i === n ? `<b><u>${text}</u></b>` : text;
@@ -426,9 +427,10 @@ async function bot() {
         if (!m || m.chat.type !== 'private' || (!q && !m.text)) continue;
         const user = String(q ? q.from.id : m.from.id);
         const send = (text, extra = {}) => tg('sendMessage', { chat_id: m.chat.id, text, ...extra });
-        const buttons = { inline_keyboard: [[{ text: LIST_BTN, callback_data: 'list' }]] };
-        const sendList = async () => {
-          const parts = textList(user);
+        const buttons = { inline_keyboard: [[{ text: '📱 Список', callback_data: 'list' },
+          { text: '💻 Список', callback_data: 'listpc' }]] };
+        const sendList = async (width) => {
+          const parts = textList(user, width);
           for (const [i, part] of parts.entries()) {
             await send(part, { parse_mode: 'HTML', ...(i === parts.length - 1 && { reply_markup: buttons }) });
           }
@@ -436,9 +438,12 @@ async function bot() {
 
         if (q) {
           await tg('answerCallbackQuery', { callback_query_id: q.id }).catch(console.error);
-          if (q.data === 'list') await sendList();
+          if (q.data === 'list') await sendList(PHONE_WIDTH);
+          if (q.data === 'listpc') await sendList(PC_WIDTH);
         } else if (m.text === LIST_BTN || m.text === '/list') {
-          await sendList();
+          await sendList(PHONE_WIDTH);
+        } else if (m.text === '/listpc') {
+          await sendList(PC_WIDTH);
         } else if (m.text.startsWith('/') || m.text === '🗑 Очистить') {
           await send('Клавиатура внизу убрана.', { reply_markup: { remove_keyboard: true } });
           await send('Задачи добавляются в «Мои дела» кнопкой «+». Обычные сообщения здесь остаются вашими заметками.', { reply_markup: buttons });
