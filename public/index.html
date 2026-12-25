@@ -79,7 +79,7 @@ footer .history:disabled{opacity:.3;cursor:default}
 li.target{background-color:color-mix(in srgb,var(--accent) 22%,var(--bg))!important}
 li .grip{touch-action:auto;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 dialog .add[hidden]{display:none}
-li.deferred>input,li.deferred>.name,li.deferred>button{opacity:.35;filter:grayscale(1)}
+li.deferred>.guard,li.deferred>.name,li.deferred>button{opacity:.35;filter:grayscale(1)}
 .title{margin:0;color:var(--mute);overflow-wrap:anywhere}
 dialog #close{flex-basis:100%}
 dialog .add.danger{color:#d64545;background:rgba(214,69,69,.1);border-color:rgba(214,69,69,.45)}
@@ -137,6 +137,8 @@ li.done>.repeat.on{opacity:.3}
 #optionsClose{flex:1}
 footer .row{gap:6px}
 footer .history{width:36px;min-width:0}
+/* dead zone around the checkbox: a near miss does nothing */
+.guard{align-self:stretch;display:flex;align-items:center;flex:none;padding-right:14px}
 </style>
 </head>
 <body>
@@ -441,7 +443,9 @@ function render(data) {
         title: 'Настроить задачу', innerHTML: repeatIcon(t), onclick: () => openRepeat(t) });
       const grip = el('button', { className: 'grip', textContent: '≡', title: 'Удерживайте, чтобы перетащить' });
       holdToDrag(grip, li, list, () => {}, 250);
-      li.append(box, name, grip, kind, plus);
+      const guard = el('span', { className: 'guard' });
+      guard.append(box);
+      li.append(guard, name, grip, kind, plus);
       return li;
     }));
     drawTree();
