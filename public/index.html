@@ -147,6 +147,10 @@ footer .history{width:36px;min-width:0}
 .slider{display:flex;align-items:center;gap:8px;margin:8px 0}
 .slider input{flex:1;min-width:0;accent-color:#2eb667}
 .slider output{width:2em;text-align:right}
+.name.noted::after{content:" 📝";font-size:.8em;opacity:.6}
+#edit textarea{width:100%;margin-top:8px;font:inherit;font-size:16px;padding:10px;resize:vertical;
+  border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}
+#editCancel{flex:1}
 </style>
 </head>
 <body>
@@ -204,6 +208,14 @@ if (!Element.prototype.replaceChildren) {
   <label class="slider">Зона 1 <input type="range" id="zone0" min="8" max="35"><output></output></label>
   <label class="slider">Зона 2 <input type="range" id="zone1" min="8" max="35"><output></output></label>
   <div class="row"><button id="optionsClose">Закрыть</button></div>
+</dialog>
+<dialog id="edit">
+  <input id="editName" placeholder="Название" maxlength="100">
+  <textarea id="editNote" placeholder="Описание (необязательно)" maxlength="2000" rows="6"></textarea>
+  <div class="row">
+    <button class="add" id="editSave">Сохранить</button>
+    <button id="editCancel">Отмена</button>
+  </div>
 </dialog>
 <script>
 const tg = window.Telegram.WebApp;
@@ -445,10 +457,9 @@ function render(data) {
         onclick: () => openDialog(t) });
       const box = el('input', { type: 'checkbox', checked: t.done, ariaLabel: t.name,
         onchange: () => { tg.HapticFeedback?.impactOccurred('light'); li.classList.toggle('done', box.checked); if (box.checked) celebrate(t.level, box); setTimeout(() => send('toggle', { id: t.id }), 250); } });
-      const name = el('span', { className: 'name', textContent: t.name });
+      const name = el('span', { className: t.note ? 'name noted' : 'name', textContent: t.name });
       holdToDrag(name, li, list, () => {
-        const value = prompt('Изменить дело', t.name);
-        if (value) send('rename', { id: t.id, name: value });
+        openEdit(t);
       });
       const kind = el('button', { className: t.daily || t.date || t.time ? 'repeat on' : 'repeat settings',
         title: 'Настроить задачу', innerHTML: repeatIcon(t), onclick: () => openRepeat(t) });
@@ -770,6 +781,28 @@ function openRepeat(task) {
 }
 $('noRepeat').onclick = () => setRepeat({});
 $('repeatClose').onclick = () => $('repeat').close();
+
+// task name and description
+let edited;
+function openEdit(task) {
+  edited = task;
+  $('editName').value = task.name;
+  $('editNote').value = task.note || '';
+  $('edit').showModal();
+  $('editName').blur(); // do not pop up the keyboard just to read the description
+}
+function saveEdit() {
+  const name = $('editName').value.trim();
+  if (!name) return $('editName').focus();
+  $('edit').close();
+  send('rename', { id: edited.id, name, note: $('editNote').value });
+}
+$('editSave').onclick = saveEdit;
+$('editCancel').onclick = () => $('edit').close();
+$('edit').onkeydown = (e) => {
+  if (e.key !== 'Enter' || e.repeat) return;
+  if (e.target.id === 'editName' || e.ctrlKey || e.metaKey) { e.preventDefault(); saveEdit(); }
+};
 
 async function addAfter(sub, atStart = false) {
   const name = $('newName').value.trim();
