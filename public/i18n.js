@@ -145,6 +145,7 @@
     badFile: ['Не удалось прочитать файл. Нужен бэкап этого бота (JSON до 5 МБ).', 'Не вдалося прочитати файл. Потрібна резервна копія цього бота (JSON до 5 МБ).', 'Could not read the file. A backup from this bot is needed (JSON up to 5 MB).'],
     confirmRestore: ['Заменить текущие задачи и историю данными из бэкапа от {date}? Задач в нём: {n}.', 'Замінити поточні завдання та історію даними з копії від {date}? Завдань у ній: {n}.', 'Replace current tasks and history with the backup from {date}? Tasks in it: {n}.'],
     tipsReplaced: ['Советы и заметки тоже будут заменены.', 'Поради та нотатки теж буде замінено.', 'Tips and notes will be replaced too.'],
+    checkStyle: ['Стиль галочки', 'Стиль галочки', 'Checkbox style'],
     replace: ['Заменить', 'Замінити', 'Replace'],
     yourId: ['Ваш ID: {id}', 'Ваш ID: {id}', 'Your ID: {id}'],
     keyboardRemoved: ['Клавиатура внизу убрана.', 'Клавіатуру внизу прибрано.', 'The bottom keyboard was removed.'],

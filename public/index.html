@@ -192,6 +192,45 @@ li.folded{display:none}
 #list.view li>.fold{pointer-events:auto}
 li button.fold{min-width:28px;white-space:nowrap}
 #options{margin:auto;max-height:96dvh}
+/* checkbox styles: data-check is set on the list, on the dragged copy and on the previews */
+[data-check="square"] input[type=checkbox]{border-color:#9bbfa8;border-radius:5px}
+[data-check="square"] input[type=checkbox]:checked{border-color:#1f9d55;background:linear-gradient(145deg,#45c878,#1f9d55);box-shadow:0 0 0 4px color-mix(in srgb,#1f9d55 18%,transparent)}
+[data-check="blue"] input[type=checkbox]{border-color:#8fb8dc}
+[data-check="blue"] input[type=checkbox]:checked{border-color:#1d6fc0;background:linear-gradient(145deg,#4aa8f0,#1d6fc0);box-shadow:0 0 0 4px color-mix(in srgb,#1d6fc0 18%,transparent)}
+[data-check="purple"] input[type=checkbox]{border-color:#b9a6dc;border-radius:38%}
+[data-check="purple"] input[type=checkbox]:checked{border-color:#6b3fc4;background:linear-gradient(145deg,#a577ee,#6b3fc4);box-shadow:0 0 0 4px color-mix(in srgb,#6b3fc4 18%,transparent)}
+[data-check="gold"] input[type=checkbox]{border-color:#d6bd78;border-radius:5px}
+[data-check="gold"] input[type=checkbox]:checked{border-color:#c98a0c;background:linear-gradient(145deg,#f6c945,#c98a0c);box-shadow:0 0 0 4px color-mix(in srgb,#c98a0c 18%,transparent)}
+[data-check="outline"] input[type=checkbox]{border-color:#9bbfa8}
+[data-check="outline"] input[type=checkbox]:checked{border-color:#1f9d55;background:transparent;box-shadow:0 0 0 4px color-mix(in srgb,#1f9d55 18%,transparent)}
+[data-check="outline"] input[type=checkbox]::after{border-color:#1f9d55}
+[data-check="cross"] input[type=checkbox]{border-color:#d9a3a0;border-radius:5px}
+[data-check="cross"] input[type=checkbox]:checked{border-color:#c73b35;background:linear-gradient(145deg,#ef6f68,#c73b35);box-shadow:0 0 0 4px color-mix(in srgb,#c73b35 18%,transparent)}
+[data-check="cross"] input[type=checkbox]::after{content:"\2715";width:auto;height:auto;margin:0;border:0;color:#fff;font-size:16px;line-height:1;transform:scale(0)}
+[data-check="cross"] input[type=checkbox]:checked::after{transform:scale(1)}
+[data-check="star"] input[type=checkbox]{border-color:#d6bd78}
+[data-check="star"] input[type=checkbox]:checked{border-color:#e5a50a;background:transparent;box-shadow:0 0 0 4px color-mix(in srgb,#e5a50a 18%,transparent)}
+[data-check="star"] input[type=checkbox]::after{content:"\2605";width:auto;height:auto;margin:0;border:0;color:#e5a50a;font-size:16px;line-height:1;transform:scale(0)}
+[data-check="star"] input[type=checkbox]:checked::after{transform:scale(1)}
+[data-check="heart"] input[type=checkbox]{border-color:#e3a1bb}
+[data-check="heart"] input[type=checkbox]:checked{border-color:#e0457b;background:transparent;box-shadow:0 0 0 4px color-mix(in srgb,#e0457b 18%,transparent)}
+[data-check="heart"] input[type=checkbox]::after{content:"\2665\FE0E";width:auto;height:auto;margin:0;border:0;color:#e0457b;font-size:16px;line-height:1;transform:scale(0)}
+[data-check="heart"] input[type=checkbox]:checked::after{transform:scale(1)}
+[data-check="dot"] input[type=checkbox]{border-color:#9bbfa8}
+[data-check="dot"] input[type=checkbox]:checked{border-color:#1f9d55;background:transparent;box-shadow:0 0 0 4px color-mix(in srgb,#1f9d55 18%,transparent)}
+[data-check="dot"] input[type=checkbox]::after{width:12px;height:12px;margin:0;border:0;border-radius:50%;background:#1f9d55;transform:scale(0)}
+[data-check="dot"] input[type=checkbox]:checked::after{transform:scale(1)}
+[data-check="diamond"] input[type=checkbox]{border-color:#8fc9c6;border-radius:3px;transform:rotate(45deg) scale(.82)}
+[data-check="diamond"] input[type=checkbox]:checked{border-color:#14807c;background:linear-gradient(145deg,#3fc6c0,#14807c);box-shadow:0 0 0 4px color-mix(in srgb,#14807c 18%,transparent)}
+[data-check="diamond"] input[type=checkbox]:checked::after{transform:scale(1)}
+[data-check="fire"] input[type=checkbox]{border-color:#e6b08a}
+[data-check="fire"] input[type=checkbox]:checked{border-color:#e5670a;background:transparent;box-shadow:0 0 0 4px color-mix(in srgb,#e5670a 18%,transparent)}
+[data-check="fire"] input[type=checkbox]::after{content:"\1F525";width:auto;height:auto;margin:0;border:0;color:#e5670a;font-size:16px;line-height:1;transform:scale(0)}
+[data-check="fire"] input[type=checkbox]:checked::after{transform:scale(1)}
+#checkStyles{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:4px 0 8px}
+#checkStyles button{display:flex;justify-content:center;align-items:center;height:40px;padding:0;border:1px solid var(--line);border-radius:8px}
+#checkStyles button[aria-pressed=true]{border:2px solid var(--accent)}
+#checkStyles input{pointer-events:none}
 </style>
 </head>
 <body>
@@ -250,6 +289,8 @@ if (!Element.prototype.replaceChildren) {
   <label class="opt"><span data-t="pausedOption"></span><input type="checkbox" id="pausedButton"></label>
   <label class="opt"><span data-t="gripOption"></span><input type="checkbox" id="grip"></label>
   <label class="opt"><span data-t="mascotOption"></span><input type="checkbox" id="mascot"></label>
+  <p class="opt" data-t="checkStyle"></p>
+  <div id="checkStyles"></div>
   <label class="opt"><span data-t="keepTitle"></span><select id="keep"></select></label>
   <p class="hint" data-t="keepNote"></p>
   <label class="opt"><span data-t="backupTitle"></span><select id="backup"></select></label>
@@ -318,6 +359,13 @@ function fillTips() {
 async function saveTips(list) {
   await send('settings', { tips: list });
   fillTips();
+}
+let checkStyle = 'classic';
+const CHECK_STYLES = ['classic', 'square', 'blue', 'purple', 'gold', 'outline', 'cross', 'star', 'heart', 'dot', 'diamond', 'fire']; // the same list as in tasks.js
+function setCheckStyle(name) {
+  checkStyle = name;
+  $('list').dataset.check = name;
+  for (const b of $('checkStyles').children) b.setAttribute('aria-pressed', b.dataset.check === name);
 }
 let notify = true; // reminders in the chat
 const features = { fold: true, pausedButton: true, grip: true, mascot: false }; // optional functions, switched in the settings
@@ -627,6 +675,7 @@ function render(data) {
   if (data.backup !== undefined) backup = data.backup;
   if (data.notify !== undefined) notify = data.notify;
   if (data.tips !== undefined) tips = data.tips;
+  if (data.checkStyle !== undefined) setCheckStyle(data.checkStyle);
   for (const name of ['fold', 'pausedButton', 'grip', 'mascot']) if (data[name] !== undefined) features[name] = data[name];
   if (data.mascot && !calm()) Dancer.load(); // ready before the first checkbox
   if (data.feedback !== undefined) $('feedbackOpen').hidden = !data.feedback;
@@ -711,6 +760,7 @@ function drag(e, li, list) {
   const shift = e.clientY - rect.top;
   const ghost = li.cloneNode(true);
   ghost.classList.add('ghost');
+  ghost.dataset.check = checkStyle; // the copy is outside the list
   ghost.classList.remove('next');
   ghost.style.paddingLeft = li.dataset.level * 22 + 8 + 'px'; // same as in the list, and never changes afterwards
   Object.assign(ghost.style, {
@@ -1055,6 +1105,14 @@ function fillOptions() {
   fill('lang', [['en', 'English'], ['ru', 'Русский'], ['uk', 'Українська']], lang);
   fill('keep', [7, 30, 90, 365, 0].map((n) => [n, n || t('all')]), keep);
   fill('backup', [[0, t('off')], [1, t('day')], [3, t('days3')], [7, t('week')], [30, t('month')]], backup);
+  $('checkStyles').replaceChildren(...CHECK_STYLES.map((name, i) => {
+    const button = el('button', { type: 'button', ariaLabel: `${t('checkStyle')} ${i + 1}` });
+    button.dataset.check = name;
+    button.append(el('input', { type: 'checkbox', checked: true, tabIndex: -1, ariaHidden: 'true' }));
+    button.onclick = () => { setCheckStyle(name); send('settings', { checkStyle: name }); };
+    return button;
+  }));
+  setCheckStyle(checkStyle);
   $('notify').checked = notify;
   $('fold').checked = features.fold;
   $('pausedButton').checked = features.pausedButton;
