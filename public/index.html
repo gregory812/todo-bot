@@ -168,7 +168,10 @@ footer .history{width:36px;min-width:0}
 #edit textarea,#feedback textarea{width:100%;margin-top:8px;font:inherit;font-size:16px;padding:10px;resize:vertical;
   border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}
 #editCancel{flex:1}
-#duplicate{width:100%;border:1px solid var(--line);border-radius:8px;min-height:36px;margin:4px 0}
+#edit .tools{display:flex;gap:8px;margin:4px 0}
+#duplicate{flex:1;border:1px solid var(--line);border-radius:8px;min-height:36px}
+#editRemove{flex:none;width:52px;height:36px;border-radius:8px}
+#editRemove svg{width:20px;height:20px}
 #tipsOpen{min-width:34px;height:30px;border:1px solid var(--line);border-radius:8px}
 #tipList{max-height:45dvh;overflow-y:auto;margin:0 0 8px;padding:0;list-style:none}
 #tipList li{display:flex;align-items:flex-start;gap:8px;padding:6px 0}
@@ -418,7 +421,10 @@ if (!Element.prototype.replaceChildren) {
 <dialog id="edit">
   <input id="editName" data-tp="title" placeholder="Название" maxlength="100">
   <textarea id="editNote" data-tp="notePlaceholder" placeholder="Описание (необязательно)" maxlength="2000" rows="6"></textarea>
-  <button id="duplicate" data-t="duplicate">Дублировать</button>
+  <div class="tools">
+    <button id="duplicate" data-t="duplicate">Дублировать</button>
+    <button class="add danger" id="editRemove" data-tl="remove" title="Удалить" aria-label="Удалить"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 3h4M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
+  </div>
   <div class="row">
     <button class="add" id="editSave" data-t="save">Сохранить</button>
     <button id="editCancel" data-t="cancel">Отмена</button>
@@ -1157,6 +1163,11 @@ $('tipAdd').onclick = async () => {
   $('tipNew').value = '';
 };
 $('editCancel').onclick = () => $('edit').close();
+// deletes at once, like the button in the repeat dialog: undo brings the task back
+$('editRemove').onclick = () => {
+  $('edit').close();
+  send('delete', { id: edited.id });
+};
 $('edit').onkeydown = (e) => {
   if (e.key !== 'Enter' || e.repeat) return;
   if (e.target.id === 'editName' || e.ctrlKey || e.metaKey) { e.preventDefault(); saveEdit(); }
