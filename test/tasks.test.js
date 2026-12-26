@@ -174,3 +174,14 @@ test('tips are trimmed, filtered and limited', () => {
   assert.strictEqual(cleanTips(Array(40).fill('x')).length, 30);
   assert.strictEqual(cleanTips(['x'.repeat(400)])[0].length, 300);
 });
+
+test('copyBlock takes a past task with subtasks to the top level, unfinished', () => {
+  const { copyBlock } = require('../tasks');
+  const source = tree();
+  Object.assign(source[1], { done_on: YESTERDAY, date: YESTERDAY, deferred: true });
+  const copy = copyBlock(source, 'b');
+  assert.equal(shape(copy.map((t) => ({ ...t, id: t.name }))), 'b:0 c:1');
+  assert.deepEqual([copy[0].done_on, copy[0].date, copy[0].deferred], [null, undefined, undefined]);
+  assert.notEqual(copy[0].id, 'b');
+  assert.deepEqual(copyBlock(source, 'none'), []);
+});

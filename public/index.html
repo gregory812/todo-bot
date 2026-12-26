@@ -178,7 +178,6 @@ footer .history{width:36px;min-width:0}
 #musicFind{min-width:44px;border:1px solid var(--line);border-radius:8px}
 #musicFind[hidden]{display:none}
 #musicStyleList .choices{grid-template-columns:repeat(3,1fr);margin:4px 0 8px}
-#musicStyleList summary{cursor:pointer;min-height:30px;line-height:30px}
 #musicDialog{margin:auto;max-height:min(88dvh,calc(var(--tg-viewport-stable-height,100dvh) - 32px));overflow-y:auto;padding-bottom:0}
 #musicDialog .row{position:sticky;bottom:0;margin-top:8px;padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));background:inherit}
 #musicDialog .add{height:44px}
@@ -210,7 +209,17 @@ dialog .opt input[type=checkbox]{padding:0;flex:none}
 li.folded{display:none}
 #list li{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #list.nogrip .grip{display:none}
-#list.view li>.fold{pointer-events:auto}
+#list.view li>.fold,#list.view li>.copy{pointer-events:auto}
+#list li>.copy{opacity:1;visibility:visible;filter:none;color:var(--accent);font-size:20px;min-width:36px}
+.toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);z-index:20;background:var(--text);color:var(--bg);padding:8px 14px;border-radius:10px;white-space:nowrap}
+#dialog.clear::backdrop{background:transparent}
+#dialog .row{gap:8px}
+#dialog .add{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;height:auto;min-height:64px;min-width:0;padding:6px 4px;font-size:12px;line-height:1.2;text-align:center}
+#dialog .add[hidden]{display:none}
+#repeat{overflow-y:auto}
+#repeat input[id=fullName],#repeat textarea{box-sizing:border-box;width:100%;font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}
+#repeat textarea{margin-top:6px;resize:vertical}
+#fullMusic[hidden]{display:none}
 li button.fold{min-width:28px;white-space:nowrap}
 #options{margin:auto;max-height:96dvh}
 /* checkbox styles: data-check is set on the list, on the dragged copy and on the previews */
@@ -350,17 +359,23 @@ li button.fold{min-width:28px;white-space:nowrap}
 <dialog id="dialog">
   <p id="after"></p>
   <input id="newName" data-tp="namePlaceholder" placeholder="Что нужно сделать" maxlength="100">
+  <label class="slider"><span data-t="opacity"></span><input type="range" id="opacity" min="20" max="100" step="5"></label>
   <div class="row">
-    <button class="add" id="asTask" data-tl="asTask" title="Задача" aria-label="Задача"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h8M17 12v8M13 16h8"/></svg></button>
-    <button class="add" id="asFirst" data-tl="asFirst" title="Подзадача в начало" aria-label="Подзадача в начало"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18M6 7v3h3M16 7v6M13 10h6M9 16h12M9 21h12"/></svg></button>
-    <button class="add" id="asSub" data-tl="asSub" title="Подзадача в конец" aria-label="Подзадача в конец"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18M9 9h12M9 14h12M6 16v3h3M16 16v6M13 19h6"/></svg></button>
-    <button class="add" id="toStart" data-tl="toStart" title="В начало списка" aria-label="В начало списка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18M12 8v12M7 13l5-5 5 5"/></svg></button>
-    <button class="add" id="toEnd" data-tl="toEnd" title="В конец списка" aria-label="В конец списка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M12 4v12M7 11l5 5 5-5"/></svg></button>
+    <button class="add" id="asTask" data-tl="asTask" title="Задача" aria-label="Задача"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h8M17 12v8M13 16h8"/></svg><span data-t="asTask"></span></button>
+    <button class="add" id="asFirst" data-tl="asFirst" title="Подзадача в начало" aria-label="Подзадача в начало"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18M6 7v3h3M16 7v6M13 10h6M9 16h12M9 21h12"/></svg><span data-t="asFirst"></span></button>
+    <button class="add" id="asSub" data-tl="asSub" title="Подзадача в конец" aria-label="Подзадача в конец"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18M9 9h12M9 14h12M6 16v3h3M16 16v6M13 19h6"/></svg><span data-t="asSub"></span></button>
+    <button class="add" id="toStart" data-tl="toStart" title="В начало списка" aria-label="В начало списка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18M12 8v12M7 13l5-5 5 5"/></svg><span data-t="toStart"></span></button>
+    <button class="add" id="toEnd" data-tl="toEnd" title="В конец списка" aria-label="В конец списка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M12 4v12M7 11l5 5 5-5"/></svg><span data-t="toEnd"></span></button>
     <button id="cancel" data-t="cancel">Отмена</button>
   </div>
 </dialog>
 <dialog id="repeat">
-  <p id="repeatTitle" class="title"></p>
+  <input id="fullName" data-tp="title" maxlength="100">
+  <textarea id="fullNote" data-tp="notePlaceholder" maxlength="2000" rows="2"></textarea>
+  <div class="row top">
+    <button class="add" id="duplicate" data-t="duplicate"></button>
+    <button class="add" id="fullMusic" data-tl="musicFind">🎵</button>
+  </div>
   <div class="row top">
     <button class="add" id="defer"></button>
     <button class="add danger" id="remove" data-tl="remove" title="Удалить" aria-label="Удалить"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 3h4M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
@@ -454,7 +469,6 @@ if (!Element.prototype.replaceChildren) {
   <input id="editName" data-tp="title" placeholder="Название" maxlength="100">
   <textarea id="editNote" data-tp="notePlaceholder" placeholder="Описание (необязательно)" maxlength="2000" rows="3"></textarea>
   <div class="tools">
-    <button id="duplicate" data-t="duplicate">Дублировать</button>
     <button id="musicFind" data-tl="musicFind">🎵</button>
     <button class="add danger" id="editRemove" data-tl="remove" title="Удалить" aria-label="Удалить"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 3h4M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
   </div>
@@ -803,6 +817,11 @@ function nextTask(tasks) {
   return tasks[i]?.id;
 }
 
+function toast(text) {
+  const note = el('div', { className: 'toast', textContent: text, role: 'status' });
+  document.body.append(note);
+  setTimeout(() => note.remove(), 1800);
+}
 function render(data) {
   if (data.lang && data.lang !== lang) setLang(data.lang);
   if (data.keep !== undefined) keep = data.keep;
@@ -848,7 +867,10 @@ function render(data) {
       const grip = el('button', { className: 'grip', textContent: '≡', title: t('holdToDrag') });
       const guard = el('span', { className: 'guard' });
       guard.append(box);
-      li.append(guard, name, grip, kind, plus);
+      // a past day is read-only, but its tasks can be copied to today
+      const copy = offset < 0 && el('button', { className: 'copy', textContent: '⧉', title: t('copyToday'), ariaLabel: t('copyToday'),
+        onclick: async () => { await send('copy', { id: task.id }); toast(t('copied')); } });
+      li.append(guard, name, grip, kind, copy || plus);
       return li;
     }));
     shownTasks = data.tasks;
@@ -1128,8 +1150,14 @@ function repeatIcon(task) {
   return svg(arrows + label + (task.time ? text(task.time, 41, 'time') : ''), task.time ? 43 : 32);
 }
 let repeated;
-function setRepeat(value) {
+async function saveFields() {
+  const name = $('fullName').value.trim();
+  const note = $('fullNote').value;
+  if (name && (name !== repeated.name || note !== (repeated.note || ''))) await send('rename', { id: repeated.id, name, note });
+}
+async function setRepeat(value) {
   $('repeat').close();
+  await saveFields();
   send('repeat', { id: repeated.id, ...value });
 }
 function openRepeat(task) {
@@ -1137,38 +1165,46 @@ function openRepeat(task) {
   const label = t(task.deferred ? 'resume' : 'postpone');
   Object.assign($('defer'), { title: label, ariaLabel: label,
     innerHTML: task.deferred ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>' });
-  const act = (action) => { $('repeat').close(); send(action, { id: task.id }); };
+  const act = async (action) => { $('repeat').close(); await saveFields(); send(action, { id: task.id }); };
   $('defer').onclick = () => act('defer');
-  $('remove').onclick = () => act('delete');
-  $('repeatTitle').textContent = t('quoted', { name: task.name });
+  $('remove').onclick = () => { $('repeat').close(); send('delete', { id: task.id }); };
+  $('fullName').value = task.name;
+  $('fullNote').value = task.note || '';
+  $('fullMusic').hidden = !music.on;
   $('every').replaceChildren(...[1, 2, 3, 4, 5, 6, 7].map((n) => el('button', {
     textContent: n, onclick: () => setRepeat({ every: n }),
     className: task.daily && !task.weekdays && (task.every || 1) === n ? 'active' : '',
   })));
   // several weekdays can be selected and are saved with the "Done" button
   const selected = new Set(task.weekdays || []);
-  $('saveDays').disabled = !selected.size;
   $('week').replaceChildren(...[1, 2, 3, 4, 5, 6, 0].map((d) => {
     const button = el('button', { textContent: t('days').split(' ')[d], className: selected.has(d) ? 'active' : '' });
     button.onclick = () => {
       if (!selected.delete(d)) selected.add(d);
       button.classList.toggle('active', selected.has(d));
-      $('saveDays').disabled = !selected.size;
       click(1600);
     };
     return button;
   }));
-  $('saveDays').onclick = () => setRepeat({ weekdays: [...selected] });
+  // "Done" saves the name and description, and the weekdays if they were changed
+  const chosen = () => [...selected].sort().join();
+  const initial = chosen();
+  $('saveDays').onclick = () => {
+    if (selected.size && chosen() !== initial) return setRepeat({ weekdays: [...selected] });
+    $('repeat').close();
+    saveFields();
+  };
   const now = new Date();
   $('date').min = new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   $('date').value = task.date || '';
   $('time').value = task.time || '';
-  $('saveDate').onclick = () => {
+  $('saveDate').onclick = async () => {
     const date = $('date').value;
     const time = $('time').value;
     if (date && date !== task.date && date < $('date').min) return $('date').focus();
     if (!date && !time && !task.date && !task.time) return $('date').focus();
     $('repeat').close();
+    await saveFields();
     send('schedule', { id: task.id, date, time });
   };
   $('repeat').classList.toggle('onlyDelete', offset > 0);
@@ -1188,7 +1224,6 @@ const MUSIC_STYLES = {
   groupMood: ['Indie', 'Soul', 'Blues', 'Synthwave', 'Reggae', '80s'],
 };
 const MUSIC_MOODS = ['energetic', 'calm', 'focus', 'happy', 'motivational', 'workout', 'relaxing', 'sleep', 'morning', 'epic'];
-const openGroups = new Set(); // groups the user has unfolded
 const MUSIC_FLAGS = [['musicAsk', 'ask'], ['musicUseName', 'useName'], ['musicWestern', 'western'], ['musicInstrumental', 'instrumental']];
 const saveMusic = (change) => {
   music = { ...music, ...change };
@@ -1204,13 +1239,6 @@ function fillMusic() {
   $('musicCustom').value = music.custom;
   $('musicStyleList').replaceChildren(...Object.entries(MUSIC_STYLES).map(([group, styles]) => {
     const chosen = styles.filter((x) => music.styles.includes(x)).length;
-    const box = el('details', { open: openGroups.has(group) });
-    box.ontoggle = () => {
-      if (!box.open) return openGroups.delete(group);
-      openGroups.clear();
-      openGroups.add(group);
-      for (const other of $('musicStyleList').children) if (other !== box) other.open = false;
-    };
     const grid = el('div', { className: 'choices' });
     grid.append(...styles.map((style) => {
       const on = music.styles.includes(style);
@@ -1219,7 +1247,8 @@ function fillMusic() {
         fillMusic();
       } });
     }));
-    box.append(el('summary', { textContent: t(group) + (chosen ? ` (${chosen})` : '') }), grid);
+    const box = el('div');
+    box.append(el('p', { className: 'title', textContent: t(group) + (chosen ? ` (${chosen})` : '') }), grid);
     return box;
   }));
 }
@@ -1286,8 +1315,14 @@ function saveEdit() {
 }
 $('editSave').onclick = saveEdit;
 $('duplicate').onclick = () => {
-  $('edit').close();
-  send('duplicate', { id: edited.id, name: $('editName').value, note: $('editNote').value });
+  $('repeat').close();
+  send('duplicate', { id: repeated.id, name: $('fullName').value, note: $('fullNote').value });
+};
+$('fullMusic').onclick = () => {
+  // the same search as in the name window
+  edited = repeated;
+  $('editName').value = $('fullName').value;
+  $('musicFind').onclick();
 };
 $('tipsOpen').onclick = () => { fillTips(); $('tips').showModal(); };
 $('tipsClose').onclick = () => $('tips').close();
@@ -1319,6 +1354,19 @@ $('asTask').onclick = () => addAfter(false);
 $('asSub').onclick = () => addAfter(true);
 $('asFirst').onclick = () => addAfter(true, true);
 $('cancel').onclick = () => $('dialog').close();
+// a see-through window lets the tree be checked while typing; the value is remembered on this device
+function setOpacity(value) {
+  $('dialog').style.opacity = value / 100;
+  $('dialog').classList.toggle('clear', value < 100); // without the dark veil behind it
+}
+let opacity = 100;
+try { opacity = +localStorage.getItem('opacity') || 100; } catch {}
+$('opacity').value = opacity;
+setOpacity(opacity);
+$('opacity').oninput = () => {
+  setOpacity(+$('opacity').value);
+  try { localStorage.setItem('opacity', $('opacity').value); } catch {}
+};
 
 $('add').onclick = () => openDialog(null);
 // widths of the first two drag zones, remembered on this device

@@ -173,4 +173,12 @@ function due(tasks, day, minutes, late = 10) {
   });
 }
 
-module.exports = { CHECK_STYLES, cleanTips, parseTask, due, prune, size, isDone, planned, pausedIds, applyChange };
+// a task with its subtasks, taken from a past day, ready to be appended to today's list
+function copyBlock(source, id) {
+  const i = source.findIndex((t) => t.id === id);
+  if (i < 0) return [];
+  return source.slice(i, i + size(source, i)).map(({ date, deferred, resumed, ...t }) =>
+    ({ ...t, id: crypto.randomUUID(), level: t.level - source[i].level, done_on: null }));
+}
+
+module.exports = { copyBlock, CHECK_STYLES, cleanTips, parseTask, due, prune, size, isDone, planned, pausedIds, applyChange };
