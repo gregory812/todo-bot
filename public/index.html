@@ -403,6 +403,13 @@ html{scroll-padding-top:56px}
 #list li.draft input{flex:1;min-width:0;font:inherit;padding:6px 8px;border:1px solid var(--accent);border-radius:8px;background:var(--bg);color:var(--text);user-select:text;-webkit-user-select:text}
 #list li.draft button{min-width:36px;font-size:18px;color:var(--mute)}
 #list li.draft button.ok{color:var(--accent)}
+/* a copy button in the end of a text field */
+.field{display:block;position:relative;width:100%}
+#list #edit .field>input,#list #edit .field>textarea,#repeat .field>input,#repeat .field>textarea{padding-right:38px}
+#list #edit .field>.copyText,#repeat .field>.copyText{position:absolute;right:3px;bottom:5px;width:30px;height:30px;min-width:0;margin:0;padding:0;border:0;border-radius:8px;background:none;color:var(--accent);font-size:17px}
+#repeat .field:has(textarea){margin-top:6px}
+#repeat .field>textarea{margin-top:0;display:block}
+#list #edit .field>textarea{display:block}
 </style>
 </head>
 <body>
@@ -427,8 +434,8 @@ html{scroll-padding-top:56px}
   </div>
 </dialog>
 <dialog id="repeat" tabindex="-1" autofocus>
-  <input id="fullName" data-tp="title" maxlength="100">
-  <textarea id="fullNote" data-tp="notePlaceholder" maxlength="2000" rows="2"></textarea>
+  <span class="field"><input id="fullName" data-tp="title" maxlength="100"><button type="button" class="copyText" data-for="fullName" data-tl="copyText">⧉</button></span>
+  <span class="field"><textarea id="fullNote" data-tp="notePlaceholder" maxlength="2000" rows="2"></textarea><button type="button" class="copyText" data-for="fullNote" data-tl="copyText">⧉</button></span>
   <p data-t="everyDays">Каждые … дней</p><div class="choices" id="every"></div>
   <p data-t="weekdaysTitle">Дни недели</p><div class="choices" id="week"></div>
   <p data-t="dateTime">Дата и/или время</p>
@@ -520,8 +527,8 @@ if (!Element.prototype.replaceChildren) {
   <div class="row"><button class="add" id="musicGo" data-t="musicSearch" hidden></button><button id="musicClose" data-t="close"></button></div>
 </dialog>
 <dialog id="edit">
-  <input id="editName" data-tp="title" placeholder="Название" maxlength="100">
-  <textarea id="editNote" data-tp="notePlaceholder" placeholder="Описание (необязательно)" maxlength="2000" rows="2"></textarea>
+  <span class="field"><input id="editName" data-tp="title" placeholder="Название" maxlength="100"><button type="button" class="copyText" data-for="editName" data-tl="copyText">⧉</button></span>
+  <span class="field"><textarea id="editNote" data-tp="notePlaceholder" placeholder="Описание (необязательно)" maxlength="2000" rows="2"></textarea><button type="button" class="copyText" data-for="editNote" data-tl="copyText">⧉</button></span>
   <div class="tools">
     <button class="add" id="editTask" data-tl="asTask" title="Задача" aria-label="Задача"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h8M17 12v8M13 16h8"/></svg></button>
     <button class="add" id="editFirst" data-tl="asFirst" title="Подзадача в начало" aria-label="Подзадача в начало"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18M6 7v3h3M16 7v6M13 10h6M9 16h12M9 21h12"/></svg></button>
@@ -989,19 +996,28 @@ function nextTask(tasks) {
   return tasks[i]?.id;
 }
 
-async function copyText(text) {
+async function copyText(text, host = document.body) {
   try {
     await navigator.clipboard.writeText(text);
     return true;
   } catch {
     // older web views: copy through a hidden field
     const field = el('textarea', { value: text, readOnly: true });
-    document.body.append(field);
+    host.append(field); // inside an open window: the page under it cannot be selected
     field.select();
     const done = document.execCommand('copy');
     field.remove();
     return done;
   }
+}
+// the small button at the end of a name or description field
+for (const button of document.querySelectorAll('.copyText')) {
+  button.onclick = async () => {
+    const text = $(button.dataset.for).value;
+    if (!text || !(await copyText(text, button.parentElement))) return;
+    button.textContent = '✓';
+    setTimeout(() => { button.textContent = '⧉'; }, 1000);
+  };
 }
 function toast(text) {
   const note = el('div', { className: 'toast', textContent: text, role: 'status' });
