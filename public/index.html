@@ -1226,7 +1226,33 @@ function openDialog(task, preset) {
   $('asSub').disabled = task?.level >= 3;
   $('asFirst').disabled = task?.level >= 3;
   $('dialog').showModal();
+  placeDialog(task, preset);
   $('newName').focus();
+}
+// With a chosen place the window opens where the new row will appear, but never
+// low on the screen: the keyboard takes the lower half.
+function placeDialog(task, preset) {
+  const dialog = $('dialog');
+  dialog.style.margin = ''; // the usual centred window
+  if (!preset) return;
+  const rows = visibleRows();
+  let i = rows.findIndex((x) => x.dataset.id === task.id);
+  if (i < 0) return;
+  const [sub, atStart] = preset;
+  // a subtask at the start goes right under its task, everything else under the whole branch
+  if (!(sub && atStart)) while (+rows[i + 1]?.dataset.level > task.level) i++;
+  const row = rows[i];
+  const lowest = Math.max(innerHeight / 2 - dialog.offsetHeight, 8);
+  // scroll the list first, so that the tasks around the place stay in sight above the window
+  const excess = row.getBoundingClientRect().bottom - lowest;
+  if (excess > 0) {
+    const before = scrollY;
+    document.body.style.paddingBottom = innerHeight + 'px'; // room to lift even the last rows
+    scrollBy(0, excess);
+    dialog.addEventListener('close', () => { document.body.style.paddingBottom = ''; scrollTo(0, before); }, { once: true });
+  }
+  const top = Math.max(Math.min(row.getBoundingClientRect().bottom, lowest), 8);
+  dialog.style.margin = `${Math.round(top)}px auto auto`;
 }
 
 // icon: circular arrows with the period, date and time
