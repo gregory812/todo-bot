@@ -365,6 +365,20 @@ li button.fold{min-width:28px;white-space:nowrap}
 #repeat .row:last-child{position:sticky;bottom:0;z-index:1;background:inherit;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
 #repeat:focus{outline:none}
 #list.view:not(.future) li>.name{pointer-events:auto}
+/* editing in the tree */
+#list li.editing{display:none}
+#list li.editor{display:block;scroll-margin-bottom:80px}
+#list #edit{position:static;display:flex;flex-wrap:wrap;gap:6px;width:100%;max-width:none;max-height:none;margin:4px 0;padding:8px;border:1px solid var(--accent);border-radius:12px;background:var(--bg);color:var(--text);box-shadow:none;opacity:1}
+#list #edit input,#list #edit textarea{width:100%;margin:0;user-select:text;-webkit-user-select:text}
+#list #edit .tools:has(#editTask){display:none} /* "+" of the row does this */
+#list #edit .tools,#list #edit .row{display:flex;gap:6px;margin:0;padding:0;border:0}
+#list #edit .tools{flex:3 1 0}
+#list #edit .row{flex:2 1 0}
+#list #edit .tools>button,#list #edit .row>button{flex:1 1 0;min-width:0;height:38px;padding:0}
+#list #edit #editCancel,#list #edit #editSave{font-size:0;border-radius:8px}
+#list #edit #editCancel{border:1px solid var(--line)}
+#list #edit #editCancel::after{content:"✕";font-size:18px}
+#list #edit #editSave::after{content:"✓";font-size:20px}
 #edit .tools>.add svg{width:24px;height:24px}
 /* "+" of a task: the free places in the tree, one of them is tapped */
 #list li.slot{scroll-margin-bottom:80px}
@@ -501,7 +515,7 @@ if (!Element.prototype.replaceChildren) {
 </dialog>
 <dialog id="edit">
   <input id="editName" data-tp="title" placeholder="Название" maxlength="100">
-  <textarea id="editNote" data-tp="notePlaceholder" placeholder="Описание (необязательно)" maxlength="2000" rows="3"></textarea>
+  <textarea id="editNote" data-tp="notePlaceholder" placeholder="Описание (необязательно)" maxlength="2000" rows="2"></textarea>
   <div class="tools">
     <button class="add" id="editTask" data-tl="asTask" title="Задача" aria-label="Задача"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h8M17 12v8M13 16h8"/></svg></button>
     <button class="add" id="editFirst" data-tl="asFirst" title="Подзадача в начало" aria-label="Подзадача в начало"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18M6 7v3h3M16 7v6M13 10h6M9 16h12M9 21h12"/></svg></button>
@@ -513,8 +527,8 @@ if (!Element.prototype.replaceChildren) {
     <button class="add danger" id="editRemove" data-tl="remove" title="Удалить" aria-label="Удалить"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 3h4M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
   </div>
   <div class="row">
-    <button class="add" id="editSave" data-t="save">Сохранить</button>
-    <button id="editCancel" data-t="cancel">Отмена</button>
+    <button class="add" id="editSave" data-t="save" data-tl="save">Сохранить</button>
+    <button id="editCancel" data-t="cancel" data-tl="cancel">Отмена</button>
   </div>
 </dialog>
 <script>
@@ -927,6 +941,7 @@ function toast(text) {
 }
 function render(data) {
   closePick();
+  if (draft?.editor) closeEdit();
   if (data.lang && data.lang !== lang) setLang(data.lang);
   if (data.keep !== undefined) keep = data.keep;
   if (data.backup !== undefined) backup = data.backup;
@@ -1488,13 +1503,46 @@ function openEdit(task) {
   $('editFirst').disabled = $('editSub').disabled = task.level >= 3;
   $('editName').value = task.name;
   $('editNote').value = task.note || '';
-  $('edit').showModal();
-  $('editName').blur(); // do not pop up the keyboard just to read the description
+  openRow(task);
+}
+// The fields and buttons of #edit are shown right in the tree, in place of the task's row.
+function openRow(task) {
+  const row = [...$('list').children].find((x) => x.dataset.id === task.id);
+  if (!row) return;
+  const li = el('li', { className: 'editor' });
+  li.dataset.level = task.level;
+  li.style.paddingLeft = task.level * 22 + 'px';
+  row.before(li);
+  row.classList.add('editing'); // hidden while the editor stands in its place
+  li.append($('edit'));
+  $('edit').show();
+  document.activeElement?.blur(); // the keyboard opens only when a field is tapped
+  // counts as a row being typed: the list is not redrawn, a tap elsewhere saves
+  draft = {
+    li,
+    editor: true,
+    close: (save) => (save && $('editName').value.trim() ? saveEdit() : closeEdit()),
+  };
+  drawTree();
+  li.scrollIntoView({ block: 'nearest' });
+}
+function closeEdit() {
+  if (!draft?.editor) return $('edit').close();
+  const { li } = draft;
+  draft = null;
+  $('edit').close();
+  document.body.append($('edit'));
+  li.remove();
+  $('list').querySelector('li.editing')?.classList.remove('editing');
+  drawTree();
+  const waiting = held;
+  held = null;
+  if (waiting) render(waiting);
 }
 function saveEdit() {
   const name = $('editName').value.trim();
   if (!name) return $('editName').focus();
-  $('edit').close();
+  closeEdit();
   const note = $('editNote').value;
   if (name !== edited.name || note !== (edited.note || '')) send('rename', { id: edited.id, name, note });
 }
@@ -1517,17 +1565,18 @@ $('tipAdd').onclick = async () => {
   await saveTips([...shownTips(), text]);
   $('tipNew').value = '';
 };
-$('editCancel').onclick = () => $('edit').close();
+$('editCancel').onclick = () => closeEdit();
 // deletes at once, like the button in the repeat dialog: undo brings the task back
 $('editDuplicate').onclick = () => {
-  $('edit').close();
+  closeEdit();
   send('duplicate', { id: edited.id, name: $('editName').value, note: $('editNote').value });
 };
 $('editRemove').onclick = () => {
-  $('edit').close();
+  closeEdit();
   send('delete', { id: edited.id });
 };
 $('edit').onkeydown = (e) => {
+  if (e.key === 'Escape') return closeEdit();
   if (e.key !== 'Enter' || e.repeat) return;
   if (e.target.id === 'editName' || e.ctrlKey || e.metaKey) { e.preventDefault(); saveEdit(); }
 };
@@ -1584,7 +1633,7 @@ function startDraft(task, sub, atStart) {
 }
 // a tap elsewhere only closes the row, keeping the text if there is any
 document.addEventListener('click', (e) => {
-  if (!draft || draft.li.contains(e.target)) return;
+  if (!draft || draft.li.contains(e.target) || e.target.closest('dialog')) return;
   e.preventDefault();
   e.stopPropagation();
   draft.close(true);
@@ -1594,7 +1643,7 @@ for (const [id, sub, atStart] of [['editTask', false, false], ['editFirst', true
     const task = edited;
     const name = $('editName').value.trim();
     const note = $('editNote').value;
-    $('edit').close();
+    closeEdit();
     startDraft(task, sub, atStart);
     if (name && (name !== task.name || note !== (task.note || ''))) send('rename', { id: task.id, name, note });
   };
