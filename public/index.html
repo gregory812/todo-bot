@@ -444,6 +444,7 @@ if (!Element.prototype.replaceChildren) {
     <label class="slider"><span data-t="zone"></span> 1 <input type="range" id="zone0" min="8" max="35"><output></output></label>
     <label class="slider"><span data-t="zone"></span> 2 <input type="range" id="zone1" min="8" max="35"><output></output></label>
   </details>
+  <p class="hint" id="build"></p>
   <div class="row"><button id="feedbackOpen" data-t="feedback" hidden>💬 Отзыв</button><button id="tourStart" data-t="tutorial">❓ Обучение</button><button id="optionsClose" data-t="close">Закрыть</button></div>
 </dialog>
 <dialog id="checkDialog">
@@ -918,6 +919,7 @@ function render(data) {
   if (data.keep !== undefined) keep = data.keep;
   if (data.backup !== undefined) backup = data.backup;
   if (data.notify !== undefined) notify = data.notify;
+  if (data.build) $('build').textContent = 'build ' + data.build;
   if (data.music !== undefined) music = data.music;
   if (data.tips !== undefined) tips = data.tips;
   if (data.checkStyle !== undefined) setCheckStyle(data.checkStyle);
