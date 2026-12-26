@@ -298,23 +298,35 @@
   }
 
   // shows the dancer on the line of the row; rect is the row's position at the moment of the click
-  async function show(rect) {
+  // getRect() tells where the row is now, so the mascot moves together with the tree
+  async function show(getRect) {
     stop();
     const asked = performance.now();
     try { await load(); } catch { return; } // no WebGL or no network: simply no mascot
     if (performance.now() - asked > 1000) return; // too late to react to this click
     stop();
+    let rect = getRect();
+    if (!rect) return;
     if (model) nextDance();
     const height = Math.round(rect.height); // never taller than the row, the feet stand on its bottom line
     const width = Math.round(height * (model ? model.aspect : 1));
     renderer.setSize(width, height);
     const canvas = renderer.domElement;
-    canvas.style.left = rect.left + rect.width * 0.5 - (model ? width / 2 : width / 4) + 'px';
-    canvas.style.top = rect.bottom - height * (model ? 1 : 0.95) + 'px';
+    const follow = () => {
+      rect = getRect() || rect; // a row that is gone leaves the mascot where it was
+      const top = rect.bottom - height * (model ? 1 : 0.95);
+      canvas.style.left = rect.left + rect.width * 0.5 - (model ? width / 2 : width / 4) + 'px';
+      canvas.style.top = top + 'px';
+      // it goes under the pinned header together with its row
+      const head = document.querySelector('.head').getBoundingClientRect().bottom;
+      canvas.style.clipPath = `inset(${Math.max(0, head - top)}px 0 0 0)`;
+    };
+    follow();
     document.body.append(canvas);
     let start;
     const draw = (now) => {
       start ??= now;
+      follow();
       const s = (now - start) / 1000;
       const state = model ? poseModel(s) : pose(s * SPEED);
       canvas.style.transform = `translateX(${state.x}px)`;
