@@ -363,6 +363,7 @@ li button.fold{min-width:28px;white-space:nowrap}
 #edit .tools>#editRemove{height:40px}
 #repeat{padding-bottom:0}
 #repeat .row:last-child{position:sticky;bottom:0;z-index:1;background:inherit;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+#repeat:focus{outline:none}
 </style>
 </head>
 <body>
@@ -386,7 +387,7 @@ li button.fold{min-width:28px;white-space:nowrap}
     <button id="cancel" data-t="cancel">Отмена</button>
   </div>
 </dialog>
-<dialog id="repeat">
+<dialog id="repeat" tabindex="-1" autofocus>
   <input id="fullName" data-tp="title" maxlength="100">
   <textarea id="fullNote" data-tp="notePlaceholder" maxlength="2000" rows="2"></textarea>
   <div class="row top">
@@ -1228,6 +1229,7 @@ function openRepeat(task) {
   };
   $('repeat').classList.toggle('onlyDelete', offset > 0);
   $('repeat').showModal();
+  $('repeat').focus(); // not the name field: the keyboard would cover the settings
 }
 $('noRepeat').onclick = () => setRepeat({});
 $('repeatClose').onclick = () => $('repeat').close();
