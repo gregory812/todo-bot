@@ -127,7 +127,10 @@ li.next>.name{font-weight:700}
 @media (prefers-reduced-motion:reduce){#spot{transition:none}}
 #list.view.future .plus,
 #list.view.future li.editable>.name,#list.view.future li.editable>.grip,#list.view.future li.editable>.repeat{pointer-events:auto}
-#list.view.future li:not(.editable)>.grip{opacity:.2}
+/* any task can be dragged on a future day; its other controls work only if it is planned for that day */
+#list.view.future li{pointer-events:auto}
+#list.view.future li:not(.editable)>:not(.grip,.fold,.plus){pointer-events:none}
+#list.view.future li>.grip{pointer-events:auto}
 /* in a future day the task settings offer only deletion */
 #repeat.onlyDelete>p:not(.title),#repeat.onlyDelete .choices,#repeat.onlyDelete .dateRow,
 #repeat.onlyDelete #defer,#repeat.onlyDelete #saveDays,#repeat.onlyDelete #noRepeat{display:none}
@@ -1291,8 +1294,8 @@ function holdToDrag(li, list) {
   li.onpointerdown = (e) => {
     dragged = false;
     if (e.button !== 0 || dragging || draft || e.target.closest('.guard')) return;
-    // past days are read-only; in a future day only the tasks planned for it can be moved
-    if (offset < 0 || (offset > 0 && !li.classList.contains('editable'))) return;
+    // past days are read-only; on a future day a move changes only the plan of that day
+    if (offset < 0) return;
     const mouse = e.pointerType === 'mouse';
     let timer;
 

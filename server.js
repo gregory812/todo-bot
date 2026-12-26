@@ -12,7 +12,7 @@ try {
 } catch {} // no git or not a clone: the app shows "unknown"
 const { LANGS, DEFAULT, translator } = require('./public/i18n');
 const { toEnglish } = require('./translate');
-const { parseTask, due, prune, size, isDone, pausedIds, applyChange, cleanTips, cleanSettings, copyBlock } = require('./tasks');
+const { parseTask, due, prune, size, isDone, pausedIds, applyChange, cleanTips, cleanSettings, copyBlock, moveOf, applyMoves, cleanPlans } = require('./tasks');
 
 const file = (name) => path.join(__dirname, name);
 const cfg = fs.existsSync(file('config.json'))
@@ -51,8 +51,31 @@ const tr = (user) => translator(db[user].lang);
 function list(user) {
   const u = db[user]; // loaded by useZone()
   u.tasks = prune(u.tasks, today());
+  mergePlans(user);
   return u.tasks;
 }
+
+// the moves planned for the days up to the given one, in the order of the days
+const movesUntil = (u, day) => Object.keys(u.plans || {}).filter((d) => d <= day).sort().flatMap((d) => u.plans[d]);
+// a planned day has come: its moves become part of the list, and undo can take this back
+function mergePlans(user) {
+  const u = db[user];
+  const day = today();
+  const due = Object.keys(u.plans || {}).filter((d) => d <= day);
+  if (!due.length) return;
+  const before = JSON.stringify(u.tasks);
+  applyMoves(u.tasks, movesUntil(u, day));
+  for (const d of due) delete u.plans[d];
+  if (JSON.stringify(u.tasks) !== before) {
+    const h = historyOf(user);
+    h.undo.push({ tasks: before });
+    h.redo = [];
+    storage.saveHistory(user, h);
+  }
+  save(user);
+}
+// The list as a future day shows it, on a copy.
+const futureTasks = (u, day) => applyMoves(prune(structuredClone(u.tasks), day), movesUntil(u, day));
 
 function change(user, data, planDate) {
   applyChange(list(user), data, today(), planDate);
@@ -68,7 +91,7 @@ const prefs = (u) => ({ keep: keepDays(u), backup: backupEvery(u), build: BUILD,
 // it changes with the list, the settings and the day.
 function versionOf(user, tz) {
   useZone(user, tz);
-  return crypto.createHash('sha1').update(JSON.stringify([today(), list(user), prefs(db[user])])).digest('base64url').slice(0, 12);
+  return crypto.createHash('sha1').update(JSON.stringify([today(), list(user), prefs(db[user]), db[user].plans])).digest('base64url').slice(0, 12);
 }
 
 // every open app holds one connection, through which it learns the current version
@@ -154,7 +177,7 @@ function simulate(user, days) {
   if (days < 0) {
     tasks = pastTasks(real, days);
   }
-  db[user] = { tasks: structuredClone(tasks), copy: true };
+  db[user] = { tasks: days > 0 ? futureTasks(real, dayAt(days)) : structuredClone(tasks), copy: true };
   shift = days;
   try {
     const result = { ...view(user), min };
@@ -169,12 +192,23 @@ function simulate(user, days) {
   }
 }
 
+// The step that undo or redo takes. A step has the list, the plan of a day, or both.
+// Today passes over pure plan changes; a future day sees only the changes made on it.
+function findStep(stack, day) {
+  for (let i = stack.length - 1; i >= 0; i--) {
+    const step = stack[i];
+    if (step.tasks === undefined && step.day !== day) continue;
+    return !day || step.day === day ? i : -1;
+  }
+  return -1;
+}
+
 // A future day's view can undo and redo only the changes made while viewing that same day
 function otherDay(user, offset) {
   const view = simulate(user, offset);
   const h = historyOf(user);
   const day = dayAt(offset);
-  return { ...view, ...prefs(db[user]), canUndo: h.undo.at(-1)?.day === day, canRedo: h.redo.at(-1)?.day === day };
+  return { ...view, ...prefs(db[user]), canUndo: findStep(h.undo, day) >= 0, canRedo: findStep(h.redo, day) >= 0 };
 }
 
 function apply(user, data) {
@@ -214,8 +248,9 @@ function apply(user, data) {
   list(user);
   const day = planning ? dayAt(offset) : undefined; // the future day the change is made from
   if (planning) { // adding is always allowed
-    const allowed = data.action === 'undo' || data.action === 'redo' ? h[data.action].at(-1)?.day === day
-      : data.action === 'add' || editableIds(db[user].tasks, day).has(data.id);
+    // every task can be moved on a future day: this changes only the plan of that day
+    const allowed = data.action === 'undo' || data.action === 'redo' ? findStep(h[data.action], day) >= 0
+      : data.action === 'add' || data.action === 'place' || editableIds(db[user].tasks, day).has(data.id);
     if (!allowed) return otherDay(user, offset);
   }
   const before = JSON.stringify(db[user].tasks);
@@ -223,17 +258,64 @@ function apply(user, data) {
   if (data.action === 'undo' || data.action === 'redo') {
     const from = h[data.action];
     const to = data.action === 'undo' ? h.redo : h.undo;
-    if (from.length) {
-      const step = from.pop();
-      to.push({ tasks: before, day: step.day });
-      db[user].tasks = JSON.parse(step.tasks);
+    const i = findStep(from, day);
+    if (i >= 0) {
+      const [step] = from.splice(i, 1);
+      const back = { day: step.day };
+      if (step.tasks !== undefined) {
+        back.tasks = before;
+        db[user].tasks = JSON.parse(step.tasks);
+      }
+      if (step.plan !== undefined && step.day > today()) { // a day that has come has no plan
+        const plans = (db[user].plans ||= {});
+        back.plan = JSON.stringify(plans[step.day] || []);
+        plans[step.day] = JSON.parse(step.plan);
+      }
+      to.push(back);
+      save(user);
       storage.saveHistory(user, h);
     }
     result = change(user, { action: 'list' });
+  } else if (planning && data.action === 'place') {
+    const u = db[user];
+    const shown = futureTasks(u, day);
+    const was = JSON.stringify(shown);
+    applyChange(shown, data, day);
+    if (JSON.stringify(shown) !== was) {
+      const moves = u.plans?.[day] || [];
+      h.undo.push({ plan: JSON.stringify(moves), day });
+      if (h.undo.length > 50) h.undo.shift();
+      h.redo = [];
+      (u.plans ||= {})[day] = [...moves.filter((m) => m.id !== data.id), moveOf(shown, data.id)].slice(-200);
+      save(user);
+      storage.saveHistory(user, h);
+    }
   } else {
+    // a task added on a rearranged day has to appear where it was put on that day
+    const shown = planning && ['add', 'duplicate'].includes(data.action) && movesUntil(db[user], day).length
+      ? futureTasks(db[user], day) : null;
+    // the newer move wins: moving a task today cancels what was planned for it
+    if (!planning && data.action === 'place') {
+      for (const moves of Object.values(db[user].plans || {})) moves.splice(0, moves.length, ...moves.filter((m) => m.id !== data.id));
+    }
+    const known = new Set(db[user].tasks.map((t) => t.id));
     result = change(user, data, day);
+    let plan;
+    const added = shown && db[user].tasks.find((t) => !known.has(t.id));
+    if (added) {
+      const seen = new Set(shown.map((t) => t.id));
+      applyChange(shown, data, day, day);
+      const copy = shown.find((t) => !seen.has(t.id));
+      if (copy) {
+        const u = db[user];
+        const moves = u.plans?.[day] || [];
+        plan = JSON.stringify(moves);
+        (u.plans ||= {})[day] = [...moves, { ...moveOf(shown, copy.id), id: added.id }].slice(-200);
+        save(user);
+      }
+    }
     if (JSON.stringify(db[user].tasks) !== before) {
-      h.undo.push({ tasks: before, day });
+      h.undo.push({ tasks: before, day, plan });
       if (h.undo.length > 50) h.undo.shift();
       h.redo = [];
       storage.saveHistory(user, h);
@@ -241,7 +323,7 @@ function apply(user, data) {
   }
   // stay on the day being viewed: the change is already in the real list
   if (planning) return otherDay(user, offset);
-  return { ...result, ...prefs(db[user]), min: firstDay(user), canUndo: h.undo.length > 0, canRedo: h.redo.length > 0 };
+  return { ...result, ...prefs(db[user]), min: firstDay(user), canUndo: findStep(h.undo) >= 0, canRedo: findStep(h.redo) >= 0 };
 }
 
 // Make sure the request really comes from Telegram
@@ -468,9 +550,9 @@ function makeBackup(user, manual) {
     backup: p.backup, lang: u.lang, checkStyle: p.checkStyle, notify: p.notify, fold: p.fold,
     pausedButton: p.pausedButton, grip: p.grip, mascot: p.mascot, music: p.music,
   };
-  const hash = crypto.createHash('sha256').update(JSON.stringify([tasks, u.tips, settings])).digest('hex');
+  const hash = crypto.createHash('sha256').update(JSON.stringify([tasks, u.tips, settings, u.plans])).digest('hex');
   if (!manual && hash === u.backupHash) return null; // nothing changed since the last one
-  const json = JSON.stringify({ version: 1, date: day, timezone: zone, keep: keepDays(u), settings, tips: u.tips, tasks, log }, null, 1);
+  const json = JSON.stringify({ version: 1, date: day, timezone: zone, keep: keepDays(u), settings, tips: u.tips, plans: u.plans, tasks, log }, null, 1);
   return { day, hash, json };
 }
 
@@ -571,6 +653,7 @@ function parseBackup(text) {
     // missing in old backups and while the built-in tips are in use
     tips: Array.isArray(data.tips) ? cleanTips(data.tips) : undefined,
     tasks: cleanTasks(data.tasks),
+    plans: cleanPlans(data.plans),
     log: Object.fromEntries(log.map(([day, tasks]) => [day, cleanTasks(tasks)])),
   };
 }
@@ -589,6 +672,7 @@ function restore(user, backup) {
   const u = db[user];
   u.tasks = backup.tasks;
   u.log = backup.log;
+  u.plans = backup.plans; // the old plans belong to the old list
   Object.assign(u, backup.settings);
   if (backup.tips !== undefined) u.tips = backup.tips; // otherwise the current ones stay
   storage.replaceLog(user, u.log);

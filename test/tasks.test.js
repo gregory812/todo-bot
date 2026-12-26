@@ -193,3 +193,14 @@ test('only valid settings are taken, under their stored names', () => {
   assert.deepStrictEqual(cleanSettings({}), {});
   assert.strictEqual(cleanSettings({ music: { mood: 'x' } }).music.mood, '');
 });
+
+test('planned moves still fit after the list has changed', () => {
+  const { moveOf, applyMoves } = require('../tasks');
+  const list = (text) => text.split(' ').map((x) => ({ id: x.replace(/>/g, ''), level: x.length - x.replace(/>/g, '').length }));
+  const show = (tasks) => tasks.map((t) => '>'.repeat(t.level) + t.id).join(' ');
+  const move = moveOf(list('a >b >c d'), 'c'); // c was put after b, inside a
+  assert.strictEqual(show(applyMoves(list('a >c >b d'), [move])), 'a >b >c d');
+  assert.strictEqual(show(applyMoves(list('a >x d >c'), [move])), 'a >x >c d'); // b is gone
+  assert.strictEqual(show(applyMoves(list('b c d'), [move])), 'b c d'); // the parent is gone
+  assert.strictEqual(show(applyMoves(list('a d'), [move])), 'a d'); // the task is gone
+});

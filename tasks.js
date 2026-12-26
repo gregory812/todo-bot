@@ -96,6 +96,52 @@ function cleanSettings(data) {
   return out;
 }
 
+// Rearranging on a future day does not touch today's list. Each move is kept as "where the
+// task has to be": its parents and its neighbours, the closest first. So it still fits
+// after the list has changed in the meantime.
+function moveOf(tasks, id) {
+  const i = tasks.findIndex((t) => t.id === id);
+  const { level } = tasks[i];
+  const move = { id, parents: [], after: [], before: [] };
+  for (let j = i - 1, lower = level; j >= 0; j--) {
+    if (tasks[j].level < lower) { move.parents.push(tasks[j].id); lower = tasks[j].level; }
+    else if (tasks[j].level === level && lower === level) move.after.push(tasks[j].id);
+  }
+  for (let j = i + size(tasks, i); j < tasks.length && tasks[j].level >= level; j++) {
+    if (tasks[j].level === level) move.before.push(tasks[j].id);
+  }
+  return move;
+}
+// A task that is gone is skipped. A missing parent is replaced by the next one up, and a
+// missing neighbour by the next one along.
+function applyMoves(tasks, moves) {
+  for (const move of moves) {
+    const i = tasks.findIndex((t) => t.id === move.id);
+    if (i < 0) continue;
+    const block = tasks.splice(i, size(tasks, i));
+    const find = (id) => tasks.findIndex((t) => t.id === id);
+    const p = move.parents.map(find).find((k) => k >= 0) ?? -1;
+    const level = p < 0 ? 0 : Math.min(tasks[p].level + 1, 3);
+    const end = p < 0 ? tasks.length : p + size(tasks, p);
+    const sibling = (ids) => ids.map(find).find((k) => k > p && k < end && tasks[k].level === level);
+    const next = sibling(move.before);
+    const prev = sibling(move.after);
+    const j = next ?? (prev !== undefined ? prev + size(tasks, prev) : move.after.length ? end : p + 1);
+    const delta = level - block[0].level;
+    for (const t of block) t.level = Math.max(0, Math.min(t.level + delta, 3));
+    tasks.splice(j, 0, ...block);
+  }
+  return tasks;
+}
+// plans of a backup file: { day: [move, ...] }
+function cleanPlans(plans) {
+  const ids = (x) => (Array.isArray(x) ? x.filter((id) => typeof id === 'string').slice(0, 500) : []);
+  return Object.fromEntries(Object.entries(plans || {})
+    .filter(([day, moves]) => /^\d{4}-\d{2}-\d{2}$/.test(day) && Array.isArray(moves))
+    .map(([day, moves]) => [day, moves.filter((m) => typeof m?.id === 'string').slice(0, 200)
+      .map((m) => ({ id: m.id, parents: ids(m.parents), after: ids(m.after), before: ids(m.before) }))]));
+}
+
 function applyChange(tasks, { action, id, name, daily, sub, beforeId, parentId, level: wanted, atStart, every, weekdays, date, time, note }, day, planDate) {
   const clean = String(name || '').trim().slice(0, 100);
   const i = tasks.findIndex((t) => t.id === id);
@@ -210,4 +256,4 @@ function copyBlock(source, id) {
     ({ ...t, id: crypto.randomUUID(), level: t.level - source[i].level, done_on: null }));
 }
 
-module.exports = { cleanSettings, copyBlock, CHECK_STYLES, cleanTips, parseTask, due, prune, size, isDone, planned, pausedIds, applyChange };
+module.exports = { moveOf, applyMoves, cleanPlans, cleanSettings, copyBlock, CHECK_STYLES, cleanTips, parseTask, due, prune, size, isDone, planned, pausedIds, applyChange };
