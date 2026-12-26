@@ -1,0 +1,67 @@
+// The server as a whole: a copy of the project is started with a fake Telegram.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { spawn } = require('child_process');
+const crypto = require('crypto');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const PORT = 20000 + (process.pid % 20000);
+const MOCK = `
+const send = (result) => ({ json: async () => ({ ok: true, result }) });
+let backup, step = 0;
+global.fetch = async (url, options) => {
+  const method = url.split('/').pop();
+  if (url.includes('/file/')) return { ok: true, text: async () => backup };
+  if (method === 'sendDocument') backup ??= await options.body.get('document').text();
+  if (method === 'getFile') return send({ file_path: 'b.json' });
+  if (method === 'getUpdates') {
+    const chat = { id: 5, type: 'private' }, from = { id: 5, language_code: 'uk' };
+    const update = (body) => send([{ update_id: ++step, ...body }]);
+    const next = await new Promise((resolve) => process.once('message', resolve));
+    if (next === 'backup') return update({ message: { chat, from, text: '/backup' } });
+    if (next === 'file') return update({ message: { chat, from, document: { file_id: 'f', file_size: 100, file_name: 'b.json' } } });
+    return update({ callback_query: { id: '1', data: 'restore', from, message: { message_id: 1, chat } } });
+  }
+  return send({ message_id: 1 });
+};`;
+
+test('new user, undo, versions and restore from a backup', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'todo-'));
+  for (const name of ['server.js', 'storage.js', 'tasks.js', 'translate.js', 'public']) {
+    fs.cpSync(path.join(__dirname, '..', name), path.join(dir, name), { recursive: true });
+  }
+  fs.writeFileSync(path.join(dir, 'mock.js'), MOCK);
+  const server = spawn(process.execPath, ['-r', './mock.js', 'server.js'], { cwd: dir, stdio: ['ignore', 'pipe', 'inherit', 'ipc'],
+    env: { ...process.env, BOT_TOKEN: 'x', DATA_KEY: 'a'.repeat(64), SERVER_PORT: String(PORT) } });
+  t.after(() => { server.kill(); fs.rmSync(dir, { recursive: true, force: true }); });
+  await new Promise((resolve) => server.stdout.once('data', resolve));
+
+  const params = new URLSearchParams({ auth_date: String(Math.floor(Date.now() / 1000)), user: '{"id":5,"language_code":"uk"}' });
+  const secret = crypto.createHmac('sha256', 'WebAppData').update('x').digest();
+  params.set('hash', crypto.createHmac('sha256', secret).update([...params].map(([k, v]) => `${k}=${v}`).sort().join('\n')).digest('hex'));
+  const api = async (action, extra, initData = params.toString()) => {
+    const r = await fetch(`http://localhost:${PORT}/api`, { method: 'POST', body: JSON.stringify({ initData, action, ...extra }) });
+    return r.status === 200 ? r.json() : r.status;
+  };
+  const names = (data) => data.tasks.map((x) => x.name);
+  const chat = async (what) => { server.send(what); await new Promise((r) => setTimeout(r, 400)); };
+
+  assert.equal(await api('list', {}, 'hash=bad'), 401);
+  const first = await api('list');
+  assert.equal(first.lang, 'uk');
+  assert.equal(first.tasks.length, 3);
+  assert.deepEqual(await api('list', { version: first.version }), { same: true });
+
+  const added = await api('add', { name: 'Bread' });
+  assert.notEqual(added.version, first.version);
+  assert.equal((await api('undo')).tasks.length, 3);
+  assert.equal((await api('redo')).tasks.length, 4);
+
+  await chat('backup');
+  await api('delete', { id: added.tasks.at(-1).id });
+  await chat('file');
+  await chat('confirm');
+  assert.ok(names(await api('list')).includes('Bread'));
+});

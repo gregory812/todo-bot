@@ -41,6 +41,20 @@ function useZone(user, tz) {
   if (validZone(tz) && u.tz !== tz) { u.tz = tz; save(user); }
   zone = validZone(u.tz) ? u.tz : TZ;
 }
+// the first visit: take the language from Telegram and show how the list looks
+function greet(user, code) {
+  useZone(user);
+  const u = db[user];
+  if (u.started || u.lang || u.toured || u.tasks.length || Object.keys(u.log || {}).length) return false;
+  u.started = true;
+  u.lang = ['ru', 'uk'].includes(String(code).slice(0, 2)) ? String(code).slice(0, 2) : DEFAULT;
+  const t = translator(u.lang);
+  u.tasks = [['sample1', 0], ['sample2', 0], ['sample3', 1]]
+    .map(([key, level]) => ({ id: crypto.randomUUID(), name: t(key), level, daily: false, done_on: null }));
+  save(user);
+  return true;
+}
+
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: zone }).format(new Date(Date.now() + shift * 86400000));
 
 storage.importJson(file('tasks.json'), today());
@@ -396,6 +410,10 @@ http.createServer((req, res) => {
         const data = JSON.parse(body);
         const user = userFrom(data.initData);
         if (!user) return res.writeHead(401).end();
+        if (data.action === 'list') {
+          const code = JSON.parse(new URLSearchParams(data.initData).get('user')).language_code;
+          if (greet(user, code)) enqueue(user, () => setChatLang(user));
+        }
         // the device already shows this version: there is nothing to send
         const same = data.action === 'list' && !data.offset && data.version && data.version === versionOf(user, data.tz);
         const result = same ? { same: true }
@@ -790,7 +808,11 @@ async function bot() {
         if (!m || m.chat.type !== 'private' || (!q && !m.text && !m.document)) continue;
         const user = String(q ? q.from.id : m.from.id);
         // not awaited: the next update must not wait; a command may have changed the list
-        enqueue(user, () => handleUpdate(user, q, m).finally(() => announce(user)));
+        const from = q ? q.from : m.from;
+        enqueue(user, async () => {
+          if (greet(user, from.language_code)) await setChatLang(user).catch((e) => console.error(e.message));
+          await handleUpdate(user, q, m).finally(() => announce(user));
+        });
       }
     } catch (e) {
       console.error(e.message);
