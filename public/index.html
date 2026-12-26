@@ -435,6 +435,7 @@ if (!Element.prototype.replaceChildren) {
 
 <dialog id="musicDialog">
   <label class="opt"><span data-t="musicButton"></span><input type="checkbox" id="musicOn"></label>
+  <label class="opt"><span data-t="musicAsk"></span><input type="checkbox" id="musicAsk"></label>
   <label class="opt"><span data-t="musicUseName"></span><input type="checkbox" id="musicUseName"></label>
   <label class="opt"><span data-t="musicWestern"></span><input type="checkbox" id="musicWestern"></label>
   <label class="opt"><span data-t="musicInstrumental"></span><input type="checkbox" id="musicInstrumental"></label>
@@ -443,7 +444,7 @@ if (!Element.prototype.replaceChildren) {
   <div class="choices" id="musicStyleList"></div>
   <input id="musicCustom" data-tp="musicCustom" maxlength="60">
   <p class="hint" data-t="musicHint"></p>
-  <div class="row"><button id="musicClose" data-t="close"></button></div>
+  <div class="row"><button class="add" id="musicGo" data-t="musicSearch" hidden></button><button id="musicClose" data-t="close"></button></div>
 </dialog>
 <dialog id="edit">
   <input id="editName" data-tp="title" placeholder="Название" maxlength="100">
@@ -1177,7 +1178,7 @@ let edited;
 
 // music for a task: a search in YouTube Music by the task name and the chosen styles
 const MUSIC_STYLES = ['Lo-fi', 'Classical', 'Jazz', 'Ambient', 'Rock', 'Pop', 'Electronic', 'Hip-hop'];
-const MUSIC_FLAGS = [['musicUseName', 'useName'], ['musicWestern', 'western'], ['musicInstrumental', 'instrumental']];
+const MUSIC_FLAGS = [['musicAsk', 'ask'], ['musicUseName', 'useName'], ['musicWestern', 'western'], ['musicInstrumental', 'instrumental']];
 const saveMusic = (change) => {
   music = { ...music, ...change };
   send('settings', { music });
@@ -1196,7 +1197,13 @@ function fillMusic() {
     } });
   }));
 }
-$('musicOpen').onclick = () => { fillMusic(); $('musicDialog').showModal(); };
+// from the settings the window only changes the settings, from a task it also starts the search
+function openMusic(search) {
+  fillMusic();
+  $('musicGo').hidden = !search;
+  $('musicDialog').showModal();
+}
+$('musicOpen').onclick = () => openMusic(false);
 $('musicClose').onclick = () => $('musicDialog').close();
 for (const [id, key] of MUSIC_FLAGS) $(id).onchange = () => saveMusic({ [key]: $(id).checked });
 $('musicMood').onchange = () => saveMusic({ mood: $('musicMood').value });
@@ -1220,7 +1227,12 @@ function parentNames(id) {
   }
   return names;
 }
-$('musicFind').onclick = async () => {
+$('musicFind').onclick = () => (music.ask ? openMusic(true) : findMusic());
+$('musicGo').onclick = () => {
+  $('musicDialog').close();
+  findMusic();
+};
+async function findMusic() {
   // a subtask is searched together with the tasks above it, from the top one down
   let names = music.useName === false ? [] : [...parentNames(edited.id), $('editName').value.trim()].filter(Boolean);
   if (music.western) names = await Promise.all(names.map(translated)); // one by one: each name is cached
@@ -1231,7 +1243,7 @@ $('musicFind').onclick = async () => {
   // openLink hands the address to the phone, which can open it in the YouTube Music app
   if (window.Telegram?.WebApp?.openLink) window.Telegram.WebApp.openLink(url);
   else window.open(url, '_blank', 'noopener');
-};
+}
 function openEdit(task) {
   edited = task;
   $('musicFind').hidden = !music.on;
