@@ -394,10 +394,6 @@ html{scroll-padding-top:56px}
 #list li.slot{scroll-margin-bottom:80px}
 #list li.slot button{flex:1;display:flex;align-items:center;gap:8px;min-height:36px;margin:3px 0;padding:0 10px;border:1px dashed rgba(46,182,103,.8);border-radius:10px;background:rgba(46,182,103,.08);color:#1f9d55;font:inherit;text-align:left}
 #list li.slot svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-/* "+" of the bottom panel: a thin line in every gap, a button for each possible level */
-#list li.slot.strip{min-height:0;gap:4px;scroll-margin-bottom:0}
-#list li.slot.strip button{flex:0 0 30px;justify-content:center;min-height:28px;margin:2px 0;padding:0;border-radius:8px;font-size:14px}
-#list li.slot.strip button:last-child{flex:1;justify-content:flex-start;padding:0 10px}
 #edit .tools>.add:disabled{opacity:.35}
 #list li.draft input{flex:1;min-width:0;font:inherit;padding:6px 8px;border:1px solid var(--accent);border-radius:8px;background:var(--bg);color:var(--text);user-select:text;-webkit-user-select:text}
 #list li.draft button{min-width:36px;font-size:18px;color:var(--mute)}
@@ -1350,6 +1346,17 @@ function closePick() {
   for (const node of nodes) node.remove();
   drawTree(); // the tree lines went through the places
 }
+// a row of the given task's place: next to it (sub = false) or inside it
+function slot(base, id, sub, atStart, level = base.level + (sub ? 1 : 0)) {
+  const li = el('li', { className: 'slot' });
+  li.dataset.level = level;
+  li.style.paddingLeft = level * 22 + 'px';
+  // the same words in every place; a screen reader also names the place
+  const button = el('button', { type: 'button', ariaLabel: `${t('newItem')}: ${t(id)}`, onclick: () => { closePick(); startDraft(base, sub, atStart); } });
+  button.append($(id).querySelector('svg').cloneNode(true), el('span', { textContent: t('newItem') }));
+  li.append(button);
+  return li;
+}
 // Shows where the new task can go, right in the tree. Without subtasks the start and
 // the end are the same place; on the last level only a task next to this one is possible.
 function openSlots(task, anchor) {
@@ -1359,18 +1366,6 @@ function openSlots(task, anchor) {
   if (i < 0) return;
   let last = i;
   while (+rows[last + 1]?.dataset.level > task.level) last++;
-  // a row of the given task's place: next to it (sub = false) or inside it
-  const slot = (base, id, sub, atStart) => {
-    const level = base.level + (sub ? 1 : 0);
-    const li = el('li', { className: 'slot' });
-    li.dataset.level = level;
-    li.style.paddingLeft = level * 22 + 'px';
-    // the same words in every place; a screen reader also names the place
-    const button = el('button', { type: 'button', ariaLabel: `${t('newItem')}: ${t(id)}`, onclick: () => { closePick(); startDraft(base, sub, atStart); } });
-    button.append($(id).querySelector('svg').cloneNode(true), el('span', { textContent: t('newItem') }));
-    li.append(button);
-    return li;
-  };
   const nodes = [];
   if (task.level < 3 && last > i) {
     nodes.push(slot(task, 'asFirst', true, true));
@@ -1402,27 +1397,17 @@ function openPick(task, anchor) {
   if (task) return openSlots(task, anchor);
   openAllSlots(anchor);
 }
-// The "+" of the bottom panel: every gap of the tree gets a thin line with a button for
-// each level a new task can have there.
+// The "+" of the bottom panel: every possible place gets its own row, like after the "+"
+// of a task.
 function openAllSlots(anchor) {
   const rows = [...$('list').children].filter((x) => x.dataset.id && !x.classList.contains('folded'));
   if (!rows.length) return startDraft(null, false, true);
   const byId = new Map(shownTasks.map((x) => [x.id, x]));
-  const button = (level, base, subTask, atStart) => el('button', { type: 'button', textContent: '+',
-    ariaLabel: `${t('newItem')}, ${level + 1}`, onclick: () => { closePick(); startDraft(base, subTask, atStart); } });
-  const strip = (level, buttons) => {
-    const li = el('li', { className: 'slot strip' });
-    li.dataset.level = level;
-    li.style.paddingLeft = level * 22 + 'px';
-    buttons.at(-1).textContent = '+ ' + t('newItem');
-    li.append(...buttons);
-    return li;
-  };
   // the row on the screen stays where it is while the lines appear around it
   const head = document.querySelector('.head').getBoundingClientRect().bottom;
   const keep = rows.find((x) => x.getBoundingClientRect().top >= head);
   const was = keep?.getBoundingClientRect().top;
-  const nodes = [strip(0, [button(0, null, false, true)])];
+  const nodes = [slot(null, 'toStart', false, true, 0)];
   rows[0].before(nodes[0]);
   const path = []; // path[n]: the last task of level n above the gap
   rows.forEach((row, i) => {
@@ -1432,15 +1417,14 @@ function openAllSlots(anchor) {
     const next = +(rows[i + 1]?.dataset.level ?? 0); // a lower level would take the rows below
     // no way into a collapsed branch: the new row would be among the hidden ones
     const closed = features.fold && collapsed.has(task.id) && row.querySelector('.fold');
-    const deepest = closed ? task.level : Math.min(task.level + 1, 3);
-    const buttons = [];
-    for (let level = next; level <= deepest; level++) {
-      buttons.push(level > task.level ? button(level, task, true, true) : button(level, path[level], false, false));
+    const places = [];
+    for (let level = closed ? task.level : Math.min(task.level + 1, 3); level >= next; level--) {
+      const inside = level > task.level;
+      places.push(inside ? slot(task, next > task.level ? 'asFirst' : 'asSub', true, next > task.level)
+        : slot(path[level], 'asTask', false, false));
     }
-    if (!buttons.length) return;
-    const li = strip(next, buttons);
-    row.after(li);
-    nodes.push(li);
+    row.after(...places);
+    nodes.push(...places);
   });
   pick = { nodes, anchor };
   drawTree();
