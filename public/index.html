@@ -1304,27 +1304,43 @@ function openSlots(task, anchor) {
   if (i < 0) return;
   let last = i;
   while (+rows[last + 1]?.dataset.level > task.level) last++;
-  const slot = (id, sub, atStart) => {
-    const level = task.level + (sub ? 1 : 0);
+  // a row of the given task's place: next to it (sub = false) or inside it
+  const slot = (base, id, sub, atStart) => {
+    const level = base.level + (sub ? 1 : 0);
     const li = el('li', { className: 'slot' });
     li.dataset.level = level;
     li.style.paddingLeft = level * 22 + 'px';
     // the same words in every place; a screen reader also names the place
-    const button = el('button', { type: 'button', ariaLabel: `${t('newItem')}: ${t(id)}`, onclick: () => { closePick(); startDraft(task, sub, atStart); } });
+    const button = el('button', { type: 'button', ariaLabel: `${t('newItem')}: ${t(id)}`, onclick: () => { closePick(); startDraft(base, sub, atStart); } });
     button.append($(id).querySelector('svg').cloneNode(true), el('span', { textContent: t('newItem') }));
     li.append(button);
     return li;
   };
   const nodes = [];
   if (task.level < 3 && last > i) {
-    nodes.push(slot('asFirst', true, true));
+    nodes.push(slot(task, 'asFirst', true, true));
     rows[i].after(nodes[0]);
   }
-  const below = [...(task.level < 3 ? [slot('asSub', true, false)] : []), slot('asTask', false, false)];
+  const below = [...(task.level < 3 ? [slot(task, 'asSub', true, false)] : []), slot(task, 'asTask', false, false)];
   rows[last].after(...below);
+  const next = below.at(-1); // the place right after the task: the one to keep in sight
+  // then a place next to every task above it, after that task's whole branch
+  let tail = next;
+  let end = last;
+  for (let j = i - 1, level = task.level; j >= 0 && level > 0; j--) {
+    if (+rows[j].dataset.level >= level) continue;
+    level = +rows[j].dataset.level;
+    let stop = end;
+    while (+rows[stop + 1]?.dataset.level > level) stop++;
+    const place = slot(shownTasks.find((x) => x.id === rows[j].dataset.id), 'asTask', false, false);
+    (stop === end ? tail : rows[stop]).after(place); // the same end: the deeper one stays above
+    below.push(place);
+    tail = place;
+    end = stop;
+  }
   pick = { nodes: [...nodes, ...below], anchor, floating: false };
   drawTree();
-  below.at(-1).scrollIntoView({ block: 'nearest' });
+  next.scrollIntoView({ block: 'nearest' });
 }
 function openPick(task, anchor) {
   closePick();
