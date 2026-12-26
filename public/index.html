@@ -147,6 +147,11 @@ footer .add:disabled{opacity:.3}
 #repeat .dateRow input{flex:1 1 0;width:auto;min-width:0;height:34px;padding:4px 6px}
 #repeat .dateRow .add{flex:0 0 40px;padding:0;font-size:18px}
 #repeat #repeatClose{flex:1;height:34px}
+/* all the buttons of the window are icons in one line, like those of the editor */
+#repeat .row.bar{gap:5px}
+#repeat .row.bar>button{flex:1 1 0;min-width:0;height:38px;margin:0;padding:0;border-radius:8px;font-size:18px}
+#repeat .row.bar>button[hidden]{display:none}
+#repeat .row.bar>#duplicate,#repeat .row.bar>#fullMusic,#repeat .row.bar>#repeatClose{border:1px solid var(--line);background:none;color:var(--accent)}
 /* repeat, date and time info is always muted */
 .repeat.on{opacity:.45}
 li.done>.repeat.on{opacity:.3}
@@ -424,22 +429,18 @@ html{scroll-padding-top:56px}
 <dialog id="repeat" tabindex="-1" autofocus>
   <input id="fullName" data-tp="title" maxlength="100">
   <textarea id="fullNote" data-tp="notePlaceholder" maxlength="2000" rows="2"></textarea>
-  <div class="row top">
-    <button class="add" id="duplicate" data-t="duplicate"></button>
-    <button class="add" id="fullMusic" data-tl="musicFind">🎵</button>
-  </div>
-  <div class="row top">
-    <button class="add" id="defer"></button>
-    <button class="add danger" id="remove" data-tl="remove" title="Удалить" aria-label="Удалить"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 3h4M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
-  </div>
   <p data-t="everyDays">Каждые … дней</p><div class="choices" id="every"></div>
   <p data-t="weekdaysTitle">Дни недели</p><div class="choices" id="week"></div>
   <p data-t="dateTime">Дата и/или время</p>
   <div class="dateRow"><input type="date" id="date" data-tl="date" aria-label="Дата"><input type="time" id="time" data-tl="time" aria-label="Время"><button class="add" id="saveDate" data-tl="assign" title="Назначить" aria-label="Назначить">✓</button></div>
-  <div class="row">
-    <button class="add" id="saveDays" data-t="done">Готово</button>
-    <button class="add" id="noRepeat" data-t="disable">Отключить</button>
-    <button id="repeatClose" data-t="cancel">Отмена</button>
+  <div class="row bar">
+    <button class="add" id="duplicate" data-tl="duplicate">⧉</button>
+    <button class="add" id="fullMusic" data-tl="musicFind">🎵</button>
+    <button class="add" id="defer"></button>
+    <button class="add danger" id="remove" data-tl="remove" title="Удалить" aria-label="Удалить"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 3h4M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
+    <button class="add" id="saveDays" data-tl="done">✓</button>
+    <button class="add" id="noRepeat" data-tl="disable">⊘</button>
+    <button id="repeatClose" data-tl="cancel">✕</button>
   </div>
 </dialog>
 <script src="/i18n.js"></script>
