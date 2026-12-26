@@ -175,6 +175,9 @@ footer .history{width:36px;min-width:0}
   border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}
 #editCancel{flex:1}
 #edit .tools{display:flex;gap:8px;margin:4px 0}
+#musicFind{min-width:44px;border:1px solid var(--line);border-radius:8px}
+#musicFind[hidden]{display:none}
+#musicStyleList{grid-template-columns:repeat(3,1fr);margin:8px 0}
 #duplicate{flex:1;border:1px solid var(--line);border-radius:8px;min-height:36px}
 #editRemove{flex:none;width:52px;height:36px;border-radius:8px}
 #editRemove svg{width:20px;height:20px}
@@ -390,6 +393,7 @@ if (!Element.prototype.replaceChildren) {
   <label class="opt"><span data-t="gripOption"></span><input type="checkbox" id="grip"></label>
   <label class="opt"><span data-t="mascotOption"></span><input type="checkbox" id="mascot"></label>
   <button type="button" class="opt" id="checkOpen"><span data-t="checkStyle"></span><span id="checkCurrent"><input type="checkbox" checked tabindex="-1" aria-hidden="true"> ›</span></button>
+  <button type="button" class="opt" id="musicOpen"><span data-t="music"></span><span>›</span></button>
   <label class="opt"><span data-t="keepTitle"></span><select id="keep"></select></label>
   <p class="hint" data-t="keepNote"></p>
   <label class="opt"><span data-t="backupTitle"></span><select id="backup"></select></label>
@@ -429,11 +433,20 @@ if (!Element.prototype.replaceChildren) {
   <div class="row"><button class="add" id="tipAdd" data-t="add"></button><button id="tipsClose" data-t="close"></button></div>
 </dialog>
 
+<dialog id="musicDialog">
+  <label class="opt"><span data-t="musicButton"></span><input type="checkbox" id="musicOn"></label>
+  <p class="title" data-t="musicStyles"></p>
+  <div class="choices" id="musicStyleList"></div>
+  <input id="musicCustom" data-tp="musicCustom" maxlength="60">
+  <p class="hint" data-t="musicHint"></p>
+  <div class="row"><button id="musicClose" data-t="close"></button></div>
+</dialog>
 <dialog id="edit">
   <input id="editName" data-tp="title" placeholder="Название" maxlength="100">
   <textarea id="editNote" data-tp="notePlaceholder" placeholder="Описание (необязательно)" maxlength="2000" rows="3"></textarea>
   <div class="tools">
     <button id="duplicate" data-t="duplicate">Дублировать</button>
+    <button id="musicFind" data-tl="musicFind">🎵</button>
     <button class="add danger" id="editRemove" data-tl="remove" title="Удалить" aria-label="Удалить"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 3h4M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
   </div>
   <div class="row">
@@ -476,6 +489,7 @@ function setCheckStyle(name) {
   for (const b of $('checkStyles').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.check === name);
 }
 let notify = true; // reminders in the chat
+let music = { on: true, styles: [], custom: '' };
 const features = { fold: true, pausedButton: true, grip: true, mascot: false }; // optional functions, switched in the settings
 let shownTasks = []; // tasks of the last drawn list
 // what is collapsed and whether paused tasks are hidden is remembered on this device
@@ -785,6 +799,7 @@ function render(data) {
   if (data.keep !== undefined) keep = data.keep;
   if (data.backup !== undefined) backup = data.backup;
   if (data.notify !== undefined) notify = data.notify;
+  if (data.music !== undefined) music = data.music;
   if (data.tips !== undefined) tips = data.tips;
   if (data.checkStyle !== undefined) setCheckStyle(data.checkStyle);
   for (const name of ['fold', 'pausedButton', 'grip', 'mascot']) if (data[name] !== undefined) features[name] = data[name];
@@ -1155,8 +1170,38 @@ $('repeatClose').onclick = () => $('repeat').close();
 
 // task name and description
 let edited;
+
+// music for a task: a search in YouTube Music by the task name and the chosen styles
+const MUSIC_STYLES = ['Lo-fi', 'Classical', 'Jazz', 'Ambient', 'Rock', 'Pop', 'Electronic', 'Hip-hop', 'Instrumental'];
+const saveMusic = (change) => {
+  music = { ...music, ...change };
+  send('settings', { music });
+};
+function fillMusic() {
+  $('musicOn').checked = music.on;
+  $('musicCustom').value = music.custom;
+  $('musicStyleList').replaceChildren(...MUSIC_STYLES.map((style) => {
+    const on = music.styles.includes(style);
+    return el('button', { textContent: style, className: on ? 'active' : '', ariaPressed: String(on), onclick: () => {
+      saveMusic({ styles: on ? music.styles.filter((x) => x !== style) : [...music.styles, style] });
+      fillMusic();
+    } });
+  }));
+}
+$('musicOpen').onclick = () => { fillMusic(); $('musicDialog').showModal(); };
+$('musicClose').onclick = () => $('musicDialog').close();
+$('musicOn').onchange = () => saveMusic({ on: $('musicOn').checked });
+$('musicCustom').onchange = () => saveMusic({ custom: $('musicCustom').value.trim() });
+$('musicFind').onclick = () => {
+  const query = [$('editName').value.trim(), ...music.styles, music.custom].filter(Boolean).join(' ');
+  const url = 'https://music.youtube.com/search?q=' + encodeURIComponent(query);
+  // openLink hands the address to the phone, which can open it in the YouTube Music app
+  if (window.Telegram?.WebApp?.openLink) window.Telegram.WebApp.openLink(url);
+  else window.open(url, '_blank', 'noopener');
+};
 function openEdit(task) {
   edited = task;
+  $('musicFind').hidden = !music.on;
   $('editName').value = task.name;
   $('editNote').value = task.note || '';
   $('edit').showModal();
