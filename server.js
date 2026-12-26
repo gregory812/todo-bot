@@ -4,6 +4,7 @@ const path = require('path');
 const crypto = require('crypto');
 const openStorage = require('./storage');
 const { LANGS, DEFAULT, translator } = require('./public/i18n');
+const { toEnglish } = require('./translate');
 const { parseTask, due, prune, size, isDone, pausedIds, applyChange, cleanTips, CHECK_STYLES } = require('./tasks');
 
 const file = (name) => path.join(__dirname, name);
@@ -147,9 +148,13 @@ function apply(user, data) {
     // own notes and advice; until the first change the built-in ones are shown
     // music search: is the button shown, and which styles are added to the query
     if (data.music) {
-      const { on, styles, custom } = data.music;
+      const { on, styles, custom, western, useName, instrumental, mood } = data.music;
       db[user].music = {
         on: on !== false,
+        western: western === true,
+        useName: useName !== false,
+        instrumental: instrumental === true,
+        mood: ['energetic', 'calm', 'focus'].includes(mood) ? mood : '',
         styles: Array.isArray(styles) ? styles.filter((x) => typeof x === 'string' && x.length <= 30).slice(0, 20) : [],
         custom: String(custom || '').trim().slice(0, 60),
       };
@@ -258,6 +263,7 @@ http.createServer((req, res) => {
         if (!user) return res.writeHead(401).end();
         const result = data.action === 'feedback'
           ? await sendFeedback(JSON.parse(new URLSearchParams(data.initData).get('user')), data.text)
+          : data.action === 'translate' ? { text: await toEnglish(data.text) }
           : apply(user, data);
         if (data.action === 'settings' && LANGS.includes(data.lang)) enqueue(user, () => setChatLang(user));
         res.writeHead(200, { 'Content-Type': 'application/json' });
