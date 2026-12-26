@@ -5,7 +5,7 @@ const crypto = require('crypto');
 const openStorage = require('./storage');
 const { LANGS, DEFAULT, translator } = require('./public/i18n');
 const { toEnglish } = require('./translate');
-const { parseTask, due, prune, size, isDone, pausedIds, applyChange, cleanTips, CHECK_STYLES } = require('./tasks');
+const { parseTask, due, prune, size, isDone, pausedIds, applyChange, cleanTips, CHECK_STYLES, copyBlock } = require('./tasks');
 
 const file = (name) => path.join(__dirname, name);
 const cfg = fs.existsSync(file('config.json'))
@@ -102,15 +102,20 @@ const editableIds = (tasks, day) => new Set(tasks
   .filter((t, i) => t.date === day && tasks.slice(i + 1, i + size(tasks, i)).every((s) => s.date >= day))
   .map((t) => t.id));
 
+// the saved list of a past day: the latest snapshot made on or before it
+function pastTasks(u, days) {
+  const day = dayAt(days);
+  const key = Object.keys(u.log || {}).filter((d) => d <= day).sort().at(-1);
+  return key ? u.log[key] : [];
+}
+
 function simulate(user, days) {
   list(user);
   const real = db[user];
   const min = firstDay(user);
   let tasks = real.tasks;
   if (days < 0) {
-    const day = dayAt(days);
-    const key = Object.keys(real.log || {}).filter((d) => d <= day).sort().at(-1);
-    tasks = key ? real.log[key] : [];
+    tasks = pastTasks(real, days);
   }
   db[user] = { tasks: structuredClone(tasks), copy: true };
   shift = days;
@@ -166,6 +171,22 @@ function apply(user, data) {
     if (data.toured === true) db[user].toured = true; // the tour has been offered
     remember(user);
     if (offset) return otherDay(user, Math.max(offset, firstDay(user)));
+  }
+  // a task of a past day can be copied to the end of today's list
+  if (data.action === 'copy' && offset < 0) {
+    const tasks = list(user);
+    const block = copyBlock(pastTasks(db[user], offset), data.id);
+    if (block.length) {
+      const h = historyOf(user);
+      h.undo.push({ tasks: JSON.stringify(tasks) });
+      if (h.undo.length > 50) h.undo.shift();
+      h.redo = [];
+      tasks.push(...block);
+      save(user);
+      storage.saveHistory(user, h);
+      view(user); // updates today's snapshot
+    }
+    return otherDay(user, offset);
   }
   // other days are read-only, except for planning a future one
   const planning = offset > 0 && ['add', 'rename', 'duplicate', 'delete', 'place', 'undo', 'redo'].includes(data.action);
