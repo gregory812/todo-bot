@@ -748,13 +748,33 @@ function stayed(a, b) {
 }
 
 // Animated undo and redo: items are "dragged" back to their places
+// If nothing that undo or redo changed is on the screen, scrolls there. The old positions
+// are moved by the same distance, so the animation shows only the real changes.
+function showChange(before, was, snapshot) {
+  const after = snapshot();
+  const order = stayed([...before.keys()].filter((id) => after.has(id)), [...after.keys()].filter((id) => before.has(id)));
+  const is = new Map(shownTasks.map((x) => [x.id, JSON.stringify(x)]));
+  const rects = [
+    ...[...after].filter(([id, now]) => !before.has(id) || !order.has(id) || was.get(id) !== is.get(id)).map(([, now]) => now.rect),
+    ...[...before].filter(([id]) => !after.has(id)).map(([, old]) => old.rect),
+  ];
+  const top = document.querySelector('.head').getBoundingClientRect().bottom;
+  const bottom = document.querySelector('footer').getBoundingClientRect().top;
+  if (!rects.length || rects.some((r) => r.bottom > top && r.top < bottom)) return;
+  const start = scrollY;
+  scrollBy(0, rects[0].top - innerHeight * 0.4);
+  const moved = scrollY - start;
+  for (const old of before.values()) old.rect = new DOMRect(old.rect.x, old.rect.y - moved, old.rect.width, old.rect.height);
+}
 function replay(data) {
   const snapshot = () => new Map(visibleRows().map((x) => [x.dataset.id, {
     rect: x.getBoundingClientRect(), level: +x.dataset.level, node: x,
     state: x.className.replace('next', '').trim() + x.querySelector('.name').textContent + x.querySelector('.repeat').innerHTML + x.querySelector('.repeat').className,
   }]));
   const before = snapshot();
+  const was = new Map(shownTasks.map((x) => [x.id, JSON.stringify(x)]));
   render(data);
+  showChange(before, was, snapshot);
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const after = snapshot();
   const same = stayed([...before.keys()].filter((id) => after.has(id)),
