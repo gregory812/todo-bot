@@ -366,7 +366,7 @@ li button.fold{min-width:28px;white-space:nowrap}
 #repeat:focus{outline:none}
 #list.view:not(.future) li>.name{pointer-events:auto}
 #edit .tools>.add svg{width:24px;height:24px}
-/* "+" of an unfinished task: the free places in the tree, one of them is tapped */
+/* "+" of a task: the free places in the tree, one of them is tapped */
 #list li.slot{scroll-margin-bottom:80px}
 #list li.slot button{flex:1;display:flex;align-items:center;gap:8px;min-height:36px;margin:3px 0;padding:0 10px;border:1px dashed rgba(46,182,103,.8);border-radius:10px;background:rgba(46,182,103,.08);color:#1f9d55;font:inherit;text-align:left}
 #list li.slot svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
@@ -1235,8 +1235,8 @@ function openDialog(task) {
   $('newName').focus();
 }
 
-// Instead of a window: small buttons with the same icons appear next to the tapped "+",
-// and the name is then typed right in the tree.
+// Instead of a window: "+" shows where the new task can go, and its name is typed right
+// in the tree. The "+" of the bottom panel has small buttons for the start and the end.
 let pick; // { nodes, anchor, floating } while the buttons or the places are shown
 function closePick() {
   if (!pick) return;
@@ -1259,8 +1259,9 @@ function openSlots(task, anchor) {
     const li = el('li', { className: 'slot' });
     li.dataset.level = level;
     li.style.paddingLeft = level * 22 + 'px';
-    const button = el('button', { type: 'button', onclick: () => { closePick(); startDraft(task, sub, atStart); } });
-    button.append($(id).querySelector('svg').cloneNode(true), el('span', { textContent: t(id) }));
+    // the same words in every place; a screen reader also names the place
+    const button = el('button', { type: 'button', ariaLabel: `${t('newItem')}: ${t(id)}`, onclick: () => { closePick(); startDraft(task, sub, atStart); } });
+    button.append($(id).querySelector('svg').cloneNode(true), el('span', { textContent: t('newItem') }));
     li.append(button);
     return li;
   };
@@ -1277,25 +1278,22 @@ function openSlots(task, anchor) {
 }
 function openPick(task, anchor) {
   closePick();
-  if (task && !task.done && !task.deferred) return openSlots(task, anchor);
-  const places = task
-    ? [['asTask', false, false], ['asFirst', true, true], ['asSub', true, false]]
-    : [['toStart', false, true], ['toEnd', false, false]];
+  if (task) return openSlots(task, anchor);
+  // only the "+" of the bottom panel gets here
+  const places = [['toStart', true], ['toEnd', false]];
   const bar = el('div', { id: 'pick', role: 'toolbar' });
-  for (const [id, sub, atStart] of places) {
+  for (const [id, atStart] of places) {
     const label = t(id);
-    const button = el('button', { type: 'button', title: label, ariaLabel: label, disabled: sub && task.level >= 3,
-      onclick: () => { closePick(); startDraft(task, sub, atStart); } });
+    const button = el('button', { type: 'button', title: label, ariaLabel: label,
+      onclick: () => { closePick(); startDraft(null, false, atStart); } });
     button.append($(id).querySelector('svg').cloneNode(true));
     bar.append(button);
   }
   document.body.append(bar);
   pick = { nodes: [bar], anchor, floating: true };
-  // left of a task's "+", above the "+" of the bottom panel
+  // above the "+"
   const r = anchor.getBoundingClientRect();
-  Object.assign(bar.style, task
-    ? { top: r.top + r.height / 2 - bar.offsetHeight / 2 + 'px', right: document.documentElement.clientWidth - r.left + 4 + 'px' }
-    : { bottom: innerHeight - r.top + 10 + 'px', right: document.documentElement.clientWidth - r.right + 'px' });
+  Object.assign(bar.style, { bottom: innerHeight - r.top + 10 + 'px', right: document.documentElement.clientWidth - r.right + 'px' });
 }
 // a tap elsewhere (or on the same "+" again) only closes the buttons
 document.addEventListener('click', (e) => {
