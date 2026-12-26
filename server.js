@@ -57,6 +57,36 @@ function change(user, data, planDate) {
 const backupEvery = (u) => u.backupEvery ?? 1;
 const prefs = (u) => ({ keep: keepDays(u), backup: backupEvery(u), toured: !!u.toured, tips: u.tips || null, music: u.music || { on: true, styles: [], custom: '' }, checkStyle: u.checkStyle || 'classic', notify: u.notify !== false, fold: u.fold !== false, pausedButton: u.pausedButton !== false, grip: u.grip !== false, mascot: u.mascot === true, lang: u.lang || DEFAULT, feedback: !!ADMIN_ID });
 
+// Sync between devices. The version is a fingerprint of everything a device shows for today:
+// it changes with the list, the settings and the day.
+function versionOf(user, tz) {
+  useZone(user, tz);
+  return crypto.createHash('sha1').update(JSON.stringify([today(), list(user), prefs(db[user])])).digest('base64url').slice(0, 12);
+}
+
+// every open app holds one connection, through which it learns the current version
+const streams = new Map(); // user -> Set of responses
+function announce(user) {
+  const open = streams.get(user);
+  if (!open) return;
+  const version = versionOf(user);
+  for (const res of open) res.write(version + '\n');
+}
+// empty lines keep the idle connections from being cut off on the way
+setInterval(() => { for (const open of streams.values()) for (const res of open) res.write('\n'); }, 25000);
+
+function subscribe(user, res) {
+  const open = streams.get(user) || new Set();
+  if (open.size >= 5) { const [oldest] = open; open.delete(oldest); oldest.end(); } // forgotten tabs
+  streams.set(user, open.add(res));
+  res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Accel-Buffering': 'no' });
+  res.write(versionOf(user) + '\n');
+  res.on('close', () => {
+    open.delete(res);
+    if (!open.size && streams.get(user) === open) streams.delete(user);
+  });
+}
+
 // daily snapshot: the last state of the list; keep = days to store (0 = whole history)
 const keepDays = (u) => u.keep ?? 90;
 function remember(user) {
@@ -275,6 +305,18 @@ http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'model/gltf-binary', 'Cache-Control': 'max-age=86400' });
     return fs.createReadStream(model).pipe(res);
   }
+  if (req.method === 'POST' && req.url === '/events') {
+    let body = '';
+    req.on('data', (c) => { body += c; if (body.length > 20000) req.destroy(); });
+    req.on('end', () => {
+      try {
+        const user = userFrom(JSON.parse(body).initData);
+        if (!user) return res.writeHead(401).end();
+        subscribe(user, res);
+      } catch (e) { console.error(e.message); res.writeHead(400).end(); }
+    });
+    return;
+  }
   if (req.method === 'POST' && req.url === '/api') {
     let body = '';
     req.on('data', (c) => { body += c; if (body.length > 20000) req.destroy(); });
@@ -283,11 +325,18 @@ http.createServer((req, res) => {
         const data = JSON.parse(body);
         const user = userFrom(data.initData);
         if (!user) return res.writeHead(401).end();
-        const result = data.action === 'feedback'
+        // the device already shows this version: there is nothing to send
+        const same = data.action === 'list' && !data.offset && data.version && data.version === versionOf(user, data.tz);
+        const result = same ? { same: true }
+          : data.action === 'feedback'
           ? await sendFeedback(JSON.parse(new URLSearchParams(data.initData).get('user')), data.text)
           : data.action === 'translate' ? { text: await toEnglish(data.text) }
           : apply(user, data);
         if (data.action === 'settings' && LANGS.includes(data.lang)) enqueue(user, () => setChatLang(user));
+        if (result.tasks) {
+          result.version = versionOf(user);
+          if (data.action !== 'list') announce(user); // tell the other devices
+        }
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify(result));
       } catch (e) { console.error(e.message); res.writeHead(400).end(); }
@@ -659,7 +708,8 @@ async function bot() {
         const m = q ? q.message : u.message;
         if (!m || m.chat.type !== 'private' || (!q && !m.text && !m.document)) continue;
         const user = String(q ? q.from.id : m.from.id);
-        enqueue(user, () => handleUpdate(user, q, m)); // not awaited: the next update must not wait
+        // not awaited: the next update must not wait; a command may have changed the list
+        enqueue(user, () => handleUpdate(user, q, m).finally(() => announce(user)));
       }
     } catch (e) {
       console.error(e.message);
