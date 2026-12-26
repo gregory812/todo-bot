@@ -1,10 +1,11 @@
 // The mascot dances on the line of a row when a task is marked done. If the server has public/mascot.glb
-// (a rigged character with a dance clip), it is shown; otherwise a small figure built here, a street
+// (a rigged character with one or more dance clips), it is shown with a random clip each time; otherwise a small figure built here, a street
 // dancer inspired by Victor Hugo's "Notre-Dame de Paris". three.js is loaded only when the mascot is on.
 (() => {
   const SRC = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
   const LOADER = 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js';
-  const MODEL_SPEED = 2;
+  const MAX_SECONDS = 3; // a longer clip of the model is cut off
+  let last = -1; // the previous clip, so that the same dance is not shown twice in a row
   let model, loading, renderer, scene, camera, girl, parts, frame;
 
   const script = (src) => new Promise((resolve, reject) => {
@@ -32,8 +33,7 @@
   async function loadModel() {
     const T = window.THREE;
     await script(LOADER);
-    const gltf = await new Promise((resolve, reject) => new T.GLTFLoader().load('/mascot.glb', resolve, undefined, reject));
-    const clip = gltf.animations[0];
+    const gltf = await new Promise((resolve, reject) => new T.GLTFLoader().load('/mascot.glb?v=2', resolve, undefined, reject));
     const bones = [];
     gltf.scene.traverse((o) => {
       if (o.isBone) bones.push(o);
@@ -42,17 +42,23 @@
       o.material = new T.MeshLambertMaterial({ map: o.material.map, skinning: true, alphaTest: 0.5, side: T.DoubleSide });
     });
     const mixer = new T.AnimationMixer(gltf.scene);
-    mixer.clipAction(clip).play();
-    // the space the dance needs, measured by the bones over the whole clip
-    const box = new T.Box3();
-    for (let i = 0; i <= 60; i++) {
-      mixer.setTime(clip.duration * i / 61);
-      gltf.scene.updateMatrixWorld(true);
-      for (const bone of bones) box.expandByPoint(bone.getWorldPosition(new T.Vector3()));
-    }
-    const pad = (box.max.y - box.min.y) * 0.07; // the body is wider than its bones
-    box.expandByScalar(pad);
-    const size = box.getSize(new T.Vector3());
+    // the space each dance needs, measured by the bones over the whole clip
+    const boxes = gltf.animations.map((clip) => {
+      mixer.stopAllAction();
+      mixer.clipAction(clip).play();
+      const box = new T.Box3();
+      for (let i = 0; i <= 30; i++) {
+        mixer.setTime(Math.min(clip.duration, MAX_SECONDS) * i / 31);
+        gltf.scene.updateMatrixWorld(true);
+        for (const bone of bones) box.expandByPoint(bone.getWorldPosition(new T.Vector3()));
+      }
+      return box;
+    });
+    // the height is common to all clips, so the figure keeps its size from dance to dance
+    const all = boxes.reduce((sum, box) => sum.union(box), new T.Box3());
+    const pad = (all.max.y - all.min.y) * 0.07; // the body is wider than its bones
+    all.expandByScalar(pad);
+    const size = all.getSize(new T.Vector3());
     createRenderer();
     renderer.outputEncoding = T.sRGBEncoding;
     scene = new T.Scene();
@@ -60,9 +66,27 @@
     const sun = new T.DirectionalLight(0xffffff, 0.5);
     sun.position.set(1, 2, 3);
     scene.add(sun);
-    camera = new T.OrthographicCamera(box.min.x, box.max.x, box.max.y, box.min.y, 0, size.z + size.y * 4);
-    camera.position.z = box.max.z + size.y * 2;
-    model = { mixer, duration: clip.duration, aspect: size.x / size.y };
+    camera = new T.OrthographicCamera(-1, 1, all.max.y, all.min.y, 0, size.z + size.y * 4);
+    camera.position.z = all.max.z + size.y * 2;
+    const dances = gltf.animations.map((clip, i) => ({
+      clip, left: boxes[i].min.x - pad, right: boxes[i].max.x + pad, duration: Math.min(clip.duration, MAX_SECONDS),
+    }));
+    model = { mixer, dances, height: size.y };
+  }
+
+  // picks a random dance and fits the camera to it
+  function nextDance() {
+    let i = Math.floor(Math.random() * model.dances.length);
+    if (i === last) i = (i + 1) % model.dances.length;
+    last = i;
+    const dance = model.dances[i];
+    model.mixer.stopAllAction();
+    model.mixer.clipAction(dance.clip).play();
+    camera.left = dance.left;
+    camera.right = dance.right;
+    camera.updateProjectionMatrix();
+    model.duration = dance.duration;
+    model.aspect = (dance.right - dance.left) / model.height;
   }
 
   function build() {
@@ -267,11 +291,10 @@
     renderer?.domElement.remove();
   }
 
-  // the model plays its clip once, twice as fast as recorded
-  function poseModel(s) {
-    const t = s * MODEL_SPEED;
+  // the model plays its clip once, in real time
+  function poseModel(t) {
     model.mixer.setTime(Math.min(t, model.duration - 0.001));
-    return { x: 0, opacity: clamp((model.duration - t) / 0.6) * clamp(s / 0.15), done: t >= model.duration };
+    return { x: 0, opacity: clamp((model.duration - t) / 0.3) * clamp(t / 0.15), done: t >= model.duration };
   }
 
   // shows the dancer on the line of the row; rect is the row's position at the moment of the click
@@ -281,6 +304,7 @@
     try { await load(); } catch { return; } // no WebGL or no network: simply no mascot
     if (performance.now() - asked > 1000) return; // too late to react to this click
     stop();
+    if (model) nextDance();
     const height = Math.round(rect.height); // never taller than the row, the feet stand on its bottom line
     const width = Math.round(height * (model ? model.aspect : 1));
     renderer.setSize(width, height);
