@@ -366,6 +366,11 @@ li button.fold{min-width:28px;white-space:nowrap}
 #repeat:focus{outline:none}
 #list.view:not(.future) li>.name{pointer-events:auto}
 #edit .tools>.add svg{width:24px;height:24px}
+/* the small buttons next to "+": where the new task goes */
+#pick{position:fixed;z-index:9;display:flex;gap:6px;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.2)}
+#pick button{display:grid;place-items:center;width:42px;height:36px;padding:0;border:1px solid rgba(46,182,103,.4);border-radius:10px;background:rgba(46,182,103,.12);color:#1f9d55}
+#pick button:disabled{opacity:.35}
+#pick svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #edit .tools>.add:disabled{opacity:.35}
 #list li.draft input{flex:1;min-width:0;font:inherit;padding:6px 8px;border:1px solid var(--accent);border-radius:8px;background:var(--bg);color:var(--text);user-select:text;-webkit-user-select:text}
 #list li.draft button{min-width:36px;font-size:18px;color:var(--mute)}
@@ -917,6 +922,7 @@ function toast(text) {
   setTimeout(() => note.remove(), 1800);
 }
 function render(data) {
+  closePick();
   if (data.lang && data.lang !== lang) setLang(data.lang);
   if (data.keep !== undefined) keep = data.keep;
   if (data.backup !== undefined) backup = data.backup;
@@ -947,7 +953,7 @@ function render(data) {
       li.dataset.level = task.level;
       li.style.paddingLeft = task.level * 22 + 'px';
       const plus = el('button', { textContent: '+', className: 'plus', title: t('addAfter'),
-        onclick: () => openDialog(task) });
+        onclick: (e) => openPick(task, e.currentTarget) });
       const box = el('input', { type: 'checkbox', checked: task.done, ariaLabel: task.name,
         onchange: () => { tg.HapticFeedback?.impactOccurred('light'); li.classList.toggle('done', box.checked); if (box.checked) celebrate(task.level, box); showMascot(li, box.checked); setTimeout(() => send('toggle', { id: task.id }), 250); } });
       const name = el('span', { className: task.note ? 'name noted' : 'name', textContent: task.name });
@@ -1224,6 +1230,47 @@ function openDialog(task) {
   $('dialog').showModal();
   $('newName').focus();
 }
+
+// Instead of a window: small buttons with the same icons appear next to the tapped "+",
+// and the name is then typed right in the tree.
+let pick; // { bar, anchor } while the buttons are shown
+function closePick() {
+  pick?.bar.remove();
+  pick = null;
+}
+function openPick(task, anchor) {
+  closePick();
+  const places = task
+    ? [['asTask', false, false], ['asFirst', true, true], ['asSub', true, false]]
+    : [['toStart', false, true], ['toEnd', false, false]];
+  const bar = el('div', { id: 'pick', role: 'toolbar' });
+  for (const [id, sub, atStart] of places) {
+    const label = t(id);
+    const button = el('button', { type: 'button', title: label, ariaLabel: label, disabled: sub && task.level >= 3,
+      onclick: () => { closePick(); startDraft(task, sub, atStart); } });
+    button.append($(id).querySelector('svg').cloneNode(true));
+    bar.append(button);
+  }
+  document.body.append(bar);
+  pick = { bar, anchor };
+  // left of a task's "+", above the "+" of the bottom panel
+  const r = anchor.getBoundingClientRect();
+  Object.assign(bar.style, task
+    ? { top: r.top + r.height / 2 - bar.offsetHeight / 2 + 'px', right: document.documentElement.clientWidth - r.left + 4 + 'px' }
+    : { bottom: innerHeight - r.top + 10 + 'px', right: document.documentElement.clientWidth - r.right + 'px' });
+}
+// a tap elsewhere (or on the same "+" again) only closes the buttons
+document.addEventListener('click', (e) => {
+  if (!pick || pick.bar.contains(e.target)) return;
+  const same = e.target.closest('button') === pick.anchor;
+  const otherPlus = !same && e.target.closest('.plus, #add');
+  closePick();
+  if (otherPlus) return; // another "+" opens its own buttons at once
+  e.preventDefault();
+  e.stopPropagation();
+}, true);
+addEventListener('scroll', closePick, { passive: true });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePick(); });
 
 // icon: circular arrows with the period, date and time
 function repeatIcon(task) {
@@ -1551,7 +1598,7 @@ $('opacity').oninput = () => {
   try { localStorage.setItem('opacity', $('opacity').value); } catch {}
 };
 
-$('add').onclick = () => openDialog(null);
+$('add').onclick = () => openPick(null, $('add'));
 // widths of the first two drag zones, remembered on this device
 let zoneWidth = [17, 17];
 try {
