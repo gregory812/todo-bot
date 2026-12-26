@@ -435,6 +435,10 @@ if (!Element.prototype.replaceChildren) {
 
 <dialog id="musicDialog">
   <label class="opt"><span data-t="musicButton"></span><input type="checkbox" id="musicOn"></label>
+  <label class="opt"><span data-t="musicUseName"></span><input type="checkbox" id="musicUseName"></label>
+  <label class="opt"><span data-t="musicWestern"></span><input type="checkbox" id="musicWestern"></label>
+  <label class="opt"><span data-t="musicInstrumental"></span><input type="checkbox" id="musicInstrumental"></label>
+  <label class="opt"><span data-t="musicMood"></span><select id="musicMood"></select></label>
   <p class="title" data-t="musicStyles"></p>
   <div class="choices" id="musicStyleList"></div>
   <input id="musicCustom" data-tp="musicCustom" maxlength="60">
@@ -1172,12 +1176,16 @@ $('repeatClose').onclick = () => $('repeat').close();
 let edited;
 
 // music for a task: a search in YouTube Music by the task name and the chosen styles
-const MUSIC_STYLES = ['Lo-fi', 'Classical', 'Jazz', 'Ambient', 'Rock', 'Pop', 'Electronic', 'Hip-hop', 'Instrumental'];
+const MUSIC_STYLES = ['Lo-fi', 'Classical', 'Jazz', 'Ambient', 'Rock', 'Pop', 'Electronic', 'Hip-hop'];
+const MUSIC_FLAGS = [['musicUseName', 'useName'], ['musicWestern', 'western'], ['musicInstrumental', 'instrumental']];
 const saveMusic = (change) => {
   music = { ...music, ...change };
   send('settings', { music });
 };
 function fillMusic() {
+  for (const [id, key] of MUSIC_FLAGS) $(id).checked = key === 'useName' ? music.useName !== false : !!music[key];
+  $('musicMood').replaceChildren(...[['', 'moodAny'], ['energetic', 'moodEnergetic'], ['calm', 'moodCalm'], ['focus', 'moodFocus']]
+    .map(([value, key]) => el('option', { value, textContent: t(key), selected: value === (music.mood || '') })));
   $('musicOn').checked = music.on;
   $('musicCustom').value = music.custom;
   $('musicStyleList').replaceChildren(...MUSIC_STYLES.map((style) => {
@@ -1190,10 +1198,24 @@ function fillMusic() {
 }
 $('musicOpen').onclick = () => { fillMusic(); $('musicDialog').showModal(); };
 $('musicClose').onclick = () => $('musicDialog').close();
+for (const [id, key] of MUSIC_FLAGS) $(id).onchange = () => saveMusic({ [key]: $(id).checked });
+$('musicMood').onchange = () => saveMusic({ mood: $('musicMood').value });
+// English text of the task name, or the name itself if the translation is not available
+async function translated(name) {
+  try {
+    const r = await fetch('/api', { method: 'POST', signal: AbortSignal.timeout(4000), body: JSON.stringify({ initData: tg.initData, action: 'translate', text: name }) });
+    return (await r.json()).text || name;
+  } catch {
+    return name;
+  }
+}
 $('musicOn').onchange = () => saveMusic({ on: $('musicOn').checked });
 $('musicCustom').onchange = () => saveMusic({ custom: $('musicCustom').value.trim() });
-$('musicFind').onclick = () => {
-  const query = [$('editName').value.trim(), ...music.styles, music.custom].filter(Boolean).join(' ');
+$('musicFind').onclick = async () => {
+  let name = music.useName === false ? '' : $('editName').value.trim();
+  if (name && music.western) name = await translated(name);
+  const query = [name, ...music.styles, music.custom, music.mood, music.instrumental ? 'instrumental' : '', music.western ? 'english' : '']
+    .filter(Boolean).join(' ') || 'music';
   const url = 'https://music.youtube.com/search?q=' + encodeURIComponent(query);
   // openLink hands the address to the phone, which can open it in the YouTube Music app
   if (window.Telegram?.WebApp?.openLink) window.Telegram.WebApp.openLink(url);
