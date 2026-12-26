@@ -58,6 +58,7 @@ A personal to-do list in Telegram: a Mini App plus chat commands. Plain Node.js,
 - **Server backup:** stop the bot and copy `tasks.db*`. Keep a copy of `DATA_KEY` somewhere else: without it the database cannot be read.
 - **Lost key:** stop the bot, move `tasks.db*` aside (do not delete), set a new key and start. Users restore their data by sending the bot their last backup file.
 - **Mascot:** the model is `public/mascot.glb` (animations from [Mixamo](https://www.mixamo.com/)). Without it a built-in figure dances.
+- **Deployed version:** after an update restart the server and compare the build number in the settings (⚙) with `git log -1 --oneline`.
 - **Tests:** `npm test`
 
 Never commit `config.json` or the database.
@@ -77,8 +78,8 @@ Send `/start`, then open the app with the button next to the message field.
 
 In the app:
 
-- Tap a checkbox to complete a task. Tap a name to edit, describe, duplicate or delete it, or to find music.
-- The task settings button sets pause, repeat, date and time.
+- Tap a checkbox to complete a task. Tap a name to edit the name and description or copy their text, pause or delete the task, or find music.
+- The task settings button sets pause, repeat, date and time, and duplicates the task.
 - Drag a task (on a phone, hold first). Zone 1 is the top level, zone 2 the second, the right part places freely; hover over a task to make a subtask.
 - `+` adds a task, `↶ ↷` undo and redo, `◀ ▶` switch days, `⚙` opens the settings.
 
@@ -146,6 +147,7 @@ The database is encrypted with AES-256-GCM, but whoever runs the server can read
 - **Копия на сервере:** остановите бота и скопируйте `tasks.db*`. Копию `DATA_KEY` храните отдельно: без него базу не прочитать.
 - **Потерян ключ:** остановите бота, перенесите `tasks.db*` в другое место (не удаляйте), задайте новый ключ и запустите. Пользователи восстанавливают данные, отправив боту последний файл бэкапа.
 - **Маскот:** модель лежит в `public/mascot.glb` (анимации из [Mixamo](https://www.mixamo.com/)). Без неё танцует встроенная фигурка.
+- **Запущенная версия:** после обновления перезапустите сервер и сравните номер сборки в настройках (⚙) с `git log -1 --oneline`.
 - **Тесты:** `npm test`
 
 Не добавляйте в git `config.json` и базу.
@@ -165,8 +167,8 @@ The database is encrypted with AES-256-GCM, but whoever runs the server can read
 
 В приложении:
 
-- Галочка отмечает дело выполненным. Тап по названию позволяет изменить, описать, дублировать или удалить дело и найти музыку.
-- Кнопка настроек дела задаёт паузу, повтор, дату и время.
+- Галочка отмечает дело выполненным. Тап по названию позволяет изменить название и описание или скопировать их текст, поставить дело на паузу, удалить его и найти музыку.
+- Кнопка настроек дела задаёт паузу, повтор, дату и время, а также дублирует дело.
 - Дело можно перетащить (на телефоне сначала удержите). Зона 1 — верхний уровень, зона 2 — второй, правая часть — по месту; наведите на дело, чтобы сделать подзадачу.
 - `+` добавляет дело, `↶ ↷` отменяют и возвращают действие, `◀ ▶` листают дни, `⚙` открывает настройки.
 
@@ -175,7 +177,3 @@ The database is encrypted with AES-256-GCM, but whoever runs the server can read
 ### Приватность
 
 База зашифрована AES-256-GCM, но тот, кто управляет сервером, может прочитать данные. **Файлы бэкапа не зашифрованы.** При поиске музыки запрос уходит в YouTube Music, а с включённым переводом названия дел получает ещё и MyMemory. Не используйте это для личных дел.
-
-## Deploy check
-
-After an update restart the server and compare the build number in the settings (⚙) with `git log -1 --oneline`.
