@@ -1211,9 +1211,20 @@ async function translated(name) {
 }
 $('musicOn').onchange = () => saveMusic({ on: $('musicOn').checked });
 $('musicCustom').onchange = () => saveMusic({ custom: $('musicCustom').value.trim() });
+function parentNames(id) {
+  const names = [];
+  const i = shownTasks.findIndex((task) => task.id === id);
+  let level = shownTasks[i]?.level || 0;
+  for (let j = i - 1; j >= 0 && level > 0; j--) {
+    if (shownTasks[j].level < level) { names.unshift(shownTasks[j].name); level = shownTasks[j].level; }
+  }
+  return names;
+}
 $('musicFind').onclick = async () => {
-  let name = music.useName === false ? '' : $('editName').value.trim();
-  if (name && music.western) name = await translated(name);
+  // a subtask is searched together with the tasks above it, from the top one down
+  let names = music.useName === false ? [] : [...parentNames(edited.id), $('editName').value.trim()].filter(Boolean);
+  if (music.western) names = await Promise.all(names.map(translated)); // one by one: each name is cached
+  const name = names.join(' ');
   const query = [name, ...music.styles, music.custom, music.mood, music.instrumental ? 'instrumental' : '', music.western ? 'english' : '']
     .filter(Boolean).join(' ') || 'music';
   const url = 'https://music.youtube.com/search?q=' + encodeURIComponent(query);
