@@ -1,0 +1,161 @@
+# Todo Bot
+
+[English](#english) · [Русский](#русский)
+
+## English
+
+A personal to-do list in Telegram: a Mini App plus chat commands. Plain Node.js, no npm dependencies, interface in English, Russian and Ukrainian.
+
+### Features
+
+- Tasks with subtasks (up to three nested levels), descriptions, drag and drop, undo and redo
+- Repeating tasks (every 1–7 days or on weekdays), dates, times and chat reminders, pause
+- History of past days and planning of future days
+- Music search for a task in YouTube Music
+- 36 checkbox styles, notes and advice, an optional dancing mascot
+- Automatic and manual backups sent to the chat, restore from a file
+- Encrypted database, sync between devices
+
+### Requirements
+
+- Node.js 22.13 or newer
+- A bot token from [@BotFather](https://t.me/BotFather)
+- An HTTPS address that leads to the server (needed for the Mini App)
+
+### Installation
+
+1. Get the code: `git clone https://github.com/gregory812/todo-bot.git`
+2. Copy `config.example.json` to `config.json` and fill it in.
+3. Generate the database key and put it into `DATA_KEY`:
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+   ```
+4. Run `npm start`. There is nothing to install.
+
+| Setting | Meaning |
+|---|---|
+| `BOT_TOKEN` | Token from BotFather |
+| `WEBAPP_URL` | Public HTTPS address of the Mini App |
+| `TIMEZONE` | Default time zone, e.g. `Europe/Kyiv` |
+| `ADMIN_ID` | Your Telegram ID (send `/id` to the bot); feedback goes there. Optional |
+| `DATA_KEY` | 64 hex characters, the encryption key |
+
+`BOT_TOKEN`, `WEBAPP_URL`, `ADMIN_ID` and `DATA_KEY` can also be set as environment variables. The port is taken from `SERVER_PORT` or `PORT` (default 3000). `MYMEMORY_EMAIL` (optional variable) is passed to the translation service.
+
+**On [bot-hosting.net](https://bot-hosting.net/):** create a Node.js server (version 22.13+), upload the project files, create `config.json`, set `server.js` as the start file and start the server. Point `WEBAPP_URL` to an HTTPS address that leads to the server port.
+
+### Maintenance
+
+- **Update:** stop the bot, replace the code, start it again. Keep `config.json` and `tasks.db*`.
+- **Server backup:** stop the bot and copy `tasks.db*`. Keep a copy of `DATA_KEY` somewhere else: without it the database cannot be read.
+- **Lost key:** stop the bot, move `tasks.db*` aside (do not delete), set a new key and start. Users restore their data by sending the bot their last backup file.
+- **Mascot:** the model is `public/mascot.glb` (animations from [Mixamo](https://www.mixamo.com/)). Without it a built-in figure dances.
+- **Tests:** `npm test`
+
+Never commit `config.json` or the database.
+
+### Using the bot
+
+Send `/start`, then open the app with the button next to the message field.
+
+| Command | Action |
+|---|---|
+| `/add Buy bread 18:00` | Add a task (time is optional) |
+| `/list`, `/listpc` | Today’s list for a phone or a PC |
+| `/backup` | Get a backup file |
+| `/feedback text` | Message the bot author (they see your name) |
+| `/help` | Full help |
+| `/id` | Your Telegram ID |
+
+In the app:
+
+- Tap a checkbox to complete a task. Tap a name to edit, describe, duplicate or delete it, or to find music.
+- The task settings button sets pause, repeat, date and time.
+- Drag a task (on a phone, hold first). Zone 1 is the top level, zone 2 the second, the right part places freely; hover over a task to make a subtask.
+- `+` adds a task, `↶ ↷` undo and redo, `◀ ▶` switch days, `⚙` opens the settings.
+
+To restore, send the bot a backup `.json` file and confirm.
+
+### Privacy
+
+The database is encrypted with AES-256-GCM, but whoever runs the server can read the data. **Backup files are not encrypted.** A music search sends the query to YouTube Music; with translation turned on, task names also go to MyMemory. Do not use it for personal tasks.
+
+---
+
+## Русский
+
+Личный список дел в Telegram: Mini App и команды в чате. Чистый Node.js без npm-зависимостей, интерфейс на русском, украинском и английском.
+
+### Возможности
+
+- Дела с подзадачами (до трёх уровней вложенности), описаниями, перетаскиванием, отменой и повтором действий
+- Повторы (каждые 1–7 дней или по дням недели), даты, время и напоминания в чат, пауза
+- История прошлых дней и планирование будущих
+- Поиск музыки к делу в YouTube Music
+- 36 стилей галочки, заметки и советы, танцующий маскот (по желанию)
+- Автоматический и ручной бэкап в чат, восстановление из файла
+- Зашифрованная база, синхронизация между устройствами
+
+### Что нужно
+
+- Node.js 22.13 или новее
+- Токен бота от [@BotFather](https://t.me/BotFather)
+- HTTPS-адрес, ведущий на сервер (нужен для Mini App)
+
+### Установка
+
+1. Получите код: `git clone https://github.com/gregory812/todo-bot.git`
+2. Скопируйте `config.example.json` в `config.json` и заполните.
+3. Создайте ключ базы и впишите его в `DATA_KEY`:
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+   ```
+4. Запустите `npm start`. Устанавливать ничего не нужно.
+
+| Параметр | Значение |
+|---|---|
+| `BOT_TOKEN` | Токен от BotFather |
+| `WEBAPP_URL` | Публичный HTTPS-адрес Mini App |
+| `TIMEZONE` | Часовой пояс по умолчанию, например `Europe/Kyiv` |
+| `ADMIN_ID` | Ваш Telegram ID (отправьте боту `/id`), туда приходят отзывы. Необязательно |
+| `DATA_KEY` | 64 hex-символа, ключ шифрования |
+
+`BOT_TOKEN`, `WEBAPP_URL`, `ADMIN_ID` и `DATA_KEY` можно задать и переменными окружения. Порт берётся из `SERVER_PORT` или `PORT` (по умолчанию 3000). Необязательная переменная `MYMEMORY_EMAIL` передаётся сервису перевода.
+
+**На [bot-hosting.net](https://bot-hosting.net/):** создайте сервер Node.js (версия 22.13+), загрузите файлы проекта, создайте `config.json`, укажите `server.js` стартовым файлом и запустите. В `WEBAPP_URL` впишите HTTPS-адрес, ведущий на порт сервера.
+
+### Обслуживание
+
+- **Обновление:** остановите бота, замените код и запустите снова. `config.json` и `tasks.db*` не трогайте.
+- **Копия на сервере:** остановите бота и скопируйте `tasks.db*`. Копию `DATA_KEY` храните отдельно: без него базу не прочитать.
+- **Потерян ключ:** остановите бота, перенесите `tasks.db*` в другое место (не удаляйте), задайте новый ключ и запустите. Пользователи восстанавливают данные, отправив боту последний файл бэкапа.
+- **Маскот:** модель лежит в `public/mascot.glb` (анимации из [Mixamo](https://www.mixamo.com/)). Без неё танцует встроенная фигурка.
+- **Тесты:** `npm test`
+
+Не добавляйте в git `config.json` и базу.
+
+### Как пользоваться
+
+Отправьте `/start` и откройте приложение кнопкой рядом с полем ввода.
+
+| Команда | Действие |
+|---|---|
+| `/add Купить хлеб 18:00` | Добавить дело (время необязательно) |
+| `/list`, `/listpc` | Список на сегодня для телефона или ПК |
+| `/backup` | Получить файл бэкапа |
+| `/feedback текст` | Написать автору бота (он увидит ваше имя) |
+| `/help` | Полная справка |
+| `/id` | Ваш Telegram ID |
+
+В приложении:
+
+- Галочка отмечает дело выполненным. Тап по названию позволяет изменить, описать, дублировать или удалить дело и найти музыку.
+- Кнопка настроек дела задаёт паузу, повтор, дату и время.
+- Дело можно перетащить (на телефоне сначала удержите). Зона 1 — верхний уровень, зона 2 — второй, правая часть — по месту; наведите на дело, чтобы сделать подзадачу.
+- `+` добавляет дело, `↶ ↷` отменяют и возвращают действие, `◀ ▶` листают дни, `⚙` открывает настройки.
+
+Для восстановления отправьте боту файл бэкапа `.json` и подтвердите замену.
+
+### Приватность
+
+База зашифрована AES-256-GCM, но тот, кто управляет сервером, может прочитать данные. **Файлы бэкапа не зашифрованы.** При поиске музыки запрос уходит в YouTube Music, а с включённым переводом названия дел получает ещё и MyMemory. Не используйте это для личных дел.
