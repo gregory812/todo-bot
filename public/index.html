@@ -394,11 +394,10 @@ html{scroll-padding-top:56px}
 #list li.slot{scroll-margin-bottom:80px}
 #list li.slot button{flex:1;display:flex;align-items:center;gap:8px;min-height:36px;margin:3px 0;padding:0 10px;border:1px dashed rgba(46,182,103,.8);border-radius:10px;background:rgba(46,182,103,.08);color:#1f9d55;font:inherit;text-align:left}
 #list li.slot svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-/* the small buttons next to "+": where the new task goes */
-#pick{position:fixed;z-index:9;display:flex;gap:6px;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.2)}
-#pick button{display:grid;place-items:center;width:42px;height:36px;padding:0;border:1px solid rgba(46,182,103,.4);border-radius:10px;background:rgba(46,182,103,.12);color:#1f9d55}
-#pick button:disabled{opacity:.35}
-#pick svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+/* "+" of the bottom panel: a thin line in every gap, a button for each possible level */
+#list li.slot.strip{min-height:0;gap:4px;scroll-margin-bottom:0}
+#list li.slot.strip button{flex:0 0 30px;justify-content:center;min-height:28px;margin:2px 0;padding:0;border-radius:8px;font-size:14px}
+#list li.slot.strip button:last-child{flex:1;justify-content:flex-start;padding:0 10px}
 #edit .tools>.add:disabled{opacity:.35}
 #list li.draft input{flex:1;min-width:0;font:inherit;padding:6px 8px;border:1px solid var(--accent);border-radius:8px;background:var(--bg);color:var(--text);user-select:text;-webkit-user-select:text}
 #list li.draft button{min-width:36px;font-size:18px;color:var(--mute)}
@@ -1342,14 +1341,14 @@ function openDialog(task) {
 }
 
 // Instead of a window: "+" shows where the new task can go, and its name is typed right
-// in the tree. The "+" of the bottom panel has small buttons for the start and the end.
-let pick; // { nodes, anchor, floating } while the buttons or the places are shown
+// in the tree.
+let pick; // { nodes, anchor } while the places are shown
 function closePick() {
   if (!pick) return;
-  const { nodes, floating } = pick;
+  const { nodes } = pick;
   pick = null;
   for (const node of nodes) node.remove();
-  if (!floating) drawTree(); // the tree lines went through the places
+  drawTree(); // the tree lines went through the places
 }
 // Shows where the new task can go, right in the tree. Without subtasks the start and
 // the end are the same place; on the last level only a task next to this one is possible.
@@ -1394,28 +1393,58 @@ function openSlots(task, anchor) {
     tail = place;
     end = stop;
   }
-  pick = { nodes: [...nodes, ...below], anchor, floating: false };
+  pick = { nodes: [...nodes, ...below], anchor };
   drawTree();
   next.scrollIntoView({ block: 'nearest' });
 }
 function openPick(task, anchor) {
   closePick();
   if (task) return openSlots(task, anchor);
-  // only the "+" of the bottom panel gets here
-  const places = [['toStart', true], ['toEnd', false]];
-  const bar = el('div', { id: 'pick', role: 'toolbar' });
-  for (const [id, atStart] of places) {
-    const label = t(id);
-    const button = el('button', { type: 'button', title: label, ariaLabel: label,
-      onclick: () => { closePick(); startDraft(null, false, atStart); } });
-    button.append($(id).querySelector('svg').cloneNode(true));
-    bar.append(button);
-  }
-  document.body.append(bar);
-  pick = { nodes: [bar], anchor, floating: true };
-  // above the "+"
-  const r = anchor.getBoundingClientRect();
-  Object.assign(bar.style, { bottom: innerHeight - r.top + 10 + 'px', right: document.documentElement.clientWidth - r.right + 'px' });
+  openAllSlots(anchor);
+}
+// The "+" of the bottom panel: every gap of the tree gets a thin line with a button for
+// each level a new task can have there.
+function openAllSlots(anchor) {
+  const rows = [...$('list').children].filter((x) => x.dataset.id && !x.classList.contains('folded'));
+  if (!rows.length) return startDraft(null, false, true);
+  const byId = new Map(shownTasks.map((x) => [x.id, x]));
+  const button = (level, base, subTask, atStart) => el('button', { type: 'button', textContent: '+',
+    ariaLabel: `${t('newItem')}, ${level + 1}`, onclick: () => { closePick(); startDraft(base, subTask, atStart); } });
+  const strip = (level, buttons) => {
+    const li = el('li', { className: 'slot strip' });
+    li.dataset.level = level;
+    li.style.paddingLeft = level * 22 + 'px';
+    buttons.at(-1).textContent = '+ ' + t('newItem');
+    li.append(...buttons);
+    return li;
+  };
+  // the row on the screen stays where it is while the lines appear around it
+  const head = document.querySelector('.head').getBoundingClientRect().bottom;
+  const keep = rows.find((x) => x.getBoundingClientRect().top >= head);
+  const was = keep?.getBoundingClientRect().top;
+  const nodes = [strip(0, [button(0, null, false, true)])];
+  rows[0].before(nodes[0]);
+  const path = []; // path[n]: the last task of level n above the gap
+  rows.forEach((row, i) => {
+    const task = byId.get(row.dataset.id);
+    path[task.level] = task;
+    path.length = task.level + 1;
+    const next = +(rows[i + 1]?.dataset.level ?? 0); // a lower level would take the rows below
+    // no way into a collapsed branch: the new row would be among the hidden ones
+    const closed = features.fold && collapsed.has(task.id) && row.querySelector('.fold');
+    const deepest = closed ? task.level : Math.min(task.level + 1, 3);
+    const buttons = [];
+    for (let level = next; level <= deepest; level++) {
+      buttons.push(level > task.level ? button(level, task, true, true) : button(level, path[level], false, false));
+    }
+    if (!buttons.length) return;
+    const li = strip(next, buttons);
+    row.after(li);
+    nodes.push(li);
+  });
+  pick = { nodes, anchor };
+  drawTree();
+  if (keep) scrollBy(0, keep.getBoundingClientRect().top - was);
 }
 // a tap elsewhere (or on the same "+" again) only closes the buttons
 document.addEventListener('click', (e) => {
@@ -1427,8 +1456,6 @@ document.addEventListener('click', (e) => {
   e.preventDefault();
   e.stopPropagation();
 }, true);
-// the floating buttons do not move with the list
-addEventListener('scroll', () => { if (pick?.floating) closePick(); }, { passive: true });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePick(); });
 
 // icon: circular arrows with the period, date and time
