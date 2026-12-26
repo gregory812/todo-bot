@@ -179,7 +179,9 @@ footer .history{width:36px;min-width:0}
 #musicFind[hidden]{display:none}
 #musicStyleList .choices{grid-template-columns:repeat(3,1fr);margin:4px 0 8px}
 #musicStyleList summary{cursor:pointer;min-height:30px;line-height:30px}
-#musicDialog{max-height:94dvh;overflow-y:auto}
+#musicDialog{margin:auto;max-height:min(88dvh,calc(var(--tg-viewport-stable-height,100dvh) - 32px));overflow-y:auto;padding-bottom:0}
+#musicDialog .row{position:sticky;bottom:0;margin-top:8px;padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));background:inherit}
+#musicDialog .add{height:44px}
 #duplicate{flex:1;border:1px solid var(--line);border-radius:8px;min-height:36px}
 #editRemove{flex:none;width:52px;height:36px;border-radius:8px}
 #editRemove svg{width:20px;height:20px}
@@ -1203,7 +1205,12 @@ function fillMusic() {
   $('musicStyleList').replaceChildren(...Object.entries(MUSIC_STYLES).map(([group, styles]) => {
     const chosen = styles.filter((x) => music.styles.includes(x)).length;
     const box = el('details', { open: openGroups.has(group) });
-    box.ontoggle = () => (box.open ? openGroups.add(group) : openGroups.delete(group));
+    box.ontoggle = () => {
+      if (!box.open) return openGroups.delete(group);
+      openGroups.clear();
+      openGroups.add(group);
+      for (const other of $('musicStyleList').children) if (other !== box) other.open = false;
+    };
     const grid = el('div', { className: 'choices' });
     grid.append(...styles.map((style) => {
       const on = music.styles.includes(style);
