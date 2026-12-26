@@ -147,6 +147,7 @@
     tourPlus: ['Добавить рядом', 'Додати поруч', 'Add next to it'],
     tourPlusText: ['Новое дело того же уровня или подзадача в начало или конец.', 'Нова справа того ж рівня або підзавдання на початок чи в кінець.', 'A new task on the same level, or a subtask at the start or end.'],
     tourAdd: ['Новое дело', 'Нова справа', 'New task'],
+    newItem: ['Новое дело', 'Нова справа', 'New task'],
     tourAddText: ['Добавляет дело в начало или конец списка.', 'Додає справу на початок або в кінець списку.', 'Adds a task to the top or the end of the list.'],
     tourUndo: ['Отмена', 'Скасування', 'Undo'],
     tourUndoText: ['↶ отменяет последнее изменение, а соседняя ↷ возвращает его.', '↶ скасовує останню зміну, а сусідня ↷ повертає її.', '↶ undoes the last change and ↷ brings it back.'],
