@@ -880,19 +880,21 @@ function el(tag, props) { return Object.assign(document.createElement(tag), prop
 
 // Lines showing the group structure
 function drawTree() {
-  const rows = [...$('list').children].filter((x) => x.dataset.level !== undefined && !x.classList.contains('folded'));
+  const rows = [...$('list').children].filter((x) => x.dataset.level !== undefined && !x.matches('.folded, .editing'));
   const open = []; // open[n]: there is another level-n task below in the same group
   let below = 0;
   for (let i = rows.length - 1; i >= 0; i--) {
     const level = +rows[i].dataset.level;
     const layers = [];
+    // the lines meet a row in its middle, and the tall editor at its name field
+    const mid = rows[i].classList.contains('editor') ? '33px' : '50%';
     const line = (x, y, w, h) =>
       layers.push(`linear-gradient(var(--tree),var(--tree)) ${x}px ${y}/${w} ${h} no-repeat`);
     for (let n = 1; n < level; n++) if (open[n]) line((n - 1) * 22 + 10, '0', '1.5px', '100%');
     if (level > 0) {
       const x = (level - 1) * 22 + 10;
-      line(x, '0', '1.5px', open[level] ? '100%' : '50%'); // line down from the parent
-      line(x, '50%', '11px', '1.5px');                     // turn towards the checkbox
+      line(x, '0', '1.5px', open[level] ? '100%' : mid); // line down from the parent
+      line(x, mid, '11px', '1.5px');                       // turn towards the checkbox
     }
     if (below > level) line(level * 22 + 10, '100%', '1.5px', 'calc(50% - 12px)');
     rows[i].style.background = layers.join(',');
@@ -1625,6 +1627,7 @@ function startDraft(task, sub, atStart) {
   drawTree();
   input.focus({ preventScroll: true }); // at once, inside the tap, so that the keyboard opens
   // the keyboard takes the lower half of the screen: lift the row above it
+  if (!task && atStart) scrollTo(0, 0); // the start of the list may be far above
   const excess = li.getBoundingClientRect().bottom - innerHeight * 0.4;
   if (excess > 0) {
     document.body.style.paddingBottom = innerHeight + 'px'; // room to lift even the last rows
