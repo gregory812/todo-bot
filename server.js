@@ -54,7 +54,7 @@ function change(user, data, planDate) {
 
 // how often the backup is sent to the chat, in days (0 = never)
 const backupEvery = (u) => u.backupEvery ?? 1;
-const prefs = (u) => ({ keep: keepDays(u), backup: backupEvery(u), toured: !!u.toured, tips: u.tips || null, checkStyle: u.checkStyle || 'classic', notify: u.notify !== false, fold: u.fold !== false, pausedButton: u.pausedButton !== false, grip: u.grip !== false, mascot: u.mascot === true, lang: u.lang || DEFAULT, feedback: !!ADMIN_ID });
+const prefs = (u) => ({ keep: keepDays(u), backup: backupEvery(u), toured: !!u.toured, tips: u.tips || null, music: u.music || { on: true, styles: [], custom: '' }, checkStyle: u.checkStyle || 'classic', notify: u.notify !== false, fold: u.fold !== false, pausedButton: u.pausedButton !== false, grip: u.grip !== false, mascot: u.mascot === true, lang: u.lang || DEFAULT, feedback: !!ADMIN_ID });
 
 // daily snapshot: the last state of the list; keep = days to store (0 = whole history)
 const keepDays = (u) => u.keep ?? 90;
@@ -145,6 +145,15 @@ function apply(user, data) {
     if (CHECK_STYLES.includes(data.checkStyle)) db[user].checkStyle = data.checkStyle;
     for (const flag of ['notify', 'fold', 'pausedButton', 'grip', 'mascot']) if (typeof data[flag] === 'boolean') db[user][flag] = data[flag];
     // own notes and advice; until the first change the built-in ones are shown
+    // music search: is the button shown, and which styles are added to the query
+    if (data.music) {
+      const { on, styles, custom } = data.music;
+      db[user].music = {
+        on: on !== false,
+        styles: Array.isArray(styles) ? styles.filter((x) => typeof x === 'string' && x.length <= 30).slice(0, 20) : [],
+        custom: String(custom || '').trim().slice(0, 60),
+      };
+    }
     if (Array.isArray(data.tips)) {
       db[user].tips = cleanTips(data.tips);
     }
