@@ -367,8 +367,9 @@ li button.fold{min-width:28px;white-space:nowrap}
 #list.view:not(.future) li>.name{pointer-events:auto}
 #edit .tools>.add svg{width:24px;height:24px}
 #edit .tools>.add:disabled{opacity:.35}
-#dialog #addDone[hidden]{display:none}
-#dialog #addDone{flex:1 1 100%}
+#list li.draft input{flex:1;min-width:0;font:inherit;padding:6px 8px;border:1px solid var(--accent);border-radius:8px;background:var(--bg);color:var(--text);user-select:text;-webkit-user-select:text}
+#list li.draft button{min-width:36px;font-size:18px;color:var(--mute)}
+#list li.draft button.ok{color:var(--accent)}
 </style>
 </head>
 <body>
@@ -388,7 +389,6 @@ li button.fold{min-width:28px;white-space:nowrap}
     <button class="add" id="asSub" data-tl="asSub" title="Подзадача в конец" aria-label="Подзадача в конец"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18M9 9h12M9 14h12M6 16v3h3M16 16v6M13 19h6"/></svg><span data-t="asSub"></span></button>
     <button class="add" id="toStart" data-tl="toStart" title="В начало списка" aria-label="В начало списка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18M12 8v12M7 13l5-5 5 5"/></svg><span data-t="toStart"></span></button>
     <button class="add" id="toEnd" data-tl="toEnd" title="В конец списка" aria-label="В конец списка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M12 4v12M7 11l5 5 5-5"/></svg><span data-t="toEnd"></span></button>
-    <button class="add" id="addDone" data-t="done" hidden>Готово</button>
     <button type="button" id="addHelp" data-tl="help">?</button>
     <button id="cancel" data-t="cancel">Отмена</button>
   </div>
@@ -639,7 +639,7 @@ let connection;
 function sync(delay = 300) {
   clearTimeout(syncTimer);
   syncTimer = setTimeout(() => {
-    if (sending || dragging) return sync(1000);
+    if (sending || dragging || draft) return sync(1000);
     if (latest && latest !== version) send('list');
   }, delay);
 }
@@ -677,7 +677,9 @@ async function send(action, extra = {}) {
     const r = await fetch('/api', { method: 'POST', signal: abort.signal, body: JSON.stringify({ initData: tg.initData, tz, action, offset, ...extra }) });
     if (!r.ok) throw new Error(t(r.status === 401 ? 'reopen' : 'serverError'));
     const data = await r.json();
-    if (!dragging && !data.same) {
+    if (draft && !data.same) {
+      held = data; // drawn when the new row is closed
+    } else if (!dragging && !data.same) {
       (action === 'undo' || action === 'redo' ? replay : render)(data);
       version = data.version || version;
       shownOffset = asked;
@@ -1177,7 +1179,7 @@ function holdToDrag(li, list) {
 
   li.onpointerdown = (e) => {
     dragged = false;
-    if (e.button !== 0 || dragging || e.target.closest('.guard')) return;
+    if (e.button !== 0 || dragging || draft || e.target.closest('.guard')) return;
     // past days are read-only; in a future day only the tasks planned for it can be moved
     if (offset < 0 || (offset > 0 && !li.classList.contains('editable'))) return;
     const mouse = e.pointerType === 'mouse';
@@ -1210,51 +1212,17 @@ function holdToDrag(li, list) {
 addEventListener('touchmove', (e) => { if (dragging) e.preventDefault(); }, { passive: false });
 
 let current;
-// preset: the place chosen in the name window, as [sub, atStart, caption]; without it the window offers the choice
-function openDialog(task, preset) {
+function openDialog(task) {
   current = task;
-  chosenPlace = preset;
   $('after').textContent = task ? t('after', { name: task.name }) : t('newTask');
   for (const id of ['asTask', 'asFirst', 'asSub']) $(id).hidden = !task;
   for (const id of ['toStart', 'toEnd']) $(id).hidden = !!task;
   $('newName').value = '';
   showAddHelp(false);
-  if (preset) {
-    for (const id of ['asTask', 'asFirst', 'asSub', 'toStart', 'toEnd']) $(id).hidden = true;
-    if (preset[0]) $('after').textContent = t(preset[2]) + ': ' + t('quoted', { name: task.name });
-  }
-  $('addDone').hidden = !preset;
-  $('addHelp').hidden = !!preset;
   $('asSub').disabled = task?.level >= 3;
   $('asFirst').disabled = task?.level >= 3;
   $('dialog').showModal();
-  placeDialog(task, preset);
   $('newName').focus();
-}
-// With a chosen place the window opens where the new row will appear, but never
-// low on the screen: the keyboard takes the lower half.
-function placeDialog(task, preset) {
-  const dialog = $('dialog');
-  dialog.style.margin = ''; // the usual centred window
-  if (!preset) return;
-  const rows = visibleRows();
-  let i = rows.findIndex((x) => x.dataset.id === task.id);
-  if (i < 0) return;
-  const [sub, atStart] = preset;
-  // a subtask at the start goes right under its task, everything else under the whole branch
-  if (!(sub && atStart)) while (+rows[i + 1]?.dataset.level > task.level) i++;
-  const row = rows[i];
-  const lowest = Math.max(innerHeight / 2 - dialog.offsetHeight, 8);
-  // scroll the list first, so that the tasks around the place stay in sight above the window
-  const excess = row.getBoundingClientRect().bottom - lowest;
-  if (excess > 0) {
-    const before = scrollY;
-    document.body.style.paddingBottom = innerHeight + 'px'; // room to lift even the last rows
-    scrollBy(0, excess);
-    dialog.addEventListener('close', () => { document.body.style.paddingBottom = ''; scrollTo(0, before); }, { once: true });
-  }
-  const top = Math.max(Math.min(row.getBoundingClientRect().bottom, lowest), 8);
-  dialog.style.margin = `${Math.round(top)}px auto auto`;
 }
 
 // icon: circular arrows with the period, date and time
@@ -1480,20 +1448,65 @@ $('edit').onkeydown = (e) => {
   if (e.target.id === 'editName' || e.ctrlKey || e.metaKey) { e.preventDefault(); saveEdit(); }
 };
 
-let chosenPlace;
-$('addDone').onclick = () => addAfter(chosenPlace[0], chosenPlace[1]);
-// from the name window: keep what was typed there, then ask for the new name
-for (const [id, preset] of [['editTask', [false, false, 'asTask']], ['editFirst', [true, true, 'asFirst']], ['editSub', [true, false, 'asSub']]]) {
+// From the name window: a new row appears right in the tree and the name is typed into it.
+let draft; // the row being typed; while it is open the list is not redrawn
+let held; // an answer of the server that waits for the row to close
+function startDraft(task, sub, atStart) {
+  if (sub && collapsed.delete(task.id)) { saveView(); applyView(); }
+  const rows = [...$('list').children].filter((x) => x.dataset.id);
+  let i = rows.findIndex((x) => x.dataset.id === task.id);
+  if (i < 0) return;
+  // a subtask at the start goes right under its task, everything else under the whole branch
+  if (!(sub && atStart)) while (+rows[i + 1]?.dataset.level > task.level) i++;
+  const level = task.level + (sub ? 1 : 0);
+  const li = el('li', { className: 'draft' });
+  li.dataset.level = level;
+  li.style.paddingLeft = level * 22 + 'px';
+  const input = el('input', { maxLength: 100, placeholder: t('namePlaceholder'), ariaLabel: t('namePlaceholder'), enterKeyHint: 'done' });
+  const close = (save) => {
+    const name = input.value.trim();
+    draft = null;
+    li.remove();
+    document.body.style.paddingBottom = '';
+    drawTree();
+    const waiting = held;
+    held = null;
+    if (waiting) render(waiting);
+    if (save && name) send('add', { name, sub, atStart, id: task.id });
+  };
+  input.onkeydown = (e) => {
+    if (e.key === 'Escape') close(false);
+    if (e.key === 'Enter' && !e.repeat && !e.isComposing) { e.preventDefault(); close(true); }
+  };
+  li.append(el('span', { className: 'guard' }), input,
+    el('button', { textContent: '✓', ariaLabel: t('done'), className: 'ok', onclick: () => close(true) }),
+    el('button', { textContent: '✕', ariaLabel: t('cancel'), onclick: () => close(false) }));
+  rows[i].after(li);
+  draft = { li, close };
+  drawTree();
+  input.focus({ preventScroll: true }); // at once, inside the tap, so that the keyboard opens
+  // the keyboard takes the lower half of the screen: lift the row above it
+  const excess = li.getBoundingClientRect().bottom - innerHeight * 0.4;
+  if (excess > 0) {
+    document.body.style.paddingBottom = innerHeight + 'px'; // room to lift even the last rows
+    scrollBy(0, excess);
+  }
+}
+// a tap elsewhere only closes the row, keeping the text if there is any
+document.addEventListener('click', (e) => {
+  if (!draft || draft.li.contains(e.target)) return;
+  e.preventDefault();
+  e.stopPropagation();
+  draft.close(true);
+}, true);
+for (const [id, sub, atStart] of [['editTask', false, false], ['editFirst', true, true], ['editSub', true, false]]) {
   $(id).onclick = () => {
     const task = edited;
     const name = $('editName').value.trim();
     const note = $('editNote').value;
     $('edit').close();
-    if (name && (name !== task.name || note !== (task.note || ''))) {
-      send('rename', { id: task.id, name, note });
-      task.name = name;
-    }
-    openDialog(task, preset);
+    startDraft(task, sub, atStart);
+    if (name && (name !== task.name || note !== (task.note || ''))) send('rename', { id: task.id, name, note });
   };
 }
 async function addAfter(sub, atStart = false) {
@@ -1685,7 +1698,6 @@ $('redo').onclick = () => { click(1500, 0.15); send('redo'); };
 $('newName').onkeydown = (e) => {
   if (e.key !== 'Enter' || e.repeat) return;
   e.preventDefault();
-  if (chosenPlace) return addAfter(chosenPlace[0], chosenPlace[1]); // the place is already chosen
   const start = e.ctrlKey || e.metaKey;
   if (!current) return addAfter(false, start); // Ctrl: to the start of the list, Enter or Alt: to the end
   const sub = start || e.altKey;
