@@ -366,6 +366,10 @@ li button.fold{min-width:28px;white-space:nowrap}
 #repeat:focus{outline:none}
 #list.view:not(.future) li>.name{pointer-events:auto}
 #edit .tools>.add svg{width:24px;height:24px}
+/* "+" of an unfinished task: the free places in the tree, one of them is tapped */
+#list li.slot{scroll-margin-bottom:80px}
+#list li.slot button{flex:1;display:flex;align-items:center;gap:8px;min-height:36px;margin:3px 0;padding:0 10px;border:1px dashed rgba(46,182,103,.8);border-radius:10px;background:rgba(46,182,103,.08);color:#1f9d55;font:inherit;text-align:left}
+#list li.slot svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 /* the small buttons next to "+": where the new task goes */
 #pick{position:fixed;z-index:9;display:flex;gap:6px;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.2)}
 #pick button{display:grid;place-items:center;width:42px;height:36px;padding:0;border:1px solid rgba(46,182,103,.4);border-radius:10px;background:rgba(46,182,103,.12);color:#1f9d55}
@@ -644,7 +648,7 @@ let connection;
 function sync(delay = 300) {
   clearTimeout(syncTimer);
   syncTimer = setTimeout(() => {
-    if (sending || dragging || draft) return sync(1000);
+    if (sending || dragging || draft || pick) return sync(1000);
     if (latest && latest !== version) send('list');
   }, delay);
 }
@@ -1233,13 +1237,47 @@ function openDialog(task) {
 
 // Instead of a window: small buttons with the same icons appear next to the tapped "+",
 // and the name is then typed right in the tree.
-let pick; // { bar, anchor } while the buttons are shown
+let pick; // { nodes, anchor, floating } while the buttons or the places are shown
 function closePick() {
-  pick?.bar.remove();
+  if (!pick) return;
+  const { nodes, floating } = pick;
   pick = null;
+  for (const node of nodes) node.remove();
+  if (!floating) drawTree(); // the tree lines went through the places
+}
+// Shows where the new task can go, right in the tree. Without subtasks the start and
+// the end are the same place; on the last level only a task next to this one is possible.
+function openSlots(task, anchor) {
+  if (collapsed.delete(task.id)) { saveView(); applyView(); }
+  const rows = [...$('list').children].filter((x) => x.dataset.id);
+  const i = rows.findIndex((x) => x.dataset.id === task.id);
+  if (i < 0) return;
+  let last = i;
+  while (+rows[last + 1]?.dataset.level > task.level) last++;
+  const slot = (id, sub, atStart) => {
+    const level = task.level + (sub ? 1 : 0);
+    const li = el('li', { className: 'slot' });
+    li.dataset.level = level;
+    li.style.paddingLeft = level * 22 + 'px';
+    const button = el('button', { type: 'button', onclick: () => { closePick(); startDraft(task, sub, atStart); } });
+    button.append($(id).querySelector('svg').cloneNode(true), el('span', { textContent: t(id) }));
+    li.append(button);
+    return li;
+  };
+  const nodes = [];
+  if (task.level < 3 && last > i) {
+    nodes.push(slot('asFirst', true, true));
+    rows[i].after(nodes[0]);
+  }
+  const below = [...(task.level < 3 ? [slot('asSub', true, false)] : []), slot('asTask', false, false)];
+  rows[last].after(...below);
+  pick = { nodes: [...nodes, ...below], anchor, floating: false };
+  drawTree();
+  below.at(-1).scrollIntoView({ block: 'nearest' });
 }
 function openPick(task, anchor) {
   closePick();
+  if (task && !task.done && !task.deferred) return openSlots(task, anchor);
   const places = task
     ? [['asTask', false, false], ['asFirst', true, true], ['asSub', true, false]]
     : [['toStart', false, true], ['toEnd', false, false]];
@@ -1252,7 +1290,7 @@ function openPick(task, anchor) {
     bar.append(button);
   }
   document.body.append(bar);
-  pick = { bar, anchor };
+  pick = { nodes: [bar], anchor, floating: true };
   // left of a task's "+", above the "+" of the bottom panel
   const r = anchor.getBoundingClientRect();
   Object.assign(bar.style, task
@@ -1261,7 +1299,7 @@ function openPick(task, anchor) {
 }
 // a tap elsewhere (or on the same "+" again) only closes the buttons
 document.addEventListener('click', (e) => {
-  if (!pick || pick.bar.contains(e.target)) return;
+  if (!pick || pick.nodes.some((node) => node.contains(e.target))) return;
   const same = e.target.closest('button') === pick.anchor;
   const otherPlus = !same && e.target.closest('.plus, #add');
   closePick();
@@ -1269,7 +1307,8 @@ document.addEventListener('click', (e) => {
   e.preventDefault();
   e.stopPropagation();
 }, true);
-addEventListener('scroll', closePick, { passive: true });
+// the floating buttons do not move with the list
+addEventListener('scroll', () => { if (pick?.floating) closePick(); }, { passive: true });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePick(); });
 
 // icon: circular arrows with the period, date and time
