@@ -616,14 +616,60 @@ function setLang(value) {
 }
 try { setLang(localStorage.getItem('lang') || lang); } catch {}
 
+// Sync with other devices: one open connection brings the version of the list;
+// the list is downloaded only when it differs from what is shown.
+let version = ''; // of the data on the screen
+let shownOffset = 0;
+let latest = ''; // the last version announced by the server
+let sending = 0; // requests in progress: their answer may already bring the news
+let syncTimer;
+let connection;
+function sync(delay = 300) {
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => {
+    if (sending || dragging) return sync(1000);
+    if (latest && latest !== version) send('list');
+  }, delay);
+}
+async function connect(wait = 3000) {
+  connection?.abort();
+  if (document.hidden) return;
+  const own = (connection = new AbortController());
+  try {
+    const r = await fetch('/events', { method: 'POST', signal: own.signal, body: JSON.stringify({ initData: tg.initData }) });
+    if (r.status === 401) return; // the sign-in has expired: the app has to be reopened
+    if (!r.ok) throw new Error(r.status);
+    const reader = r.body.getReader();
+    let text = '';
+    for (const decoder = new TextDecoder(); ;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      const lines = (text + decoder.decode(value, { stream: true })).split('\n');
+      text = lines.pop();
+      const news = lines.filter(Boolean).pop();
+      if (news) { latest = news; sync(); }
+      wait = 3000;
+    }
+  } catch {} // no network: try again later
+  if (own === connection && !document.hidden) setTimeout(() => { if (own === connection) connect(Math.min(wait * 2, 60000)); }, wait);
+}
+
 async function send(action, extra = {}) {
+  // only today's list on the screen may be confirmed as unchanged
+  if (action === 'list' && !offset && !shownOffset) extra = { version, ...extra };
+  const asked = offset;
+  sending++;
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), 20000);
   try {
     const r = await fetch('/api', { method: 'POST', signal: abort.signal, body: JSON.stringify({ initData: tg.initData, tz, action, offset, ...extra }) });
     if (!r.ok) throw new Error(t(r.status === 401 ? 'reopen' : 'serverError'));
     const data = await r.json();
-    if (!dragging) (action === 'undo' || action === 'redo' ? replay : render)(data);
+    if (!dragging && !data.same) {
+      (action === 'undo' || action === 'redo' ? replay : render)(data);
+      version = data.version || version;
+      shownOffset = asked;
+    }
     $('error').textContent = '';
     return true;
   } catch (e) {
@@ -632,6 +678,7 @@ async function send(action, extra = {}) {
     return false;
   } finally {
     clearTimeout(timer);
+    sending--;
   }
 }
 
@@ -1332,7 +1379,8 @@ function saveEdit() {
   const name = $('editName').value.trim();
   if (!name) return $('editName').focus();
   $('edit').close();
-  send('rename', { id: edited.id, name, note: $('editNote').value });
+  const note = $('editNote').value;
+  if (name !== edited.name || note !== (edited.note || '')) send('rename', { id: edited.id, name, note });
 }
 $('editSave').onclick = saveEdit;
 $('duplicate').onclick = () => {
@@ -1563,8 +1611,13 @@ $('newName').onkeydown = (e) => {
   if (sub && $('asSub').disabled) return;
   addAfter(sub, start); // Alt: to the end of the group, Ctrl: to the start
 };
-send('list');
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !dragging) send('list'); });
+send('list').then(() => connect());
+// a hidden app closes its connection; on return it reconnects and checks the version
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return connection?.abort();
+  if (!dragging) send('list');
+  connect();
+});
 </script>
 </body>
 </html>
