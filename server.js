@@ -3,6 +3,13 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const openStorage = require('./storage');
+const { execFileSync } = require('child_process');
+
+// the build of the running server: the last commit at the moment of the start
+let BUILD = 'unknown';
+try {
+  BUILD = execFileSync('git', ['log', '-1', '--format=%h %cd', '--date=format:%Y-%m-%d %H:%M'], { cwd: __dirname, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+} catch {} // no git or not a clone: the app shows "unknown"
 const { LANGS, DEFAULT, translator } = require('./public/i18n');
 const { toEnglish } = require('./translate');
 const { parseTask, due, prune, size, isDone, pausedIds, applyChange, cleanTips, cleanSettings, copyBlock } = require('./tasks');
@@ -55,7 +62,7 @@ function change(user, data, planDate) {
 
 // how often the backup is sent to the chat, in days (0 = never)
 const backupEvery = (u) => u.backupEvery ?? 1;
-const prefs = (u) => ({ keep: keepDays(u), backup: backupEvery(u), toured: !!u.toured, tips: u.tips || null, music: u.music || { on: true, styles: [], custom: '' }, checkStyle: u.checkStyle || 'classic', notify: u.notify !== false, fold: u.fold !== false, pausedButton: u.pausedButton !== false, grip: u.grip !== false, mascot: u.mascot === true, lang: u.lang || DEFAULT, feedback: !!ADMIN_ID });
+const prefs = (u) => ({ keep: keepDays(u), backup: backupEvery(u), build: BUILD, toured: !!u.toured, tips: u.tips || null, music: u.music || { on: true, styles: [], custom: '' }, checkStyle: u.checkStyle || 'classic', notify: u.notify !== false, fold: u.fold !== false, pausedButton: u.pausedButton !== false, grip: u.grip !== false, mascot: u.mascot === true, lang: u.lang || DEFAULT, feedback: !!ADMIN_ID });
 
 // Sync between devices. The version is a fingerprint of everything a device shows for today:
 // it changes with the list, the settings and the day.
@@ -327,7 +334,7 @@ http.createServer((req, res) => {
   }
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   fs.createReadStream(file('public/index.html')).pipe(res);
-}).listen(PORT, () => console.log('Сервер запущен, порт ' + PORT));
+}).listen(PORT, () => console.log(`Сервер запущен, порт ${PORT}, сборка ${BUILD}`));
 
 async function tg(method, body) {
   const r = await fetch(`https://api.telegram.org/bot${TOKEN}/${method}`, {
