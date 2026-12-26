@@ -6,4 +6,4 @@ tasks.json.migrated
 tasks.db*
 node_modules/
 *.patch
-public/mascot.glb
+
