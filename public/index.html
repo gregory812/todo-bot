@@ -573,15 +573,23 @@ let music = { on: true, styles: [], custom: '' };
 const features = { fold: true, pausedButton: true, grip: true, mascot: false }; // optional functions, switched in the settings
 let shownTasks = []; // tasks of the last drawn list
 // what is collapsed and whether paused tasks are hidden is remembered on this device
-let collapsed = new Set();
+// Past days, today and future days are folded independently.
+const FOLD_KEYS = { past: 'collapsedPast', now: 'collapsed', future: 'collapsedFuture' };
+const folds = { past: new Set(), now: new Set(), future: new Set() };
+let collapsed = folds.now; // the set of the day on the screen
 let hidePaused = false;
 try {
-  collapsed = new Set(JSON.parse(localStorage.getItem('collapsed')) || []);
+  for (const [when, key] of Object.entries(FOLD_KEYS)) {
+    // the first time the other days start the same as today
+    const saved = JSON.parse(localStorage.getItem(key) ?? localStorage.getItem('collapsed')) || [];
+    folds[when] = new Set(saved);
+  }
+  collapsed = folds.now;
   hidePaused = localStorage.getItem('hidePaused') === '1';
 } catch {}
 function saveView() {
   try {
-    localStorage.setItem('collapsed', JSON.stringify([...collapsed]));
+    for (const [when, key] of Object.entries(FOLD_KEYS)) localStorage.setItem(key, JSON.stringify([...folds[when]]));
     localStorage.setItem('hidePaused', hidePaused ? '1' : '0');
   } catch {}
 }
@@ -948,6 +956,7 @@ function toast(text) {
 function render(data) {
   closePick();
   if (draft?.editor) closeEdit();
+  collapsed = folds[offset < 0 ? 'past' : offset > 0 ? 'future' : 'now'];
   if (data.lang && data.lang !== lang) setLang(data.lang);
   if (data.keep !== undefined) keep = data.keep;
   if (data.backup !== undefined) backup = data.backup;
