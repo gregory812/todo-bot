@@ -67,6 +67,35 @@ const CHECK_STYLES = ['classic', 'square', 'blue', 'purple', 'gold', 'outline', 
 // own notes and advice: at most 30 non-empty strings of up to 300 characters
 const cleanTips = (tips) => tips.filter((x) => typeof x === 'string' && x.trim()).slice(0, 30).map((x) => x.trim().slice(0, 300));
 
+const { LANGS } = require('./public/i18n');
+
+const MOODS = ['energetic', 'calm', 'focus', 'happy', 'motivational', 'workout', 'relaxing', 'sleep', 'morning', 'epic'];
+// Valid settings of a request or of a backup file, under the names they are stored with;
+// a missing or wrong value is left out, so the current one stays.
+function cleanSettings(data) {
+  const out = {};
+  if ([0, 7, 30, 90, 365].includes(data.keep)) out.keep = data.keep;
+  if ([0, 1, 3, 7, 30].includes(data.backup)) out.backupEvery = data.backup;
+  if (LANGS.includes(data.lang)) out.lang = data.lang;
+  if (CHECK_STYLES.includes(data.checkStyle)) out.checkStyle = data.checkStyle;
+  for (const flag of ['notify', 'fold', 'pausedButton', 'grip', 'mascot']) if (typeof data[flag] === 'boolean') out[flag] = data[flag];
+  // music search: is the button shown, and which styles are added to the query
+  if (data.music) {
+    const { on, styles, custom, western, useName, instrumental, mood, ask } = data.music;
+    out.music = {
+      on: on !== false,
+      ask: ask === true,
+      western: western === true,
+      useName: useName !== false,
+      instrumental: instrumental === true,
+      mood: MOODS.includes(mood) ? mood : '',
+      styles: Array.isArray(styles) ? styles.filter((x) => typeof x === 'string' && x.length <= 30).slice(0, 40) : [],
+      custom: String(custom || '').trim().slice(0, 60),
+    };
+  }
+  return out;
+}
+
 function applyChange(tasks, { action, id, name, daily, sub, beforeId, parentId, level: wanted, atStart, every, weekdays, date, time, note }, day, planDate) {
   const clean = String(name || '').trim().slice(0, 100);
   const i = tasks.findIndex((t) => t.id === id);
@@ -181,4 +210,4 @@ function copyBlock(source, id) {
     ({ ...t, id: crypto.randomUUID(), level: t.level - source[i].level, done_on: null }));
 }
 
-module.exports = { copyBlock, CHECK_STYLES, cleanTips, parseTask, due, prune, size, isDone, planned, pausedIds, applyChange };
+module.exports = { cleanSettings, copyBlock, CHECK_STYLES, cleanTips, parseTask, due, prune, size, isDone, planned, pausedIds, applyChange };

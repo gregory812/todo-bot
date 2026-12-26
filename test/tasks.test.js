@@ -185,3 +185,11 @@ test('copyBlock takes a past task with subtasks to the top level, unfinished', (
   assert.notEqual(copy[0].id, 'b');
   assert.deepEqual(copyBlock(source, 'none'), []);
 });
+
+test('only valid settings are taken, under their stored names', () => {
+  const { cleanSettings } = require('../tasks');
+  assert.deepStrictEqual(cleanSettings({ backup: 7, lang: 'en', mascot: true, notify: 'no', checkStyle: 'x' }),
+    { backupEvery: 7, lang: 'en', mascot: true });
+  assert.deepStrictEqual(cleanSettings({}), {});
+  assert.strictEqual(cleanSettings({ music: { mood: 'x' } }).music.mood, '');
+});
