@@ -87,6 +87,7 @@
     camera.updateProjectionMatrix();
     model.duration = dance.duration;
     model.aspect = (dance.right - dance.left) / model.height;
+    model.middle = -dance.left / (dance.right - dance.left); // where the figure stands on the canvas
   }
 
   function build() {
@@ -315,7 +316,8 @@
     const follow = () => {
       rect = getRect() || rect; // a row that is gone leaves the mascot where it was
       const top = rect.bottom - height * (model ? 1 : 0.95);
-      canvas.style.left = rect.left + rect.width * 0.5 - (model ? width / 2 : width / 4) + 'px';
+      // rect.left is the right edge of the checkbox: the figure stands next to it
+      canvas.style.left = rect.left + height * 0.45 - width * (model ? model.middle : 0.25) + 'px';
       canvas.style.top = top + 'px';
       // it goes under the pinned header together with its row
       const head = document.querySelector('.head').getBoundingClientRect().bottom;

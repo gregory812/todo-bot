@@ -911,7 +911,12 @@ const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 function showMascot(li, happy) {
   if (!happy || !features.mascot || calm()) return Dancer.stop();
   const { id } = li.dataset; // the row is looked up every frame: redrawing replaces it
-  Dancer.show(() => $('list').querySelector(`li[data-id="${id}"]:not(.folded)`)?.getBoundingClientRect());
+  Dancer.show(() => {
+    const box = $('list').querySelector(`li[data-id="${id}"]:not(.folded) input[type=checkbox]`);
+    if (!box) return;
+    const row = box.closest('li').getBoundingClientRect();
+    return { left: box.getBoundingClientRect().right, top: row.top, bottom: row.bottom, height: row.height };
+  });
 }
 
 function celebrate(level, box) {
