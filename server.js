@@ -148,9 +148,10 @@ function apply(user, data) {
     // own notes and advice; until the first change the built-in ones are shown
     // music search: is the button shown, and which styles are added to the query
     if (data.music) {
-      const { on, styles, custom, western, useName, instrumental, mood } = data.music;
+      const { on, styles, custom, western, useName, instrumental, mood, ask } = data.music;
       db[user].music = {
         on: on !== false,
+        ask: ask === true,
         western: western === true,
         useName: useName !== false,
         instrumental: instrumental === true,

@@ -74,6 +74,8 @@
     moodEnergetic: ['Бодрое', 'Бадьорий', 'Energetic'],
     moodCalm: ['Спокойное', 'Спокійний', 'Calm'],
     moodFocus: ['Для концентрации', 'Для концентрації', 'For focus'],
+    musicAsk: ['Открывать это окно перед поиском', 'Відкривати це вікно перед пошуком', 'Open this window before searching'],
+    musicSearch: ['Искать', 'Шукати', 'Search'],
     language: ['Язык', 'Мова', 'Language'],
     feedback: ['💬 Отзыв', '💬 Відгук', '💬 Feedback'],
     tutorial: ['❓ Обучение', '❓ Навчання', '❓ Tour'],
