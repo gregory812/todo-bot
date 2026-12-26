@@ -213,8 +213,6 @@ li.folded{display:none}
 #list li>.copy{opacity:1;visibility:visible;filter:none;color:var(--accent);font-size:20px;min-width:36px}
 .toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);z-index:20;background:var(--text);color:var(--bg);padding:8px 14px;border-radius:10px;white-space:nowrap}
 #dialog.clear::backdrop{background:transparent}
-#dialog .row{gap:8px}
-#dialog .add{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;height:auto;min-height:64px;min-width:0;padding:6px 4px;font-size:12px;line-height:1.2;text-align:center}
 #dialog .add[hidden]{display:none}
 #repeat{overflow-y:auto}
 #repeat input[id=fullName],#repeat textarea{box-sizing:border-box;width:100%;font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}
@@ -347,10 +345,12 @@ li button.fold{min-width:28px;white-space:nowrap}
 #checkStyles button{display:flex;align-items:center;gap:12px;width:100%;min-height:42px;padding:4px 10px;border:2px solid transparent;border-radius:8px;background:none;color:inherit;font:inherit;text-align:left}
 #checkStyles button[aria-pressed=true]{border-color:var(--accent)}
 #checkClose{flex:1}
-#dialog #after,#dialog .add span{display:none}
-#dialog.help #after,#dialog.help .add span{display:block}
-#dialog #cancel,#dialog #addHelp{flex:0 0 auto;min-width:40px;height:32px;color:var(--mute)}
-#dialog #addHelp{margin-right:auto;width:28px;min-width:28px;height:28px;align-self:center;border:1px solid var(--line);border-radius:50%;padding:0}
+#dialog .add span{display:none;font-size:12px;line-height:1.2;text-align:center}
+#dialog.help .add{height:auto;min-height:64px;min-width:0;padding:6px 4px}
+#dialog.help .add span{display:block}
+#dialog .row{position:relative}
+#dialog #cancel{height:32px}
+#dialog #addHelp{position:absolute;left:0;bottom:2px;width:28px;min-width:28px;height:28px;padding:0;border:1px solid var(--line);border-radius:50%;color:var(--mute)}
 #dialog.help #addHelp{color:var(--accent);border-color:var(--accent)}
 #dialog #opacity{-webkit-appearance:none;appearance:none;display:block;width:100%;height:20px;margin:4px 0 0;padding:0;border:0;background:transparent;opacity:.45}
 #opacity::-webkit-slider-runnable-track{height:2px;border-radius:1px;background:var(--line)}
@@ -361,7 +361,6 @@ li button.fold{min-width:28px;white-space:nowrap}
 #edit .tools>#editDuplicate,#edit .tools>#musicFind{border:1px solid var(--line);color:var(--accent)}
 #edit .tools>#musicFind[hidden]{display:none}
 #edit .tools>#editRemove{height:40px}
-#dialog #cancel{align-self:center}
 #repeat{padding-bottom:0}
 #repeat .row:last-child{position:sticky;bottom:0;z-index:1;background:inherit;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
 </style>
@@ -375,8 +374,8 @@ li button.fold{min-width:28px;white-space:nowrap}
 </footer>
 <dialog id="dialog">
   <p id="after"></p>
-  <input id="newName" data-tl="namePlaceholder" maxlength="100">
-  <input type="range" id="opacity" data-tl="opacity" min="20" max="100" step="5">
+  <input id="newName" data-tp="namePlaceholder" data-tl="namePlaceholder" placeholder="Что нужно сделать" maxlength="100">
+  <input type="range" id="opacity" data-tl="opacity" min="50" max="100" step="5">
   <div class="row">
     <button class="add" id="asTask" data-tl="asTask" title="Задача" aria-label="Задача"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h8M17 12v8M13 16h8"/></svg><span data-t="asTask"></span></button>
     <button class="add" id="asFirst" data-tl="asFirst" title="Подзадача в начало" aria-label="Подзадача в начало"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18M6 7v3h3M16 7v6M13 10h6M9 16h12M9 21h12"/></svg><span data-t="asFirst"></span></button>
@@ -384,7 +383,7 @@ li button.fold{min-width:28px;white-space:nowrap}
     <button class="add" id="toStart" data-tl="toStart" title="В начало списка" aria-label="В начало списка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18M12 8v12M7 13l5-5 5 5"/></svg><span data-t="toStart"></span></button>
     <button class="add" id="toEnd" data-tl="toEnd" title="В конец списка" aria-label="В конец списка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M12 4v12M7 11l5 5 5-5"/></svg><span data-t="toEnd"></span></button>
     <button type="button" id="addHelp" data-tl="help">?</button>
-    <button id="cancel" data-tl="cancel">✕</button>
+    <button id="cancel" data-t="cancel">Отмена</button>
   </div>
 </dialog>
 <dialog id="repeat">
@@ -1378,10 +1377,9 @@ $('asTask').onclick = () => addAfter(false);
 $('asSub').onclick = () => addAfter(true);
 $('asFirst').onclick = () => addAfter(true, true);
 $('cancel').onclick = () => $('dialog').close();
-// the window is wordless until the "?" is pressed
+// the "?" shows captions inside the buttons
 function showAddHelp(on) {
   $('dialog').classList.toggle('help', on);
-  $('newName').placeholder = on ? t('namePlaceholder') : '';
 }
 $('addHelp').onclick = () => showAddHelp(!$('dialog').classList.contains('help'));
 // a see-through window lets the tree be checked while typing; the value is remembered on this device
@@ -1390,7 +1388,7 @@ function setOpacity(value) {
   $('dialog').classList.toggle('clear', value < 100); // without the dark veil behind it
 }
 let opacity = 100;
-try { opacity = +localStorage.getItem('opacity') || 100; } catch {}
+try { opacity = Math.max(+localStorage.getItem('opacity') || 100, 50); } catch {}
 $('opacity').value = opacity;
 setOpacity(opacity);
 $('opacity').oninput = () => {
