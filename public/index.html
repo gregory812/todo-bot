@@ -1451,14 +1451,18 @@ $('edit').onkeydown = (e) => {
 // From the name window: a new row appears right in the tree and the name is typed into it.
 let draft; // the row being typed; while it is open the list is not redrawn
 let held; // an answer of the server that waits for the row to close
+// without a task the row goes to the start or the end of the whole list
 function startDraft(task, sub, atStart) {
   if (sub && collapsed.delete(task.id)) { saveView(); applyView(); }
   const rows = [...$('list').children].filter((x) => x.dataset.id);
-  let i = rows.findIndex((x) => x.dataset.id === task.id);
-  if (i < 0) return;
-  // a subtask at the start goes right under its task, everything else under the whole branch
-  if (!(sub && atStart)) while (+rows[i + 1]?.dataset.level > task.level) i++;
-  const level = task.level + (sub ? 1 : 0);
+  let i = -1;
+  if (task) {
+    i = rows.findIndex((x) => x.dataset.id === task.id);
+    if (i < 0) return;
+    // a subtask at the start goes right under its task, everything else under the whole branch
+    if (!(sub && atStart)) while (+rows[i + 1]?.dataset.level > task.level) i++;
+  }
+  const level = (task?.level || 0) + (sub ? 1 : 0);
   const li = el('li', { className: 'draft' });
   li.dataset.level = level;
   li.style.paddingLeft = level * 22 + 'px';
@@ -1472,7 +1476,7 @@ function startDraft(task, sub, atStart) {
     const waiting = held;
     held = null;
     if (waiting) render(waiting);
-    if (save && name) send('add', { name, sub, atStart, id: task.id });
+    if (save && name) send('add', { name, sub, atStart, id: task?.id });
   };
   input.onkeydown = (e) => {
     if (e.key === 'Escape') close(false);
@@ -1481,7 +1485,9 @@ function startDraft(task, sub, atStart) {
   li.append(el('span', { className: 'guard' }), input,
     el('button', { textContent: '✓', ariaLabel: t('done'), className: 'ok', onclick: () => close(true) }),
     el('button', { textContent: '✕', ariaLabel: t('cancel'), onclick: () => close(false) }));
-  rows[i].after(li);
+  if (task) rows[i].after(li);
+  else if (atStart) $('list').prepend(li);
+  else $('list').append(li);
   draft = { li, close };
   drawTree();
   input.focus({ preventScroll: true }); // at once, inside the tap, so that the keyboard opens
@@ -1516,9 +1522,15 @@ async function addAfter(sub, atStart = false) {
   if (sub && collapsed.delete(current.id)) saveView();
   await send('add', { name, sub, atStart, id: current?.id });
 }
-$('asTask').onclick = () => addAfter(false);
-$('asSub').onclick = () => addAfter(true);
-$('asFirst').onclick = () => addAfter(true, true);
+// with an empty field a button of the "+" window moves the typing to the tree
+function choosePlace(sub, atStart = false) {
+  if ($('newName').value.trim()) return addAfter(sub, atStart);
+  $('dialog').close();
+  startDraft(current, sub, atStart);
+}
+$('asTask').onclick = () => choosePlace(false);
+$('asSub').onclick = () => choosePlace(true);
+$('asFirst').onclick = () => choosePlace(true, true);
 $('cancel').onclick = () => $('dialog').close();
 // the "?" shows captions inside the buttons
 function showAddHelp(on) {
@@ -1691,8 +1703,8 @@ function travel(days) {
 $('prevDay').onclick = () => travel(offset - 1);
 $('nextDay').onclick = () => travel(offset + 1);
 $('today').onclick = () => { if (offset) travel(0); };
-$('toStart').onclick = () => addAfter(false, true);
-$('toEnd').onclick = () => addAfter(false);
+$('toStart').onclick = () => choosePlace(false, true);
+$('toEnd').onclick = () => choosePlace(false);
 $('undo').onclick = () => { click(1000, 0.15); send('undo'); };
 $('redo').onclick = () => { click(1500, 0.15); send('redo'); };
 $('newName').onkeydown = (e) => {
