@@ -155,8 +155,8 @@ function apply(user, data) {
         western: western === true,
         useName: useName !== false,
         instrumental: instrumental === true,
-        mood: ['energetic', 'calm', 'focus'].includes(mood) ? mood : '',
-        styles: Array.isArray(styles) ? styles.filter((x) => typeof x === 'string' && x.length <= 30).slice(0, 20) : [],
+        mood: ['energetic', 'calm', 'focus', 'happy', 'motivational', 'workout', 'relaxing', 'sleep', 'morning', 'epic'].includes(mood) ? mood : '',
+        styles: Array.isArray(styles) ? styles.filter((x) => typeof x === 'string' && x.length <= 30).slice(0, 40) : [],
         custom: String(custom || '').trim().slice(0, 60),
       };
     }

@@ -177,7 +177,9 @@ footer .history{width:36px;min-width:0}
 #edit .tools{display:flex;gap:8px;margin:4px 0}
 #musicFind{min-width:44px;border:1px solid var(--line);border-radius:8px}
 #musicFind[hidden]{display:none}
-#musicStyleList{grid-template-columns:repeat(3,1fr);margin:8px 0}
+#musicStyleList .choices{grid-template-columns:repeat(3,1fr);margin:4px 0 8px}
+#musicStyleList summary{cursor:pointer;min-height:30px;line-height:30px}
+#musicDialog{max-height:94dvh;overflow-y:auto}
 #duplicate{flex:1;border:1px solid var(--line);border-radius:8px;min-height:36px}
 #editRemove{flex:none;width:52px;height:36px;border-radius:8px}
 #editRemove svg{width:20px;height:20px}
@@ -441,7 +443,7 @@ if (!Element.prototype.replaceChildren) {
   <label class="opt"><span data-t="musicInstrumental"></span><input type="checkbox" id="musicInstrumental"></label>
   <label class="opt"><span data-t="musicMood"></span><select id="musicMood"></select></label>
   <p class="title" data-t="musicStyles"></p>
-  <div class="choices" id="musicStyleList"></div>
+  <div id="musicStyleList"></div>
   <input id="musicCustom" data-tp="musicCustom" maxlength="60">
   <p class="hint" data-t="musicHint"></p>
   <div class="row"><button class="add" id="musicGo" data-t="musicSearch" hidden></button><button id="musicClose" data-t="close"></button></div>
@@ -1177,7 +1179,14 @@ $('repeatClose').onclick = () => $('repeat').close();
 let edited;
 
 // music for a task: a search in YouTube Music by the task name and the chosen styles
-const MUSIC_STYLES = ['Lo-fi', 'Classical', 'Jazz', 'Ambient', 'Rock', 'Pop', 'Electronic', 'Hip-hop'];
+const MUSIC_STYLES = {
+  groupFocus: ['Lo-fi', 'Chillhop', 'Classical', 'Piano', 'Jazz', 'Ambient', 'Post-rock', 'Soundtrack'],
+  groupActive: ['Rock', 'Pop', 'Electronic', 'Hip-hop', 'House', 'Drum and Bass', 'Funk', 'Disco', 'Metal'],
+  groupRest: ['Chillout', 'Bossa Nova', 'Acoustic', 'New Age'],
+  groupMood: ['Indie', 'Soul', 'Blues', 'Synthwave', 'Reggae', '80s'],
+};
+const MUSIC_MOODS = ['energetic', 'calm', 'focus', 'happy', 'motivational', 'workout', 'relaxing', 'sleep', 'morning', 'epic'];
+const openGroups = new Set(); // groups the user has unfolded
 const MUSIC_FLAGS = [['musicAsk', 'ask'], ['musicUseName', 'useName'], ['musicWestern', 'western'], ['musicInstrumental', 'instrumental']];
 const saveMusic = (change) => {
   music = { ...music, ...change };
@@ -1185,16 +1194,26 @@ const saveMusic = (change) => {
 };
 function fillMusic() {
   for (const [id, key] of MUSIC_FLAGS) $(id).checked = key === 'useName' ? music.useName !== false : !!music[key];
-  $('musicMood').replaceChildren(...[['', 'moodAny'], ['energetic', 'moodEnergetic'], ['calm', 'moodCalm'], ['focus', 'moodFocus']]
-    .map(([value, key]) => el('option', { value, textContent: t(key), selected: value === (music.mood || '') })));
+  $('musicMood').replaceChildren(...['', ...MUSIC_MOODS].map((value) => {
+    const key = 'mood' + (value ? value[0].toUpperCase() + value.slice(1) : 'Any');
+    return el('option', { value, textContent: t(key), selected: value === (music.mood || '') });
+  }));
   $('musicOn').checked = music.on;
   $('musicCustom').value = music.custom;
-  $('musicStyleList').replaceChildren(...MUSIC_STYLES.map((style) => {
-    const on = music.styles.includes(style);
-    return el('button', { textContent: style, className: on ? 'active' : '', ariaPressed: String(on), onclick: () => {
-      saveMusic({ styles: on ? music.styles.filter((x) => x !== style) : [...music.styles, style] });
-      fillMusic();
-    } });
+  $('musicStyleList').replaceChildren(...Object.entries(MUSIC_STYLES).map(([group, styles]) => {
+    const chosen = styles.filter((x) => music.styles.includes(x)).length;
+    const box = el('details', { open: openGroups.has(group) });
+    box.ontoggle = () => (box.open ? openGroups.add(group) : openGroups.delete(group));
+    const grid = el('div', { className: 'choices' });
+    grid.append(...styles.map((style) => {
+      const on = music.styles.includes(style);
+      return el('button', { textContent: style, className: on ? 'active' : '', ariaPressed: String(on), onclick: () => {
+        saveMusic({ styles: on ? music.styles.filter((x) => x !== style) : [...music.styles, style] });
+        fillMusic();
+      } });
+    }));
+    box.append(el('summary', { textContent: t(group) + (chosen ? ` (${chosen})` : '') }), grid);
+    return box;
   }));
 }
 // from the settings the window only changes the settings, from a task it also starts the search
