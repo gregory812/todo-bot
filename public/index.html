@@ -361,7 +361,7 @@ html{scroll-padding-top:56px}
 #opacity::-moz-range-track{height:2px;background:var(--line)}
 #opacity::-moz-range-thumb{width:12px;height:12px;border:0;background:var(--mute)}
 #edit .tools>button{flex:1 1 0;width:auto;min-width:0;height:40px;margin:0;padding:0;border-radius:8px;font-size:20px}
-#edit .tools>#editDuplicate,#edit .tools>#musicFind{border:1px solid var(--line);color:var(--accent)}
+#edit .tools>#editPause,#edit .tools>#musicFind{border:1px solid var(--line);color:var(--accent)}
 #edit .tools>#musicFind[hidden]{display:none}
 #edit .tools>#editRemove{height:40px}
 #repeat{padding-bottom:0}
@@ -370,9 +370,11 @@ html{scroll-padding-top:56px}
 #list.view:not(.future) li>.name{pointer-events:auto}
 /* editing in the tree */
 #list li.editing{display:none}
+#list #edit #editPause[hidden]{display:none}
 #list li.editor{display:block;scroll-margin-bottom:80px}
 #list #edit{position:static;display:flex;flex-wrap:wrap;gap:6px;width:100%;max-width:none;max-height:none;margin:4px 0;padding:8px;border:1px solid var(--accent);border-radius:12px;background:var(--bg);color:var(--text);box-shadow:none;opacity:1}
 #list #edit input,#list #edit textarea{width:100%;margin:0;user-select:text;-webkit-user-select:text}
+#list #edit #editPause svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #list #edit .tools:has(#editTask){display:none} /* "+" of the row does this */
 #list #edit .tools,#list #edit .row{display:flex;gap:6px;margin:0;padding:0;border:0}
 #list #edit .tools{flex:3 1 0}
@@ -525,7 +527,7 @@ if (!Element.prototype.replaceChildren) {
     <button class="add" id="editSub" data-tl="asSub" title="Подзадача в конец" aria-label="Подзадача в конец"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18M9 9h12M9 14h12M6 16v3h3M16 16v6M13 19h6"/></svg></button>
   </div>
   <div class="tools">
-    <button id="editDuplicate" data-tl="duplicate">⧉</button>
+    <button id="editPause"></button>
     <button id="musicFind" data-tl="musicFind">🎵</button>
     <button class="add danger" id="editRemove" data-tl="remove" title="Удалить" aria-label="Удалить"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 3h4M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
   </div>
@@ -1557,7 +1559,11 @@ function openEdit(task) {
   openRow(task);
 }
 // The fields and buttons of #edit are shown right in the tree, in place of the task's row.
+const PAUSE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>';
+const PLAY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>';
 function openRow(task) {
+  const label = t(task.deferred ? 'resume' : 'postpone');
+  Object.assign($('editPause'), { title: label, ariaLabel: label, hidden: offset !== 0, innerHTML: task.deferred ? PLAY_ICON : PAUSE_ICON });
   const row = [...$('list').children].find((x) => x.dataset.id === task.id);
   if (!row) return;
   const li = el('li', { className: 'editor' });
@@ -1595,7 +1601,7 @@ function saveEdit() {
   if (!name) return $('editName').focus();
   closeEdit();
   const note = $('editNote').value;
-  if (name !== edited.name || note !== (edited.note || '')) send('rename', { id: edited.id, name, note });
+  if (name !== edited.name || note !== (edited.note || '')) return send('rename', { id: edited.id, name, note });
 }
 $('editSave').onclick = saveEdit;
 $('duplicate').onclick = () => {
@@ -1618,9 +1624,11 @@ $('tipAdd').onclick = async () => {
 };
 $('editCancel').onclick = () => closeEdit();
 // deletes at once, like the button in the repeat dialog: undo brings the task back
-$('editDuplicate').onclick = () => {
-  closeEdit();
-  send('duplicate', { id: edited.id, name: $('editName').value, note: $('editNote').value });
+$('editPause').onclick = async () => {
+  const { id } = edited;
+  if (!$('editName').value.trim()) return $('editName').focus();
+  await saveEdit(); // the typed text first
+  send('defer', { id });
 };
 $('editRemove').onclick = () => {
   closeEdit();
