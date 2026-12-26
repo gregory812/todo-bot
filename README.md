@@ -175,3 +175,7 @@ The database is encrypted with AES-256-GCM, but whoever runs the server can read
 ### Приватность
 
 База зашифрована AES-256-GCM, но тот, кто управляет сервером, может прочитать данные. **Файлы бэкапа не зашифрованы.** При поиске музыки запрос уходит в YouTube Music, а с включённым переводом названия дел получает ещё и MyMemory. Не используйте это для личных дел.
+
+## Deploy check
+
+After an update restart the server and compare the build number in the settings (⚙) with `git log -1 --oneline`.
