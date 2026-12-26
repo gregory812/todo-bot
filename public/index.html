@@ -717,7 +717,8 @@ async function send(action, extra = {}) {
     if (draft && !data.same) {
       held = data; // drawn when the new row is closed
     } else if (!dragging && !data.same) {
-      (action === 'undo' || action === 'redo' ? replay : render)(data);
+      if (action === 'undo' || action === 'redo') await scrollAndReplay(data);
+      else render(data);
       version = data.version || version;
       shownOffset = asked;
     }
@@ -751,23 +752,56 @@ function stayed(a, b) {
 }
 
 // Animated undo and redo: items are "dragged" back to their places
-// If nothing that undo or redo changed is on the screen, scrolls there. The old positions
-// are moved by the same distance, so the animation shows only the real changes.
-function showChange(before, was, snapshot) {
-  const after = snapshot();
-  const order = stayed([...before.keys()].filter((id) => after.has(id)), [...after.keys()].filter((id) => before.has(id)));
-  const is = new Map(shownTasks.map((x) => [x.id, JSON.stringify(x)]));
-  const rects = [
-    ...[...after].filter(([id, now]) => !before.has(id) || !order.has(id) || was.get(id) !== is.get(id)).map(([, now]) => now.rect),
-    ...[...before].filter(([id]) => !after.has(id)).map(([, old]) => old.rect),
-  ];
+// The first place on the screen that undo or redo is going to change, found before it is drawn:
+// nothing if one of the changes can already be seen.
+function changeTop(data) {
+  const rows = new Map(visibleRows().map((x) => [x.dataset.id, x]));
+  const was = new Map(shownTasks.map((x) => [x.id, JSON.stringify(x)]));
+  const is = new Map(data.tasks.map((x) => [x.id, JSON.stringify(x)]));
+  const order = stayed([...was.keys()].filter((id) => is.has(id)), [...is.keys()].filter((id) => was.has(id)));
+  const rects = [];
+  let before; // the closest row above, where a restored task is going to appear
+  for (const task of data.tasks) {
+    const row = rows.get(task.id);
+    if (was.get(task.id) !== is.get(task.id) || !order.has(task.id)) {
+      const rect = (row || before || rows.values().next().value)?.getBoundingClientRect();
+      if (rect) rects.push(rect);
+    }
+    if (row) before = row;
+  }
+  for (const [id, row] of rows) if (!is.has(id)) rects.push(row.getBoundingClientRect());
   const top = document.querySelector('.head').getBoundingClientRect().bottom;
   const bottom = document.querySelector('footer').getBoundingClientRect().top;
-  if (!rects.length || rects.some((r) => r.bottom > top && r.top < bottom)) return;
+  return rects.length && !rects.some((r) => r.bottom > top && r.top < bottom) ? rects[0].top : null;
+}
+// scrolls softly and resolves when the screen has arrived
+function glideTo(target) {
   const start = scrollY;
-  scrollBy(0, rects[0].top - innerHeight * 0.4);
-  const moved = scrollY - start;
-  for (const old of before.values()) old.rect = new DOMRect(old.rect.x, old.rect.y - moved, old.rect.width, old.rect.height);
+  const end = Math.max(0, Math.min(target, document.documentElement.scrollHeight - innerHeight));
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return scrollTo(0, end);
+  const time = Math.min(1100, 450 + Math.abs(end - start) / 3);
+  return new Promise((done) => {
+    let began;
+    const step = (now) => {
+      began ??= now;
+      const x = Math.min(1, (now - began) / time);
+      scrollTo(0, start + (end - start) * (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2));
+      if (x < 1) requestAnimationFrame(step);
+      else setTimeout(done, 150); // a short pause to look at the place
+    };
+    requestAnimationFrame(step);
+  });
+}
+// one undo after another, so that quick taps do not overtake each other
+let replaying = Promise.resolve();
+function scrollAndReplay(data) {
+  replaying = replaying.then(async () => {
+    const top = changeTop(data);
+    if (top !== null) await glideTo(scrollY + top - innerHeight * 0.4);
+    if (draft) held = data; // a field was opened in the meantime
+    else replay(data);
+  }).catch((e) => console.error(e));
+  return replaying;
 }
 function replay(data) {
   const snapshot = () => new Map(visibleRows().map((x) => [x.dataset.id, {
@@ -775,9 +809,7 @@ function replay(data) {
     state: x.className.replace('next', '').trim() + x.querySelector('.name').textContent + x.querySelector('.repeat').innerHTML + x.querySelector('.repeat').className,
   }]));
   const before = snapshot();
-  const was = new Map(shownTasks.map((x) => [x.id, JSON.stringify(x)]));
   render(data);
-  showChange(before, was, snapshot);
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const after = snapshot();
   const same = stayed([...before.keys()].filter((id) => after.has(id)),
