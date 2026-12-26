@@ -8,6 +8,12 @@
 
 A personal to-do list in Telegram: a Mini App plus chat commands. Plain Node.js, no npm dependencies, interface in English, Russian and Ukrainian.
 
+<p>
+  <img src="docs/list-en.png" width="250" alt="Task list">
+  <img src="docs/task-en.png" width="250" alt="Task window">
+  <img src="docs/settings-en.png" width="250" alt="Settings">
+</p>
+
 ### Features
 
 - Tasks with subtasks (up to three nested levels), descriptions, drag and drop, undo and redo
@@ -89,6 +95,12 @@ The database is encrypted with AES-256-GCM, but whoever runs the server can read
 **Попробовать в Telegram: [@AgendaMyBot](https://t.me/AgendaMyBot)**
 
 Личный список дел в Telegram: Mini App и команды в чате. Чистый Node.js без npm-зависимостей, интерфейс на русском, украинском и английском.
+
+<p>
+  <img src="docs/list-ru.png" width="250" alt="Список дел">
+  <img src="docs/task-ru.png" width="250" alt="Окно задачи">
+  <img src="docs/settings-ru.png" width="250" alt="Настройки">
+</p>
 
 ### Возможности
 
