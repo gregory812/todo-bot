@@ -364,6 +364,11 @@ li button.fold{min-width:28px;white-space:nowrap}
 #repeat{padding-bottom:0}
 #repeat .row:last-child{position:sticky;bottom:0;z-index:1;background:inherit;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
 #repeat:focus{outline:none}
+#list.view:not(.future) li>.name{pointer-events:auto}
+#edit .tools>.add svg{width:24px;height:24px}
+#edit .tools>.add:disabled{opacity:.35}
+#dialog #addDone[hidden]{display:none}
+#dialog #addDone{flex:1 1 100%}
 </style>
 </head>
 <body>
@@ -383,6 +388,7 @@ li button.fold{min-width:28px;white-space:nowrap}
     <button class="add" id="asSub" data-tl="asSub" title="Подзадача в конец" aria-label="Подзадача в конец"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18M9 9h12M9 14h12M6 16v3h3M16 16v6M13 19h6"/></svg><span data-t="asSub"></span></button>
     <button class="add" id="toStart" data-tl="toStart" title="В начало списка" aria-label="В начало списка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18M12 8v12M7 13l5-5 5 5"/></svg><span data-t="toStart"></span></button>
     <button class="add" id="toEnd" data-tl="toEnd" title="В конец списка" aria-label="В конец списка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M12 4v12M7 11l5 5 5-5"/></svg><span data-t="toEnd"></span></button>
+    <button class="add" id="addDone" data-t="done" hidden>Готово</button>
     <button type="button" id="addHelp" data-tl="help">?</button>
     <button id="cancel" data-t="cancel">Отмена</button>
   </div>
@@ -486,6 +492,11 @@ if (!Element.prototype.replaceChildren) {
 <dialog id="edit">
   <input id="editName" data-tp="title" placeholder="Название" maxlength="100">
   <textarea id="editNote" data-tp="notePlaceholder" placeholder="Описание (необязательно)" maxlength="2000" rows="3"></textarea>
+  <div class="tools">
+    <button class="add" id="editTask" data-tl="asTask" title="Задача" aria-label="Задача"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h8M17 12v8M13 16h8"/></svg></button>
+    <button class="add" id="editFirst" data-tl="asFirst" title="Подзадача в начало" aria-label="Подзадача в начало"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18M6 7v3h3M16 7v6M13 10h6M9 16h12M9 21h12"/></svg></button>
+    <button class="add" id="editSub" data-tl="asSub" title="Подзадача в конец" aria-label="Подзадача в конец"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18M9 9h12M9 14h12M6 16v3h3M16 16v6M13 19h6"/></svg></button>
+  </div>
   <div class="tools">
     <button id="editDuplicate" data-tl="duplicate">⧉</button>
     <button id="musicFind" data-tl="musicFind">🎵</button>
@@ -883,6 +894,20 @@ function nextTask(tasks) {
   return tasks[i]?.id;
 }
 
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // older web views: copy through a hidden field
+    const field = el('textarea', { value: text, readOnly: true });
+    document.body.append(field);
+    field.select();
+    const done = document.execCommand('copy');
+    field.remove();
+    return done;
+  }
+}
 function toast(text) {
   const note = el('div', { className: 'toast', textContent: text, role: 'status' });
   document.body.append(note);
@@ -933,6 +958,8 @@ function render(data) {
       const grip = el('button', { className: 'grip', textContent: '≡', title: t('holdToDrag') });
       const guard = el('span', { className: 'guard' });
       guard.append(box);
+      // on a past day a tap on the name copies its text
+      if (offset < 0) name.onclick = async () => toast(t(await copyText(task.name) ? 'textCopied' : 'failed'));
       // a past day is read-only, but its tasks can be copied to today
       const copy = offset < 0 && el('button', { className: 'copy', textContent: '⧉', title: t('copyToday'), ariaLabel: t('copyToday'),
         onclick: async () => { await send('copy', { id: task.id }); toast(t('copied')); } });
@@ -1181,13 +1208,21 @@ function holdToDrag(li, list) {
 addEventListener('touchmove', (e) => { if (dragging) e.preventDefault(); }, { passive: false });
 
 let current;
-function openDialog(task) {
+// preset: the place chosen in the name window, as [sub, atStart, caption]; without it the window offers the choice
+function openDialog(task, preset) {
   current = task;
+  chosenPlace = preset;
   $('after').textContent = task ? t('after', { name: task.name }) : t('newTask');
   for (const id of ['asTask', 'asFirst', 'asSub']) $(id).hidden = !task;
   for (const id of ['toStart', 'toEnd']) $(id).hidden = !!task;
   $('newName').value = '';
   showAddHelp(false);
+  if (preset) {
+    for (const id of ['asTask', 'asFirst', 'asSub', 'toStart', 'toEnd']) $(id).hidden = true;
+    if (preset[0]) $('after').textContent = t(preset[2]) + ': ' + t('quoted', { name: task.name });
+  }
+  $('addDone').hidden = !preset;
+  $('addHelp').hidden = !!preset;
   $('asSub').disabled = task?.level >= 3;
   $('asFirst').disabled = task?.level >= 3;
   $('dialog').showModal();
@@ -1370,6 +1405,7 @@ async function findMusic() {
 function openEdit(task) {
   edited = task;
   $('musicFind').hidden = !music.on;
+  $('editFirst').disabled = $('editSub').disabled = task.level >= 3;
   $('editName').value = task.name;
   $('editNote').value = task.note || '';
   $('edit').showModal();
@@ -1416,6 +1452,22 @@ $('edit').onkeydown = (e) => {
   if (e.target.id === 'editName' || e.ctrlKey || e.metaKey) { e.preventDefault(); saveEdit(); }
 };
 
+let chosenPlace;
+$('addDone').onclick = () => addAfter(chosenPlace[0], chosenPlace[1]);
+// from the name window: keep what was typed there, then ask for the new name
+for (const [id, preset] of [['editTask', [false, false, 'asTask']], ['editFirst', [true, true, 'asFirst']], ['editSub', [true, false, 'asSub']]]) {
+  $(id).onclick = () => {
+    const task = edited;
+    const name = $('editName').value.trim();
+    const note = $('editNote').value;
+    $('edit').close();
+    if (name && (name !== task.name || note !== (task.note || ''))) {
+      send('rename', { id: task.id, name, note });
+      task.name = name;
+    }
+    openDialog(task, preset);
+  };
+}
 async function addAfter(sub, atStart = false) {
   const name = $('newName').value.trim();
   if (!name) return $('newName').focus();
@@ -1605,6 +1657,7 @@ $('redo').onclick = () => { click(1500, 0.15); send('redo'); };
 $('newName').onkeydown = (e) => {
   if (e.key !== 'Enter' || e.repeat) return;
   e.preventDefault();
+  if (chosenPlace) return addAfter(chosenPlace[0], chosenPlace[1]); // the place is already chosen
   const start = e.ctrlKey || e.metaKey;
   if (!current) return addAfter(false, start); // Ctrl: to the start of the list, Enter or Alt: to the end
   const sub = start || e.altKey;
