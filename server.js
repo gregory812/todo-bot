@@ -5,7 +5,7 @@ const crypto = require('crypto');
 const openStorage = require('./storage');
 const { LANGS, DEFAULT, translator } = require('./public/i18n');
 const { toEnglish } = require('./translate');
-const { parseTask, due, prune, size, isDone, pausedIds, applyChange, cleanTips, CHECK_STYLES, copyBlock } = require('./tasks');
+const { parseTask, due, prune, size, isDone, pausedIds, applyChange, cleanTips, cleanSettings, copyBlock } = require('./tasks');
 
 const file = (name) => path.join(__dirname, name);
 const cfg = fs.existsSync(file('config.json'))
@@ -175,26 +175,8 @@ function apply(user, data) {
   const offset = Math.min(Math.max(Math.trunc(data.offset) || 0, -36500), 365);
   if (data.action === 'settings') {
     list(user);
-    if ([0, 7, 30, 90, 365].includes(data.keep)) db[user].keep = data.keep;
-    if ([0, 1, 3, 7, 30].includes(data.backup)) db[user].backupEvery = data.backup;
-    if (LANGS.includes(data.lang)) db[user].lang = data.lang;
-    if (CHECK_STYLES.includes(data.checkStyle)) db[user].checkStyle = data.checkStyle;
-    for (const flag of ['notify', 'fold', 'pausedButton', 'grip', 'mascot']) if (typeof data[flag] === 'boolean') db[user][flag] = data[flag];
+    Object.assign(db[user], cleanSettings(data));
     // own notes and advice; until the first change the built-in ones are shown
-    // music search: is the button shown, and which styles are added to the query
-    if (data.music) {
-      const { on, styles, custom, western, useName, instrumental, mood, ask } = data.music;
-      db[user].music = {
-        on: on !== false,
-        ask: ask === true,
-        western: western === true,
-        useName: useName !== false,
-        instrumental: instrumental === true,
-        mood: ['energetic', 'calm', 'focus', 'happy', 'motivational', 'workout', 'relaxing', 'sleep', 'morning', 'epic'].includes(mood) ? mood : '',
-        styles: Array.isArray(styles) ? styles.filter((x) => typeof x === 'string' && x.length <= 30).slice(0, 40) : [],
-        custom: String(custom || '').trim().slice(0, 60),
-      };
-    }
     if (Array.isArray(data.tips)) {
       db[user].tips = cleanTips(data.tips);
     }
@@ -474,9 +456,14 @@ function makeBackup(user, manual) {
   const tasks = list(user);
   const log = u.log || {};
   if (!manual && !tasks.length && !Object.keys(log).length && !u.tips?.length) return null;
-  const hash = crypto.createHash('sha256').update(JSON.stringify(u.tips ? [tasks, u.tips] : tasks)).digest('hex');
+  const p = prefs(u);
+  const settings = {
+    backup: p.backup, lang: u.lang, checkStyle: p.checkStyle, notify: p.notify, fold: p.fold,
+    pausedButton: p.pausedButton, grip: p.grip, mascot: p.mascot, music: p.music,
+  };
+  const hash = crypto.createHash('sha256').update(JSON.stringify([tasks, u.tips, settings])).digest('hex');
   if (!manual && hash === u.backupHash) return null; // nothing changed since the last one
-  const json = JSON.stringify({ version: 1, date: day, timezone: zone, keep: keepDays(u), tips: u.tips, tasks, log }, null, 1);
+  const json = JSON.stringify({ version: 1, date: day, timezone: zone, keep: keepDays(u), settings, tips: u.tips, tasks, log }, null, 1);
   return { day, hash, json };
 }
 
@@ -572,7 +559,8 @@ function parseBackup(text) {
   const log = Object.entries(data.log || {}).filter(([day]) => /^\d{4}-\d{2}-\d{2}$/.test(day));
   return {
     date: /^\d{4}-\d{2}-\d{2}$/.test(data.date) ? data.date : '?',
-    keep: [0, 7, 30, 90, 365].includes(data.keep) ? data.keep : undefined,
+    // missing in old backups; "keep" has always been a field of its own
+    settings: cleanSettings({ ...data.settings, keep: data.keep }),
     // missing in old backups and while the built-in tips are in use
     tips: Array.isArray(data.tips) ? cleanTips(data.tips) : undefined,
     tasks: cleanTasks(data.tasks),
@@ -594,7 +582,7 @@ function restore(user, backup) {
   const u = db[user];
   u.tasks = backup.tasks;
   u.log = backup.log;
-  if (backup.keep !== undefined) u.keep = backup.keep;
+  Object.assign(u, backup.settings);
   if (backup.tips !== undefined) u.tips = backup.tips; // otherwise the current ones stay
   storage.replaceLog(user, u.log);
   save(user);
@@ -646,7 +634,9 @@ async function handleUpdate(user, q, m) {
         else {
           await sendBackup(user, true, 'before-restore'); // if this fails, nothing is replaced
           restore(user, waiting.backup);
-          await send(t('restored'), { reply_markup: buttons(t) });
+          if (waiting.backup.settings.lang) await setChatLang(user).catch((e) => console.error(e.message));
+          const restored = tr(user); // the language may have changed
+          await send(restored('restored'), { reply_markup: buttons(restored) });
         }
       }
     }
@@ -659,7 +649,7 @@ async function handleUpdate(user, q, m) {
       const backup = await readBackup(m.document).catch((e) => console.error('Restore: ' + e.message));
       if (!backup) await send(t('badFile'));
       else {
-        const warning = backup.tips ? `\n${t('tipsReplaced')}` : '';
+        const warning = backup.tips || Object.keys(backup.settings).length > 1 ? `\n${t('tipsReplaced')}` : '';
         const sent = await send(t('confirmRestore', { date: backup.date, n: backup.tasks.length }) + warning,
           { reply_markup: { inline_keyboard: [[{ text: t('replace'), callback_data: 'restore' }, { text: t('cancel'), callback_data: 'cancel' }]] } });
         pending.set(user, { backup, message: sent.message_id });
