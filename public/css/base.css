@@ -160,14 +160,13 @@ footer .history{width:36px;min-width:0}
 .zones{position:fixed;top:0;bottom:0;z-index:8;display:flex;pointer-events:none}
 .zones>div{flex:1;text-align:center;padding-top:6px;color:var(--mute);font-weight:700;
 }
-.zones>div+div{border-left:1px dashed rgba(37,130,210,.7)} /* lines only between the zones */
-/* in the free zone the lines are cut down to the height of the future place (--y, --h) and follow it */
+/* a tinted zone needs no border; in the free zone, which has no tint, dashed lines as high as the
+   future place (--y, --h) mark the borders and follow it */
 .zones.free>div{position:relative}
-.zones.free>div+div{border-left-color:transparent}
 .zones.free>div+div::before{content:"";position:absolute;left:-1px;top:var(--y);height:var(--h);
   border-left:1px dashed rgba(37,130,210,.9);transition:top .12s}
 /* blue, so that a zone is not confused with the green future place of the task */
-.zones>div.active:not(:last-child){background:rgba(37,130,210,.14);color:#2582d2} /* the free zone stays plain */
+.zones>div.active:not(:last-child){background:rgba(37,130,210,.07);color:#2582d2} /* the free zone stays plain */
 .slider{display:flex;align-items:center;gap:8px;margin:8px 0}
 .slider input{flex:1;min-width:0;accent-color:#2eb667}
 .slider output{width:2em;text-align:right}
