@@ -34,6 +34,8 @@ function fillOptions() {
     return li;
   }));
   setCheckStyle(checkStyle);
+  $('zoneTint').value = zoneTint;
+  $('zoneTint').nextElementSibling.textContent = zoneTint;
   $('notify').checked = notify;
   $('fold').checked = features.fold;
   $('pausedButton').checked = features.pausedButton;
@@ -42,6 +44,11 @@ function fillOptions() {
 }
 $('lang').onchange = () => send('settings', { lang: $('lang').value });
 for (const id of ['keep', 'backup']) $(id).onchange = () => send('settings', { [id]: +$(id).value });
+$('zoneTint').oninput = () => { $('zoneTint').nextElementSibling.textContent = $('zoneTint').value; };
+$('zoneTint').onchange = () => {
+  zoneTint = +$('zoneTint').value;
+  send('settings', { zoneTint });
+};
 for (const id of ['notify', 'fold', 'pausedButton', 'grip', 'mascot']) $(id).onchange = () => send('settings', { [id]: $(id).checked });
 $('settings').onclick = () => { fillOptions(); $('options').showModal(); };
 $('foldAll').onclick = () => {

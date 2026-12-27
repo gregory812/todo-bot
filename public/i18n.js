@@ -187,6 +187,7 @@
     tipsReplaced: ['Настройки, советы и заметки из файла тоже заменят текущие.', 'Налаштування, поради та нотатки з файлу теж замінять поточні.', 'Settings, tips and notes from the file will replace the current ones too.'],
     textCopied: ['Текст скопирован', 'Текст скопійовано', 'Text copied'],
     checkStyle: ['Стиль галочки', 'Стиль галочки', 'Checkbox style'],
+    tintTitle: ['Яркость зон', 'Яскравість зон', 'Zone brightness'],
     check_classic: ['Классика', 'Класика', 'Classic'],
     check_square: ['Квадрат', 'Квадрат', 'Square'],
     check_blue: ['Синяя', 'Синя', 'Blue'],

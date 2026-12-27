@@ -164,9 +164,9 @@ footer .history{width:36px;min-width:0}
    future place (--y, --h), where there is no text to disturb, and following it */
 .zones.free>div{position:relative}
 .zones.free>div:nth-child(2)::before{content:"";position:absolute;left:0;right:0;top:var(--y);height:var(--h);
-  background:rgba(37,130,210,.05);transition:top .12s}
+  background:rgb(37 130 210/var(--tint,5%));transition:top .12s}
 /* blue, so that a zone is not confused with the green future place of the task */
-.zones>div.active:not(:last-child){background:rgba(37,130,210,.05);color:#2582d2} /* the free zone stays plain */
+.zones>div.active:not(:last-child){background:rgb(37 130 210/var(--tint,5%));color:#2582d2} /* the free zone stays plain */
 .slider{display:flex;align-items:center;gap:8px;margin:8px 0}
 .slider input{flex:1;min-width:0;accent-color:#2eb667}
 .slider output{width:2em;text-align:right}

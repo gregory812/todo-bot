@@ -100,7 +100,7 @@ function change(user, data, planDate) {
 
 // how often the backup is sent to the chat, in days (0 = never)
 const backupEvery = (u) => u.backupEvery ?? 1;
-const prefs = (u) => ({ keep: keepDays(u), backup: backupEvery(u), build: BUILD, toured: !!u.toured, tips: u.tips || null, music: u.music || { on: true, styles: [], custom: '' }, checkStyle: u.checkStyle || 'classic', notify: u.notify !== false, fold: u.fold !== false, pausedButton: u.pausedButton !== false, grip: u.grip !== false, mascot: u.mascot === true, lang: u.lang || DEFAULT, feedback: !!ADMIN_ID });
+const prefs = (u) => ({ keep: keepDays(u), backup: backupEvery(u), build: BUILD, toured: !!u.toured, tips: u.tips || null, music: u.music || { on: true, styles: [], custom: '' }, zoneTint: u.zoneTint ?? 5, checkStyle: u.checkStyle || 'classic', notify: u.notify !== false, fold: u.fold !== false, pausedButton: u.pausedButton !== false, grip: u.grip !== false, mascot: u.mascot === true, lang: u.lang || DEFAULT, feedback: !!ADMIN_ID });
 
 // Sync between devices. The version is a fingerprint of everything a device shows for today:
 // it changes with the list, the settings and the day.
@@ -591,7 +591,7 @@ function makeBackup(user, manual) {
   const p = prefs(u);
   const settings = {
     backup: p.backup, lang: u.lang, checkStyle: p.checkStyle, notify: p.notify, fold: p.fold,
-    pausedButton: p.pausedButton, grip: p.grip, mascot: p.mascot, music: p.music,
+    zoneTint: p.zoneTint, pausedButton: p.pausedButton, grip: p.grip, mascot: p.mascot, music: p.music,
   };
   const hash = crypto.createHash('sha256').update(JSON.stringify([tasks, u.tips, settings, u.plans])).digest('hex');
   if (!manual && hash === u.backupHash) return null; // nothing changed since the last one

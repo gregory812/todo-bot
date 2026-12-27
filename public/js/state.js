@@ -24,6 +24,7 @@ async function saveTips(list) {
   await send('settings', { tips: list });
   fillTips();
 }
+let zoneTint = 5; // brightness of the highlighted drag zone, %
 let checkStyle = 'classic';
 const CHECK_STYLES = ['classic', 'square', 'blue', 'purple', 'gold', 'outline', 'cross', 'star', 'heart', 'dot', 'diamond', 'fire', 'red', 'pink', 'teal', 'indigo', 'graphite', 'sunset', 'ocean', 'rainbow', 'leaf', 'drop', 'dashed', 'double', 'minus', 'plus', 'exclaim', 'sparkle', 'flower', 'clover', 'note', 'sun', 'snow', 'lightning', 'rocket', 'party']; // the same list as in tasks.js
 function setCheckStyle(name) {

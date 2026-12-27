@@ -65,6 +65,7 @@ function drag(e, li, list) {
   const area = list.getBoundingClientRect();
   const zones = el('div', { className: 'zones' });
   zones.append(el('div', { textContent: '1' }), el('div', { textContent: '2' }), el('div', { textContent: '↕' }));
+  zones.style.setProperty('--tint', zoneTint + '%');
   zones.style.left = area.left + 'px';
   zones.style.width = area.width + 'px';
   zones.children[0].style.flex = '0 0 ' + zoneWidth[0] + '%';
