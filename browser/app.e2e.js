@@ -204,6 +204,21 @@ test('calendar and swipe over the header', async () => {
   await onDay(0);
 });
 
+test('statistics dialog', async () => {
+  await page.locator('#statsOpen').tap();
+  await page.locator('#statsDialog[open]').waitFor();
+  await page.locator('.statsKpis .statsCard').first().waitFor();
+  assert.equal(await page.locator('.statsKpis .statsCard').count(), 4);
+  assert.equal(await page.locator('.statsBars .statsBarCol').count(), 14);
+  assert.equal(await page.locator('.statsWeekBars .statsWeekRow').count(), 7);
+  // seed has 1 finished task yesterday, so streak is 1 and clicking its bar offers "Open day"
+  await page.locator('.statsBars .statsBarCol').nth(12).tap();
+  await page.locator('.statsDetail .statsJump').waitFor();
+  await page.locator('.statsDetail .statsJump').tap();
+  await onDay(-1);
+  assert.equal(await page.locator('#statsDialog[open]').count(), 0);
+});
+
 test('no errors on the page', async () => {
   assert.equal(await page.locator('#error').textContent(), '');
   assert.deepEqual(errors, []);

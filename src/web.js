@@ -10,7 +10,7 @@ const { calendarInfo } = require('./days');
 const { apply } = require('./actions');
 const { versionOf, announce, subscribe } = require('./sync');
 const { setChatLang, enqueue } = require('./telegram');
-const { seen, reportNewUser } = require('./stats');
+const { seen, reportNewUser, userStatsData } = require('./stats');
 const { sendFeedback } = require('./feedback');
 
 // Make sure the request really comes from Telegram
@@ -83,6 +83,7 @@ const startWeb = () => http.createServer((req, res) => {
           : data.action === 'feedback'
           ? await sendFeedback(JSON.parse(new URLSearchParams(data.initData).get('user')), data.text)
           : data.action === 'calendar' ? calendarInfo(user, data.tz)
+          : data.action === 'stats' ? userStatsData(user, data.tz)
           : data.action === 'translate' ? { text: await toEnglish(data.text) }
           : apply(user, data);
         if (data.action === 'settings' && LANGS.includes(data.lang)) enqueue(user, () => setChatLang(user));

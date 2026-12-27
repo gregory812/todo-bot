@@ -79,6 +79,29 @@ test('new user, undo, versions and restore from a backup', async (t) => {
   assert.equal((await api('undo')).tasks.length, 3);
   assert.equal((await api('redo')).tasks.length, 4);
 
+  // statistics endpoint reflects list state and completed tasks
+  const statsBefore = await api('stats');
+  assert.equal(statsBefore.doneToday, 0);
+  assert.equal(statsBefore.total, 0);
+  assert.equal(statsBefore.streak, 0);
+  assert.equal(statsBefore.list.open, 4);
+  assert.equal(statsBefore.weekdays.length, 7);
+
+  const bread = added.tasks.find((x) => x.name === 'Bread');
+  await api('toggle', { id: bread.id });
+  const statsAfter = await api('stats');
+  assert.equal(statsAfter.doneToday, 1);
+  assert.equal(statsAfter.week, 1);
+  assert.equal(statsAfter.month, 1);
+  assert.equal(statsAfter.total, 1);
+  assert.equal(statsAfter.streak, 1);
+  assert.equal(statsAfter.bestStreak, 1);
+  assert.equal(statsAfter.activeDays, 1);
+  assert.equal(statsAfter.average, 1);
+  assert.deepEqual(statsAfter.best, { date: statsAfter.today, count: 1 });
+  assert.equal(statsAfter.list.open, 3);
+  await api('toggle', { id: bread.id });
+
   // a task added on a future day can get a time there, but stays on that day
   const planned = (await api('add', { name: 'Call', offset: 2 })).tasks.find((x) => x.name === 'Call');
   const timed = await api('schedule', { id: planned.id, time: '18:30', date: '2000-01-01', offset: 2 });

@@ -19,7 +19,7 @@
 </dialog>
 <div id="days"><ul id="list"><li class="empty" data-t="loading">Загрузка…</li></ul></div>
 <footer>
-  <div class="row"><button class="history" id="undo" data-tl="undo" title="Отменить" aria-label="Отменить" disabled>↶</button><button class="history" id="redo" data-tl="redo" title="Вернуть" aria-label="Вернуть" disabled>↷</button><span style="flex:1"></span><button class="history" id="settings" data-tl="settings" title="Настройки" aria-label="Настройки">⚙</button><button class="add" id="add" data-tl="add" title="Добавить" aria-label="Добавить">+</button></div>
+  <div class="row"><button class="history" id="undo" data-tl="undo" title="Отменить" aria-label="Отменить" disabled>↶</button><button class="history" id="redo" data-tl="redo" title="Вернуть" aria-label="Вернуть" disabled>↷</button><span style="flex:1"></span><button class="history" id="statsOpen" data-tl="statsTitle" title="Статистика" aria-label="Статистика">📊</button><button class="history" id="settings" data-tl="settings" title="Настройки" aria-label="Настройки">⚙</button><button class="add" id="add" data-tl="add" title="Добавить" aria-label="Добавить">+</button></div>
 </footer>
 <dialog id="dialog">
   <p id="after"></p>
@@ -55,6 +55,11 @@
 <script src="/i18n.js"></script>
 <script src="/dancer.js"></script>
 <script src="/js/compat.js"></script>
+<dialog id="statsDialog" tabindex="-1" autofocus>
+  <p class="title" data-t="statsTitle"></p>
+  <div id="statsBody"></div>
+  <div class="row"><button id="statsClose" data-t="close"></button></div>
+</dialog>
 <dialog id="options">
   <label class="opt"><span data-t="language"></span><select id="lang"></select></label>
   <label class="opt"><span data-t="reminders"></span><input type="checkbox" id="notify"></label>
@@ -152,6 +157,7 @@
 <script src="/js/tour.js"></script>
 <script src="/js/swipe.js"></script>
 <script src="/js/calendar.js"></script>
+<script src="/js/stats.js"></script>
 <script src="/js/main.js"></script>
 </body>
 </html>

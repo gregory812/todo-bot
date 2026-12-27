@@ -1,7 +1,7 @@
 // Statistics: of a user for himself and of the whole bot for its owner
 const { pausedIds } = require('../tasks');
 const { ADMIN_ID } = require('./config');
-const { storage, db, save, useZone, today, tr, dayAt } = require('./users');
+const { storage, db, save, useZone, today, tr } = require('./users');
 const { calendarInfo } = require('./days');
 const { tg } = require('./telegram');
 
@@ -45,36 +45,95 @@ function statsText() {
     `Сообщения о новых пользователях: ${alertsOn() ? 'включены' : 'выключены'}.`].join('\n');
 }
 
-// A user's own numbers, from the kept history and today's list.
-function ownStats(user) {
-  const t = tr(user);
-  const { done, today: day } = calendarInfo(user);
+// Helper to shift a 'YYYY-MM-DD' string by UTC calendar days (DST-safe)
+const addDays = (dateStr, delta) => new Date(Date.parse(dateStr) + delta * 86400000).toISOString().slice(0, 10);
+
+// Structured statistics for the Mini App and the /stats command
+function userStatsData(user, tz) {
+  const { done, today: day, min } = calendarInfo(user, tz);
   const tasks = db[user].tasks;
   const doneToday = tasks.filter((x) => x.done_on === day).length;
   if (doneToday) done[day] = doneToday;
-  const days = Object.entries(done);
-  const since = (n) => days.filter(([date]) => date >= dayAt(1 - n));
-  const sum = (list) => list.reduce((total, [, n]) => total + n, 0);
-  const month = since(30);
-  const paused = pausedIds(tasks, day);
-  const lines = [t('myStats'),
-    t('statsDone', { today: doneToday, week: sum(since(7)), month: sum(month) })];
-  if (days.length) {
-    const [date, n] = days.reduce((best, x) => (x[1] > best[1] ? x : best));
-    const weekdays = Array(7).fill(0);
-    for (const [d, count] of days) weekdays[new Date(d).getUTCDay()] += count;
-    lines.push(
-      t('statsActive', { n: month.length, average: month.length ? Math.round(sum(month) / month.length * 10) / 10 : 0 }),
-      t('statsBest', { date: date.split('-').reverse().join('.'), n }),
-      t('statsWeekday', { day: t('days').split(' ')[weekdays.indexOf(Math.max(...weekdays))] }),
-      t('statsTotal', { n: sum(days) }));
+  const entries = Object.entries(done).filter(([, n]) => n > 0);
+  const since = (n) => entries.filter(([date]) => date >= addDays(day, 1 - n));
+  const sum = (items) => items.reduce((total, [, n]) => total + n, 0);
+  const monthEntries = since(30);
+  const month = sum(monthEntries);
+  const week = sum(since(7));
+  const total = sum(entries);
+  const activeDays = monthEntries.length;
+  const average = activeDays ? Math.round((month / activeDays) * 10) / 10 : 0;
+
+  let best = null;
+  const weekdays = Array(7).fill(0);
+  for (const [date, count] of entries) {
+    if (!best || count > best.count || (count === best.count && date > best.date)) {
+      best = { date, count };
+    }
+    weekdays[new Date(date).getUTCDay()] += count;
   }
-  lines.push(t('statsList', {
-    open: tasks.filter((x) => x.done_on !== day && !paused.has(x.id)).length,
-    repeat: tasks.filter((x) => x.daily).length,
-    paused: paused.size,
-  }));
+  const maxWeekday = Math.max(...weekdays);
+  const bestWeekday = maxWeekday > 0 ? weekdays.indexOf(maxWeekday) : null;
+
+  // Current streak: include today if doneToday > 0, otherwise count backwards from yesterday
+  let streak = 0;
+  let cursor = doneToday > 0 ? day : addDays(day, -1);
+  while (done[cursor] > 0) {
+    streak++;
+    cursor = addDays(cursor, -1);
+  }
+
+  // Best streak in the kept history
+  const sortedDays = entries.map(([date]) => date).sort();
+  let bestStreak = 0;
+  let run = 0;
+  let prev = null;
+  for (const date of sortedDays) {
+    if (prev && addDays(prev, 1) === date) run++;
+    else run = 1;
+    if (run > bestStreak) bestStreak = run;
+    prev = date;
+  }
+
+  const paused = pausedIds(tasks, day);
+  return {
+    today: day,
+    min,
+    done,
+    doneToday,
+    week,
+    month,
+    activeDays,
+    average,
+    total,
+    best,
+    weekdays,
+    bestWeekday,
+    streak,
+    bestStreak,
+    list: {
+      open: tasks.filter((x) => x.done_on !== day && !paused.has(x.id)).length,
+      repeat: tasks.filter((x) => x.daily).length,
+      paused: paused.size,
+    },
+  };
+}
+
+// A user's own numbers, from the kept history and today's list.
+function ownStats(user) {
+  const t = tr(user);
+  const s = userStatsData(user);
+  const lines = [t('myStats'),
+    t('statsDone', { today: s.doneToday, week: s.week, month: s.month })];
+  if (s.best) {
+    lines.push(
+      t('statsActive', { n: s.activeDays, average: s.average }),
+      t('statsBest', { date: s.best.date.split('-').reverse().join('.'), n: s.best.count }),
+      t('statsWeekday', { day: t('days').split(' ')[s.bestWeekday] }),
+      t('statsTotal', { n: s.total }));
+  }
+  lines.push(t('statsList', s.list));
   return lines.join('\n');
 }
 
-module.exports = { isAdmin, seen, alertsOn, alertButton, reportNewUser, statsText, ownStats };
+module.exports = { isAdmin, seen, alertsOn, alertButton, reportNewUser, statsText, ownStats, userStatsData };
