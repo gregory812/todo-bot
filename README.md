@@ -75,6 +75,7 @@ Send `/start`, then open the app with the button next to the message field.
 | `/feedback text` | Message the bot author (they see your name) |
 | `/help` | Full help |
 | `/id` | Your Telegram ID |
+| `/stats` | Owner only (`ADMIN_ID`): number of users and activity; a button turns new user messages off |
 
 In the app:
 
@@ -164,6 +165,7 @@ The database is encrypted with AES-256-GCM, but whoever runs the server can read
 | `/feedback текст` | Написать автору бота (он увидит ваше имя) |
 | `/help` | Полная справка |
 | `/id` | Ваш Telegram ID |
+| `/stats` | Только владельцу (`ADMIN_ID`): число пользователей и активность; кнопка отключает сообщения о новых |
 
 В приложении:
 

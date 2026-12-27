@@ -42,12 +42,44 @@ function useZone(user, tz) {
   if (validZone(tz) && u.tz !== tz) { u.tz = tz; save(user); }
   zone = validZone(u.tz) ? u.tz : TZ;
 }
+// Statistics for the owner of the bot (ADMIN_ID): only numbers, nothing about the tasks.
+const isAdmin = (user) => !!ADMIN_ID && user === ADMIN_ID;
+// the dates of the first and the latest visit
+function seen(user) {
+  useZone(user);
+  const u = db[user];
+  const day = today();
+  if (u.lastSeen === day) return;
+  u.lastSeen = day;
+  save(user);
+}
+const alertsOn = () => { useZone(ADMIN_ID); return db[ADMIN_ID].userAlerts !== false; };
+const alertButton = (on) => ({ inline_keyboard: [[{ callback_data: 'alerts',
+  text: on ? '🔕 Не сообщать о новых' : '🔔 Сообщать о новых' }]] });
+async function reportNewUser(user, lang) {
+  if (!ADMIN_ID || isAdmin(user) || !alertsOn()) return;
+  await tg('sendMessage', { chat_id: ADMIN_ID, reply_markup: alertButton(true),
+    text: `🎉 Новый пользователь (язык: ${lang}). Всего: ${storage.userIds().length}` });
+}
+function statsText() {
+  const users = storage.userIds().map((id) => db[id] || storage.loadUser(id));
+  const since = (days) => new Date(Date.now() - (days - 1) * 86400000).toISOString().slice(0, 10);
+  const count = (field, days) => users.filter((u) => u[field] >= since(days)).length;
+  const tasks = users.reduce((sum, u) => sum + u.tasks.length, 0);
+  return [`📊 Пользователей: ${users.length}`,
+    `Заходили сегодня: ${count('lastSeen', 1)}, за 7 дней: ${count('lastSeen', 7)}, за 30 дней: ${count('lastSeen', 30)}`,
+    `Новых за 7 дней: ${count('firstSeen', 7)}`,
+    `Всего дел: ${tasks}`,
+    'Даты заходов записываются с момента появления этой статистики.',
+    `Сообщения о новых пользователях: ${alertsOn() ? 'включены' : 'выключены'}.`].join('\n');
+}
 // the first visit: take the language from Telegram and show how the list looks
 function greet(user, code) {
   useZone(user);
   const u = db[user];
   if (u.started || u.lang || u.toured || u.tasks.length || Object.keys(u.log || {}).length) return false;
   u.started = true;
+  u.firstSeen = today();
   u.lang = ['ru', 'uk'].includes(String(code).slice(0, 2)) ? String(code).slice(0, 2) : DEFAULT;
   const t = translator(u.lang);
   u.tasks = [['sample1', 0], ['sample2', 0], ['sample3', 1]]
@@ -435,8 +467,12 @@ http.createServer((req, res) => {
         if (!user) return res.writeHead(401).end();
         if (data.action === 'list') {
           const code = JSON.parse(new URLSearchParams(data.initData).get('user')).language_code;
-          if (greet(user, code)) enqueue(user, () => setChatLang(user));
+          if (greet(user, code)) {
+            enqueue(user, () => setChatLang(user));
+            reportNewUser(user, db[user].lang).catch((e) => console.error(e.message));
+          }
         }
+        seen(user);
         // the device already shows this version: there is nothing to send
         const same = data.action === 'list' && !data.offset && data.version && data.version === versionOf(user, data.tz);
         const result = same ? { same: true }
@@ -774,6 +810,12 @@ async function handleUpdate(user, q, m) {
         }
       }
     }
+    if (q.data === 'alerts' && isAdmin(user)) {
+      const on = !alertsOn();
+      db[user].userAlerts = on;
+      save(user);
+      await tg('editMessageReplyMarkup', { chat_id: m.chat.id, message_id: m.message_id, reply_markup: alertButton(on) }).catch(console.error);
+    }
     if (q.data === 'list') await sendList(PHONE_WIDTH);
     if (q.data === 'listpc') await sendList(PC_WIDTH);
     if (q.data === 'help') await sendHelp();
@@ -802,6 +844,8 @@ async function handleUpdate(user, q, m) {
     await sendHelp();
   } else if (m.text === '/backup') {
     await sendBackup(user, true);
+  } else if (m.text === '/stats' && isAdmin(user)) {
+    await send(statsText(), { reply_markup: alertButton(alertsOn()) });
   } else if (m.text === '/id') {
     await send(t('yourId', { id: user }));
   } else if (/^\/feedback(\s|$)/.test(m.text)) {
@@ -835,7 +879,11 @@ async function bot() {
         // not awaited: the next update must not wait; a command may have changed the list
         const from = q ? q.from : m.from;
         enqueue(user, async () => {
-          if (greet(user, from.language_code)) await setChatLang(user).catch((e) => console.error(e.message));
+          if (greet(user, from.language_code)) {
+            await setChatLang(user).catch((e) => console.error(e.message));
+            await reportNewUser(user, db[user].lang).catch((e) => console.error(e.message));
+          }
+          seen(user);
           await handleUpdate(user, q, m).finally(() => announce(user));
         });
       }
