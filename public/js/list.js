@@ -68,6 +68,24 @@ for (const button of document.querySelectorAll('.copyText')) {
     setTimeout(() => { button.textContent = '⧉'; }, 1000);
   };
 }
+// a description can be made taller or lower by either of its lower corners
+for (const id of ['editNote', 'fullNote']) {
+  const field = $(id);
+  for (const side of ['left', 'right']) {
+    const handle = el('span', { className: `grow ${side}`, ariaHidden: 'true' });
+    handle.onpointerdown = (e) => {
+      e.preventDefault(); // the keyboard stays as it is
+      handle.setPointerCapture(e.pointerId);
+      const from = e.clientY;
+      const height = field.offsetHeight;
+      handle.onpointermove = (ev) => {
+        field.style.height = Math.max(56, Math.min(height + ev.clientY - from, innerHeight * 0.7)) + 'px';
+      };
+      handle.onlostpointercapture = () => { handle.onpointermove = null; };
+    };
+    field.parentElement.append(handle);
+  }
+}
 function toast(text) {
   const note = el('div', { className: 'toast', textContent: text, role: 'status' });
   document.body.append(note);
