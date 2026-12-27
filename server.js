@@ -73,6 +73,37 @@ function statsText() {
     'Даты заходов записываются с момента появления этой статистики.',
     `Сообщения о новых пользователях: ${alertsOn() ? 'включены' : 'выключены'}.`].join('\n');
 }
+// A user's own numbers, from the kept history and today's list.
+function ownStats(user) {
+  const t = tr(user);
+  const { done, today: day } = calendarInfo(user);
+  const tasks = db[user].tasks;
+  const doneToday = tasks.filter((x) => x.done_on === day).length;
+  if (doneToday) done[day] = doneToday;
+  const days = Object.entries(done);
+  const since = (n) => days.filter(([date]) => date >= dayAt(1 - n));
+  const sum = (list) => list.reduce((total, [, n]) => total + n, 0);
+  const month = since(30);
+  const paused = pausedIds(tasks, day);
+  const lines = [t('myStats'),
+    t('statsDone', { today: doneToday, week: sum(since(7)), month: sum(month) })];
+  if (days.length) {
+    const [date, n] = days.reduce((best, x) => (x[1] > best[1] ? x : best));
+    const weekdays = Array(7).fill(0);
+    for (const [d, count] of days) weekdays[new Date(d).getUTCDay()] += count;
+    lines.push(
+      t('statsActive', { n: month.length, average: month.length ? Math.round(sum(month) / month.length * 10) / 10 : 0 }),
+      t('statsBest', { date: date.split('-').reverse().join('.'), n }),
+      t('statsWeekday', { day: t('days').split(' ')[weekdays.indexOf(Math.max(...weekdays))] }),
+      t('statsTotal', { n: sum(days) }));
+  }
+  lines.push(t('statsList', {
+    open: tasks.filter((x) => x.done_on !== day && !paused.has(x.id)).length,
+    repeat: tasks.filter((x) => x.daily).length,
+    paused: paused.size,
+  }));
+  return lines.join('\n');
+}
 // the first visit: take the language from Telegram and show how the list looks
 function greet(user, code) {
   useZone(user);
@@ -509,7 +540,7 @@ const LIST_BTN = '📋 Список';
 const hasApp = URL_APP.startsWith('https://') && !URL_APP.includes('ваш');
 
 const menuButton = (t) => ({ type: 'web_app', text: t('appName'), web_app: { url: URL_APP } });
-const commands = (t) => [['add', 'cmdAdd'], ['list', 'cmdList'], ['listpc', 'cmdListPc'], ['backup', 'cmdBackup'], ['help', 'cmdHelp']]
+const commands = (t) => [['add', 'cmdAdd'], ['list', 'cmdList'], ['listpc', 'cmdListPc'], ['backup', 'cmdBackup'], ['stats', 'cmdStats'], ['help', 'cmdHelp']]
   .map(([command, key]) => ({ command, description: t(key) }));
 
 // the command menu and the app button of one chat follow the chosen language
@@ -764,7 +795,7 @@ function restore(user, backup) {
 
 const buttons = (t) => ({ inline_keyboard: [[{ text: t('phone'), callback_data: 'list' },
   { text: t('pc'), callback_data: 'listpc' }],
-  [{ text: t('helpButton'), callback_data: 'help' }]] });
+  [{ text: t('helpButton'), callback_data: 'help' }, { text: t('statsButton'), callback_data: 'stats' }]] });
 
 // Updates of one user are handled strictly in the order they arrived,
 // different users do not wait for each other.
@@ -782,6 +813,14 @@ async function handleUpdate(user, q, m) {
   useZone(user);
   const t = tr(user);
   const send = (text, extra = {}) => tg('sendMessage', { chat_id: m.chat.id, text, ...extra });
+  const sendStats = () => {
+    const own = ownStats(user);
+    if (!isAdmin(user)) return send(own, { reply_markup: buttons(t) });
+    const rows = [...buttons(t).inline_keyboard, ...alertButton(alertsOn()).inline_keyboard];
+    const all = statsText();
+    useZone(user);
+    return send(`${own}\n\n${all}`, { reply_markup: { inline_keyboard: rows } });
+  };
   const sendHelp = () => send(t('help'), { parse_mode: 'HTML', reply_markup: buttons(t) });
   const sendList = async (width) => {
     const parts = textList(user, width);
@@ -814,11 +853,15 @@ async function handleUpdate(user, q, m) {
       const on = !alertsOn();
       db[user].userAlerts = on;
       save(user);
-      await tg('editMessageReplyMarkup', { chat_id: m.chat.id, message_id: m.message_id, reply_markup: alertButton(on) }).catch(console.error);
+      // only this button changes, the others under the message stay
+      const rows = (m.reply_markup?.inline_keyboard || [[]]).map((row) =>
+        (row[0]?.callback_data === 'alerts' ? alertButton(on).inline_keyboard[0] : row));
+      await tg('editMessageReplyMarkup', { chat_id: m.chat.id, message_id: m.message_id, reply_markup: { inline_keyboard: rows } }).catch(console.error);
     }
     if (q.data === 'list') await sendList(PHONE_WIDTH);
     if (q.data === 'listpc') await sendList(PC_WIDTH);
     if (q.data === 'help') await sendHelp();
+    if (q.data === 'stats') await sendStats();
   } else if (m.document) {
     // other files stay in the chat as notes
     if (m.document.file_name?.toLowerCase().endsWith('.json')) {
@@ -844,8 +887,8 @@ async function handleUpdate(user, q, m) {
     await sendHelp();
   } else if (m.text === '/backup') {
     await sendBackup(user, true);
-  } else if (m.text === '/stats' && isAdmin(user)) {
-    await send(statsText(), { reply_markup: alertButton(alertsOn()) });
+  } else if (m.text === '/stats') {
+    await sendStats();
   } else if (m.text === '/id') {
     await send(t('yourId', { id: user }));
   } else if (/^\/feedback(\s|$)/.test(m.text)) {

@@ -173,6 +173,15 @@
     cmdListPc: ['Список для ПК', 'Список для ПК', 'List for PC'],
     cmdBackup: ['Прислать бэкап', 'Надіслати резервну копію', 'Send a backup'],
     cmdHelp: ['Справка', 'Довідка', 'Help'],
+    statsButton: ['📊 Статистика', '📊 Статистика', '📊 Statistics'],
+    cmdStats: ['Статистика', 'Статистика', 'Statistics'],
+    myStats: ['📈 Ваши дела', '📈 Ваші справи', '📈 Your tasks'],
+    statsDone: ['Выполнено: сегодня {today}, за 7 дней {week}, за 30 дней {month}', 'Виконано: сьогодні {today}, за 7 днів {week}, за 30 днів {month}', 'Completed: today {today}, in 7 days {week}, in 30 days {month}'],
+    statsActive: ['Дней с выполненными делами за 30: {n}, в среднем по {average}', 'Днів із виконаними справами за 30: {n}, у середньому по {average}', 'Days with completed tasks in 30: {n}, {average} on average'],
+    statsBest: ['Лучший день: {date} — {n}', 'Найкращий день: {date} — {n}', 'Best day: {date} — {n}'],
+    statsWeekday: ['Самый продуктивный день недели: {day}', 'Найпродуктивніший день тижня: {day}', 'Most productive weekday: {day}'],
+    statsTotal: ['Всего выполнено за сохранённую историю: {n}', 'Усього виконано за збережену історію: {n}', 'Completed in the kept history: {n}'],
+    statsList: ['Сейчас в списке: осталось {open}, повторяющихся {repeat}, на паузе {paused}', 'Зараз у списку: залишилося {open}, повторюваних {repeat}, на паузі {paused}', 'In the list now: {open} to do, {repeat} repeating, {paused} paused'],
     nothingToday: ['На сегодня дел нет.', 'На сьогодні справ немає.', 'No tasks for today.'],
     noFeedback: ['Отзывы пока не настроены.', 'Відгуки поки не налаштовані.', 'Feedback is not set up yet.'],
     emptyFeedback: ['Напишите текст отзыва.', 'Напишіть текст відгуку.', 'Write your feedback text.'],
@@ -236,6 +245,7 @@
 /list или «📱 Список» — дела на сегодня для телефона
 /listpc или «💻 Список» — то же для ПК
 /backup — прислать бэкап (файл JSON без шифрования)
+/stats — статистика
 /feedback текст — отправить отзыв автору бота (он увидит ваше имя)
 Чтобы восстановить список, отправьте боту файл бэкапа и подтвердите замену
 /help или «❓ Справка» — эта справка
@@ -277,6 +287,7 @@ Ctrl+Enter — подзадача в начало (внизу: в начало)
 /list або «📱 Список» — справи на сьогодні для телефона
 /listpc або «💻 Список» — те саме для ПК
 /backup — надіслати резервну копію (файл JSON без шифрування)
+/stats — статистика
 /feedback текст — надіслати відгук автору бота (він побачить ваше імʼя)
 Щоб відновити список, надішліть боту файл копії та підтвердьте заміну
 /help або «❓ Довідка» — ця довідка
@@ -318,6 +329,7 @@ Ctrl+Enter — підзавдання на початок (внизу: на по
 /list or “📱 List” — today’s tasks for a phone
 /listpc or “💻 List” — the same for a PC
 /backup — get a backup (unencrypted JSON file)
+/stats — statistics
 /feedback text — send feedback to the bot author (they will see your name)
 To restore the list, send the bot a backup file and confirm the replacement
 /help or “❓ Help” — this help
