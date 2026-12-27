@@ -1,7 +1,7 @@
 // Drawing the task list
 // Lines showing the group structure
-function drawTree() {
-  const rows = [...$('list').children].filter((x) => x.dataset.level !== undefined && !x.matches('.folded, .editing'));
+function drawTree(list = $('list')) {
+  const rows = [...list.children].filter((x) => x.dataset.level !== undefined && !x.matches('.folded, .editing'));
   const open = []; // open[n]: there is another level-n task below in the same group
   let below = 0;
   for (let i = rows.length - 1; i >= 0; i--) {
@@ -73,6 +73,36 @@ function toast(text) {
   document.body.append(note);
   setTimeout(() => note.remove(), 1800);
 }
+// one row of the list of the day "day" (0 = today)
+function buildRow(task, day, list) {
+  const li = el('li', { className: (task.done ? 'done' : '') + (task.deferred ? ' deferred' : '') + (task.editable ? ' editable' : '') });
+  li.dataset.id = task.id;
+  li.dataset.level = task.level;
+  li.style.paddingLeft = task.level * 22 + 'px';
+  const plus = el('button', { textContent: '+', className: 'plus', title: t('addAfter'),
+    onclick: (e) => openPick(task, e.currentTarget) });
+  const box = el('input', { type: 'checkbox', checked: task.done, ariaLabel: task.name,
+    onchange: () => { tg.HapticFeedback?.impactOccurred('light'); li.classList.toggle('done', box.checked); if (box.checked) celebrate(task.level, box); showMascot(li, box.checked); setTimeout(() => send('toggle', { id: task.id }), 250); } });
+  const name = el('span', { className: task.note ? 'name noted' : 'name', textContent: task.name });
+  // dead zone: the left third of the name ignores taps, so a missed checkbox does nothing
+  name.onclick = (e) => {
+    const r = name.getBoundingClientRect();
+    if (e.clientX > r.left + r.width / 3) openEdit(task);
+  };
+  holdToDrag(li, list);
+  const kind = el('button', { className: task.daily || task.date || task.time ? 'repeat on' : 'repeat settings',
+    title: t('configure'), innerHTML: repeatIcon(task), onclick: () => openRepeat(task) });
+  const grip = el('button', { className: 'grip', textContent: '≡', title: t('holdToDrag') });
+  const guard = el('span', { className: 'guard' });
+  guard.append(box);
+  // on a past day a tap on the name copies its text
+  if (day < 0) name.onclick = async () => toast(t(await copyText(task.name) ? 'textCopied' : 'failed'));
+  // a past day is read-only, but its tasks can be copied to today
+  const copy = day < 0 && el('button', { className: 'copy', textContent: '⧉', title: t('copyToday'), ariaLabel: t('copyToday'),
+    onclick: async () => { await send('copy', { id: task.id }); toast(t('copied')); } });
+  li.append(guard, name, grip, kind, copy || plus);
+  return li;
+}
 function render(data) {
   closePick();
   if (draft?.editor) closeEdit();
@@ -101,37 +131,10 @@ function render(data) {
   $('undo').disabled = !data.canUndo;
   $('redo').disabled = !data.canRedo;
     const list = $('list');
-    list.replaceChildren(...data.tasks.map((task) => {
-      const li = el('li', { className: (task.done ? 'done' : '') + (task.deferred ? ' deferred' : '') + (task.editable ? ' editable' : '') });
-      li.dataset.id = task.id;
-      li.dataset.level = task.level;
-      li.style.paddingLeft = task.level * 22 + 'px';
-      const plus = el('button', { textContent: '+', className: 'plus', title: t('addAfter'),
-        onclick: (e) => openPick(task, e.currentTarget) });
-      const box = el('input', { type: 'checkbox', checked: task.done, ariaLabel: task.name,
-        onchange: () => { tg.HapticFeedback?.impactOccurred('light'); li.classList.toggle('done', box.checked); if (box.checked) celebrate(task.level, box); showMascot(li, box.checked); setTimeout(() => send('toggle', { id: task.id }), 250); } });
-      const name = el('span', { className: task.note ? 'name noted' : 'name', textContent: task.name });
-      // dead zone: the left third of the name ignores taps, so a missed checkbox does nothing
-      name.onclick = (e) => {
-        const r = name.getBoundingClientRect();
-        if (e.clientX > r.left + r.width / 3) openEdit(task);
-      };
-      holdToDrag(li, list);
-      const kind = el('button', { className: task.daily || task.date || task.time ? 'repeat on' : 'repeat settings',
-        title: t('configure'), innerHTML: repeatIcon(task), onclick: () => openRepeat(task) });
-      const grip = el('button', { className: 'grip', textContent: '≡', title: t('holdToDrag') });
-      const guard = el('span', { className: 'guard' });
-      guard.append(box);
-      // on a past day a tap on the name copies its text
-      if (offset < 0) name.onclick = async () => toast(t(await copyText(task.name) ? 'textCopied' : 'failed'));
-      // a past day is read-only, but its tasks can be copied to today
-      const copy = offset < 0 && el('button', { className: 'copy', textContent: '⧉', title: t('copyToday'), ariaLabel: t('copyToday'),
-        onclick: async () => { await send('copy', { id: task.id }); toast(t('copied')); } });
-      li.append(guard, name, grip, kind, copy || plus);
-      return li;
-    }));
+    list.replaceChildren(...data.tasks.map((task) => buildRow(task, offset, list)));
     shownTasks = data.tasks;
     applyView();
+    preload(data.min || 0);
     if ($('options').open) fillOptions();
     if (!data.tasks.length) list.append(el('li', { className: 'empty', textContent: t('empty') }));
 }

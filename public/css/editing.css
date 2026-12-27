@@ -3,6 +3,9 @@
 .head{flex-wrap:nowrap}
 /* on other days sideways movements are left to the page: they switch days */
 html:has(#list.view){touch-action:pan-y}
+/* a list moved by a swipe is cut at the screen edges: otherwise phones widen the page for it.
+   The box reaches the edges, past the side padding of the body. "hidden" is for old web views. */
+#days{position:relative;margin:0 -10px;padding:0 10px;overflow-x:hidden;overflow-x:clip}
 /* the date and its buttons stay at the top while the list scrolls */
 .head{position:sticky;top:0;z-index:6;background:var(--bg);margin-top:-4px;padding-top:4px}
 html{scroll-padding-top:56px}

@@ -71,3 +71,11 @@ async function post(action, extra, asked) {
     sending--;
   }
 }
+
+// the list of another day, read ahead of time and not shown; null if it could not be read
+async function peek(day) {
+  try {
+    const r = await fetch('/api', { method: 'POST', signal: AbortSignal.timeout?.(20000), body: JSON.stringify({ initData: tg.initData, tz, action: 'list', offset: day }) });
+    return r.ok ? await r.json() : null;
+  } catch { return null; }
+}

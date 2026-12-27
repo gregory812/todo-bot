@@ -63,12 +63,12 @@ function saveView() {
 const visibleRows = () => [...$('list').children].filter((x) => x.dataset.id && !x.classList.contains('folded'));
 
 // hides collapsed branches and paused tasks, then redraws the lines and the blinking row
-function applyView() {
-  const tasks = shownTasks;
-  $('list').classList.toggle('nogrip', !features.grip);
-  const rows = new Map([...$('list').children].filter((x) => x.dataset.id).map((x) => [x.dataset.id, x]));
+// arranges the rows of a list element; "folded" is the set of collapsed tasks of its day
+function arrange(list, tasks, folded) {
+  list.classList.toggle('nogrip', !features.grip);
+  const rows = new Map([...list.children].filter((x) => x.dataset.id).map((x) => [x.dataset.id, x]));
   // the next task blinks only today: past and future days are not for checking off
-  const next = $('list').classList.contains('view') ? null : nextTask(tasks);
+  const next = list.classList.contains('view') ? null : nextTask(tasks);
   // a paused task is hidden only together with a fully paused branch, so no active subtask is left orphaned
   const idle = tasks.map((task) => task.deferred);
   for (let i = tasks.length - 1; i >= 0; i--) {
@@ -76,13 +76,13 @@ function applyView() {
   }
   const hiding = features.pausedButton && hidePaused;
   // on a past day unfinished tasks can be hidden, except those that have a finished task inside
-  const past = $('list').matches('.view:not(.future)');
+  const past = list.matches('.view:not(.future)');
   const undone = tasks.map((task) => past && !task.done);
   for (let i = tasks.length - 1; i >= 0; i--) {
     for (let j = i + 1; j < tasks.length && tasks[j].level > tasks[i].level; j++) undone[i] &&= undone[j];
   }
   const dropped = (i) => hideUndone && undone[i];
-  $('list').querySelector('.none')?.remove();
+  list.querySelector('.none')?.remove();
   let foldedAt = Infinity; // level of the collapsed task whose branch we are inside
   let marked; // the row that blinks: the next task or the collapsed task that hides it
   tasks.forEach((task, i) => {
@@ -95,17 +95,24 @@ function applyView() {
     if (!hidden) {
       let count = 0; // subtasks that folding would hide
       for (let j = i + 1; tasks[j]?.level > task.level; j++) if (!dropped(j)) count++;
-      const closed = features.fold && collapsed.has(task.id);
+      const closed = features.fold && folded.has(task.id);
       if (features.fold && count) {
         li.querySelector('.grip').before(el('button', { className: 'fold', textContent: closed ? '▸' + count : '▾',
           ariaLabel: t(closed ? 'expand' : 'collapse'), ariaExpanded: String(!closed),
-          onclick: () => { if (!collapsed.delete(task.id)) collapsed.add(task.id); saveView(); applyView(); } }));
+          onclick: () => { if (!folded.delete(task.id)) folded.add(task.id); saveView(); applyView(); } }));
         if (closed) foldedAt = task.level;
       }
     }
     if (task.id === next) marked = hidden ? [...rows.values()].slice(0, i).reverse().find((x) => !x.classList.contains('folded')) : li;
   });
   marked?.classList.add('next');
+  if (hideUndone && tasks.length && undone.every(Boolean)) list.append(el('li', { className: 'empty none', textContent: t('noneDone') }));
+  drawTree(list);
+  return { idle, undone };
+}
+function applyView() {
+  const tasks = shownTasks;
+  const { idle, undone } = arrange($('list'), tasks, collapsed);
   const unfinished = undone.filter(Boolean).length;
   $('undoneToggle').hidden = !unfinished;
   const finished = tasks.filter((task) => task.done).length;
@@ -113,7 +120,6 @@ function applyView() {
   // like the pause button: the count of finished tasks is visible, the check mark is drawn in CSS
   Object.assign($('undoneToggle'), { textContent: finished, title: undoneLabel, ariaLabel: undoneLabel });
   $('undoneToggle').setAttribute('aria-pressed', hideUndone);
-  if (hideUndone && tasks.length && unfinished === tasks.length) $('list').append(el('li', { className: 'empty none', textContent: t('noneDone') }));
   const paused = idle.filter(Boolean).length;
   $('pausedToggle').hidden = !features.pausedButton || !paused;
   const pausedLabel = t(hidePaused ? 'showPaused' : 'hidePaused', { n: paused });
@@ -125,7 +131,6 @@ function applyView() {
   const allClosed = parents.every((id) => collapsed.has(id));
   const label = t(allClosed ? 'expandAll' : 'collapseAll');
   Object.assign($('foldAll'), { hidden: !features.fold || !parents.length, textContent: allClosed ? '⊞' : '⊟', title: label, ariaLabel: label });
-  drawTree();
 }
 const parentIds = () => shownTasks.filter((task, i) => shownTasks[i + 1]?.level > task.level).map((task) => task.id);
 let backup = 1; // days between backups in the chat, 0 = off
