@@ -1,0 +1,198 @@
+// The Mini App in a real browser: the main actions in the past, today and the future, done by tapping,
+// as a user does them. Run with "npm run test:browser"; the README says what has to be installed.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { spawn } = require('child_process');
+const crypto = require('crypto');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+// the browser library is not a dependency of the bot: the hosting does not need it
+function loadPlaywright() {
+  for (const name of ['playwright-core', 'playwright']) {
+    try { return require(name); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; }
+  }
+  throw new Error('Playwright is not installed: run "npm install --no-save playwright-core"');
+}
+// its own Chromium if there is one, otherwise the Chrome or Edge of this computer
+async function launch({ chromium }) {
+  let error;
+  for (const channel of [undefined, 'chrome', 'msedge']) {
+    try { return await chromium.launch({ channel }); } catch (e) { error = e; }
+  }
+  throw error;
+}
+
+const PORT = 20000 + (process.pid % 20000);
+const MOCK = `
+global.fetch = async (url) => (url.endsWith('getUpdates') ? new Promise(() => {})
+  : { json: async () => ({ ok: true, result: { message_id: 1 } }) });`;
+
+// what Telegram gives to the page
+const params = new URLSearchParams({ auth_date: String(Math.floor(Date.now() / 1000)), user: '{"id":5,"language_code":"en"}' });
+const secret = crypto.createHmac('sha256', 'WebAppData').update('x').digest();
+params.set('hash', crypto.createHmac('sha256', secret).update([...params].map(([k, v]) => `${k}=${v}`).sort().join('\n')).digest('hex'));
+const TELEGRAM = `window.Telegram = { WebApp: { initData: ${JSON.stringify(String(params))}, ready() {}, expand() {}, openLink() {},
+  HapticFeedback: { impactOccurred() {}, selectionChanged() {}, notificationOccurred() {} } } };`;
+
+// today's list and yesterday's history, in the format that the server imports on the first start
+function seed() {
+  const day = (ago) => new Date(Date.now() - ago * 86400000).toISOString().slice(0, 10);
+  const task = (id, name, extra) => ({ id, name, level: 0, daily: false, done_on: null, ...extra });
+  const past = [task('p1', 'Old project'), task('p2', 'Finished step', { level: 1, done_on: day(1) }), task('p3', 'Forgotten thing')];
+  return { 5: { toured: true, tz: 'UTC', tasks: [task('t1', 'Home'), task('t2', 'Dishes', { level: 1 })], log: { [day(1)]: past } } };
+}
+
+let dir, server, browser, page;
+const errors = [];
+
+test.before(async () => {
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'todo-browser-'));
+  for (const name of ['server.js', 'storage.js', 'tasks.js', 'dates.js', 'translate.js', 'public']) {
+    fs.cpSync(path.join(__dirname, '..', name), path.join(dir, name), { recursive: true });
+  }
+  fs.writeFileSync(path.join(dir, 'mock.js'), MOCK);
+  fs.writeFileSync(path.join(dir, 'tasks.json'), JSON.stringify(seed()));
+  browser = await launch(loadPlaywright());
+  server = spawn(process.execPath, ['-r', './mock.js', 'server.js'], { cwd: dir, stdio: ['ignore', 'pipe', 'ignore'],
+    env: { ...process.env, BOT_TOKEN: 'x', DATA_KEY: 'a'.repeat(64), SERVER_PORT: String(PORT) } });
+  await new Promise((resolve) => server.stdout.once('data', resolve));
+  // the size of a phone, with a touch screen; UTC keeps the dates of the seed
+  const context = await browser.newContext({ viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true,
+    timezoneId: 'UTC', reducedMotion: 'reduce' });
+  page = await context.newPage();
+  page.setDefaultTimeout(5000); // a button that does not react must fail quickly
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.route('**/telegram-web-app.js', (route) => route.fulfill({ body: TELEGRAM, contentType: 'text/javascript' }));
+  await page.goto(`http://localhost:${PORT}/`);
+  await row('Home').waitFor();
+});
+// every test starts in today's list, so that one failure does not fail the others
+test.beforeEach(async () => {
+  await page.reload();
+  await row('Home').waitFor();
+});
+test.after(async () => {
+  await browser?.close();
+  server?.kill();
+  if (dir) fs.rmSync(dir, { recursive: true, force: true });
+});
+
+// a task row of the list on the screen (a neighbour day drawn by a swipe is not counted)
+const list = () => page.locator('ul#list').first();
+const row = (name) => list().locator('li[data-id]:not(.editing)').filter({ has: page.getByText(name, { exact: true }) });
+const names = () => list().locator('li[data-id]:not(.folded) .name').allTextContents();
+// an action is done when the server has answered and the list shows the result
+async function until(check, message) {
+  for (const end = Date.now() + 5000; !(await check());) {
+    assert.ok(Date.now() < end, message);
+    await page.waitForTimeout(50);
+  }
+}
+const shows = (name) => until(async () => (await names()).includes(name), `"${name}" is not in the list`);
+const hides = (name) => until(async () => !(await names()).includes(name), `"${name}" is still in the list`);
+const onDay = (offset) => until(() => page.evaluate((n) => offset === n && shownOffset === n, offset), `day ${offset} is not shown`);
+
+async function typeTask(name) {
+  await page.locator('#list li.draft input').fill(name);
+  await page.locator('#list li.draft button.ok').tap();
+  await shows(name);
+}
+// "+" of the bottom panel, then the last of the offered places
+async function addTask(name) {
+  await page.locator('#add').tap();
+  await page.locator('#list li.slot button').last().tap();
+  await typeTask(name);
+}
+// the editor in the tree: the left third of a name ignores taps, so its right part is tapped
+async function openEditor(name) {
+  const title = row(name).locator('.name');
+  const box = await title.boundingBox();
+  await title.tap({ position: { x: box.width * 0.8, y: box.height / 2 } });
+  await page.locator('#editName').waitFor();
+}
+async function renameAndDelete(name) {
+  await openEditor(name);
+  await page.locator('#editName').fill(`${name} renamed`);
+  await page.locator('#editSave').tap();
+  await shows(`${name} renamed`);
+  await row(`${name} renamed`).locator('.repeat').tap();
+  await page.locator('#remove').tap();
+  await hides(`${name} renamed`);
+}
+
+test('today: add, check, undo, redo, edit and delete', async () => {
+  await addTask('Bread');
+  await row('Home').locator('.plus').tap();
+  await page.locator('#list li.slot button').first().tap();
+  await typeTask('Laundry');
+
+  const box = row('Bread').locator('input[type=checkbox]');
+  await box.tap();
+  await until(() => row('Bread').evaluate((li) => li.classList.contains('done')), 'the task is not checked');
+  await page.locator('#undo').tap();
+  await until(() => box.isChecked().then((checked) => !checked), 'undo did not work');
+  await page.locator('#redo').tap();
+  await until(() => box.isChecked(), 'redo did not work');
+
+  await renameAndDelete('Laundry');
+});
+
+test('future: add, set a time, edit and delete', async () => {
+  await page.locator('#nextDay').tap();
+  await onDay(1);
+  await addTask('Call');
+  await row('Call').locator('.plus').tap();
+  await page.locator('#list li.slot button').first().tap();
+  await typeTask('Ask about the trip');
+
+  await row('Call').locator('.repeat').tap();
+  await page.locator('#time').fill('18:30');
+  await page.locator('#saveDate').tap();
+  await until(() => page.evaluate(() => shownTasks.some((t) => t.name === 'Call' && t.time === '18:30')), 'the time is not saved');
+
+  await renameAndDelete('Ask about the trip');
+  await page.locator('#prevDay').tap();
+  await onDay(0);
+});
+
+test('past: only completed tasks and copying to today', async () => {
+  await page.locator('#prevDay').tap();
+  await onDay(-1);
+  assert.deepEqual(await names(), ['Old project', 'Finished step', 'Forgotten thing']);
+  await page.locator('#undoneToggle').tap();
+  await hides('Forgotten thing');
+  assert.deepEqual(await names(), ['Old project', 'Finished step']);
+  await page.locator('#undoneToggle').tap();
+  await shows('Forgotten thing');
+  await row('Forgotten thing').locator('.copy').tap();
+  await page.locator('#nextDay').tap();
+  await onDay(0);
+  await shows('Forgotten thing');
+});
+
+test('calendar and swipe over the header', async () => {
+  await page.locator('#today').tap();
+  await page.locator('#calendar').waitFor();
+  await page.keyboard.press('Escape');
+
+  const header = await page.locator('.head').boundingBox();
+  const touch = await page.context().newCDPSession(page);
+  const send = (type, x) => touch.send('Input.dispatchTouchEvent',
+    { type, touchPoints: x === undefined ? [] : [{ x, y: header.y + header.height / 2 }] });
+  const swipe = async (from, to) => {
+    await send('touchStart', from);
+    for (let i = 1; i <= 8; i++) await send('touchMove', from + (to - from) * i / 8);
+    await send('touchEnd');
+  };
+  await swipe(100, 300);
+  await onDay(-1);
+  await swipe(300, 100);
+  await onDay(0);
+});
+
+test('no errors on the page', async () => {
+  assert.equal(await page.locator('#error').textContent(), '');
+  assert.deepEqual(errors, []);
+});

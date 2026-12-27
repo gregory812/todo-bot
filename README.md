@@ -60,6 +60,7 @@ A personal to-do list in Telegram: a Mini App plus chat commands. Plain Node.js,
 - **Mascot:** the model is `public/mascot.glb` (animations from [Mixamo](https://www.mixamo.com/)). Without it a built-in figure dances.
 - **Deployed version:** after an update restart the server and compare the build number in the settings (⚙) with `git log -1 --oneline`.
 - **Tests:** `npm test`
+- **Browser tests:** the main actions in the past, today and the future, tapped in a real browser. Once: `npm install --no-save playwright-core`, then `npm run test:browser`. It uses the installed Chrome or Edge.
 
 Never commit `config.json` or the database.
 
@@ -150,6 +151,7 @@ The database is encrypted with AES-256-GCM, but whoever runs the server can read
 - **Маскот:** модель лежит в `public/mascot.glb` (анимации из [Mixamo](https://www.mixamo.com/)). Без неё танцует встроенная фигурка.
 - **Запущенная версия:** после обновления перезапустите сервер и сравните номер сборки в настройках (⚙) с `git log -1 --oneline`.
 - **Тесты:** `npm test`
+- **Браузерные тесты:** основные действия в прошлом, сегодня и будущем, нажатиями в настоящем браузере. Один раз: `npm install --no-save playwright-core`, затем `npm run test:browser`. Используется установленный Chrome или Edge.
 
 Не добавляйте в git `config.json` и базу.
 
