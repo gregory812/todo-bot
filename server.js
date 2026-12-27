@@ -337,7 +337,7 @@ function apply(user, data) {
     return otherDay(user, offset);
   }
   // other days are read-only, except for planning a future one
-  const planning = offset > 0 && ['add', 'rename', 'duplicate', 'delete', 'place', 'undo', 'redo'].includes(data.action);
+  const planning = offset > 0 && ['add', 'rename', 'schedule', 'duplicate', 'delete', 'place', 'undo', 'redo'].includes(data.action);
   if (offset && !planning) return otherDay(user, offset);
   const h = historyOf(user);
   list(user);
@@ -347,6 +347,8 @@ function apply(user, data) {
     const allowed = data.action === 'undo' || data.action === 'redo' ? findStep(h[data.action], day) >= 0
       : data.action === 'add' || data.action === 'place' || editableIds(db[user].tasks, day).has(data.id);
     if (!allowed) return otherDay(user, offset);
+    // only the time of a planned task can be set: it stays on its day
+    if (data.action === 'schedule') data = { ...data, date: day };
   }
   const before = JSON.stringify(db[user].tasks);
   let result;

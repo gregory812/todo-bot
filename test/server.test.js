@@ -70,6 +70,16 @@ test('new user, undo, versions and restore from a backup', async (t) => {
   assert.equal((await api('undo')).tasks.length, 3);
   assert.equal((await api('redo')).tasks.length, 4);
 
+  // a task added on a future day can get a time there, but stays on that day
+  const planned = (await api('add', { name: 'Call', offset: 2 })).tasks.find((x) => x.name === 'Call');
+  const timed = await api('schedule', { id: planned.id, time: '18:30', date: '2000-01-01', offset: 2 });
+  const call = timed.tasks.find((x) => x.id === planned.id);
+  assert.deepEqual([call.time, call.date], ['18:30', planned.date]);
+  // a task that is not planned for that day is left alone
+  const other = await api('schedule', { id: added.tasks[0].id, time: '10:00', offset: 2 });
+  assert.equal(other.tasks.find((x) => x.id === added.tasks[0].id).time, undefined);
+  await api('delete', { id: planned.id });
+
   await chat('backup');
   await api('delete', { id: added.tasks.at(-1).id });
   await chat('file');

@@ -79,6 +79,7 @@ function openRepeat(task) {
     await saveFields();
     send('schedule', { id: task.id, date, time });
   };
+  $('dateTitle').textContent = t(offset > 0 ? 'time' : 'dateTime'); // a future day has only the time
   $('repeat').classList.toggle('onlyDelete', offset > 0);
   $('repeat').showModal();
   $('repeat').focus(); // not the name field: the keyboard would cover the settings
