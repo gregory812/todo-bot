@@ -32,7 +32,7 @@ html{scroll-padding-top:56px}
 #opacity::-moz-range-track{height:2px;background:var(--line)}
 #opacity::-moz-range-thumb{width:12px;height:12px;border:0;background:var(--mute)}
 #edit .tools>button{flex:1 1 0;width:auto;min-width:0;height:40px;margin:0;padding:0;border-radius:8px;font-size:20px}
-#edit .tools>#editPause,#edit .tools>#musicFind{border:1px solid var(--line);color:var(--accent)}
+#edit .tools>#musicFind{border:1px solid var(--line);color:var(--accent)}
 #edit .tools>#musicFind[hidden]{display:none}
 #edit .tools>#editRemove{height:40px}
 #repeat{padding-bottom:0}
@@ -45,7 +45,7 @@ html{scroll-padding-top:56px}
 #list li.editor{display:block;scroll-margin-bottom:80px}
 #list #edit{position:static;display:flex;flex-wrap:wrap;gap:6px;width:100%;max-width:none;max-height:none;margin:4px 0;padding:8px;border:1px solid var(--accent);border-radius:12px;background:var(--bg);color:var(--text);box-shadow:none;opacity:1}
 #list #edit input,#list #edit textarea{width:100%;margin:0;user-select:text;-webkit-user-select:text}
-#list #edit #editPause svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#list #edit #editPause svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #list #edit .tools:has(#editTask){display:none} /* "+" of the row does this */
 #list #edit .tools,#list #edit .row{display:flex;gap:6px;margin:0;padding:0;border:0}
 #list #edit .tools{flex:3 1 0}
