@@ -7,6 +7,23 @@ function travel(days) {
 $('prevDay').onclick = () => travel(offset - 1);
 $('nextDay').onclick = () => travel(offset + 1);
 $('today').onclick = () => { if (offset) travel(0); };
+// On past and future days a horizontal swipe switches days: to the right goes back,
+// to the left goes forward. Today's list ignores it, so that it is not left by accident.
+let swipe; // where and when the finger touched the screen
+addEventListener('touchstart', (e) => {
+  const busy = !offset || draft || document.querySelector('dialog[open]') || e.target.closest('input, textarea');
+  swipe = busy || e.touches.length > 1 ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY, at: e.timeStamp };
+}, { passive: true });
+addEventListener('touchmove', () => { if (dragging) swipe = null; }, { passive: true }); // a task is being moved
+addEventListener('touchcancel', () => { swipe = null; });
+addEventListener('touchend', (e) => {
+  if (!swipe || dragging) return;
+  const dx = e.changedTouches[0].clientX - swipe.x;
+  const dy = e.changedTouches[0].clientY - swipe.y;
+  // long enough, mostly sideways and quick: not a tap, a scroll or a slow hold
+  if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy) && e.timeStamp - swipe.at < 700) $(dx > 0 ? 'prevDay' : 'nextDay').click();
+  swipe = null;
+});
 $('toStart').onclick = () => choosePlace(false, true);
 $('toEnd').onclick = () => choosePlace(false);
 $('undo').onclick = () => { click(1000, 0.15); send('undo'); };

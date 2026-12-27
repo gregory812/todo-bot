@@ -1,6 +1,8 @@
 /* Sticky header and editing in the tree */
 /* a header wider than the screen makes phones widen the page, and the fixed footer slides below the screen */
 .head{flex-wrap:nowrap}
+/* on other days sideways movements are left to the page: they switch days */
+html:has(#list.view){touch-action:pan-y}
 /* the date and its buttons stay at the top while the list scrolls */
 .head{position:sticky;top:0;z-index:6;background:var(--bg);margin-top:-4px;padding-top:4px}
 html{scroll-padding-top:56px}
