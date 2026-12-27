@@ -64,7 +64,8 @@ function applyView() {
   const tasks = shownTasks;
   $('list').classList.toggle('nogrip', !features.grip);
   const rows = new Map([...$('list').children].filter((x) => x.dataset.id).map((x) => [x.dataset.id, x]));
-  const next = nextTask(tasks);
+  // the next task blinks only today: past and future days are not for checking off
+  const next = $('list').classList.contains('view') ? null : nextTask(tasks);
   // a paused task is hidden only together with a fully paused branch, so no active subtask is left orphaned
   const idle = tasks.map((task) => task.deferred);
   for (let i = tasks.length - 1; i >= 0; i--) {
