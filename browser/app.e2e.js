@@ -47,6 +47,15 @@ function seed() {
 let dir, server, browser, page;
 const errors = [];
 
+// stops the server and waits for it to exit: Windows cannot remove the folder of a running process
+async function stop(server) {
+  if (server.exitCode !== null || server.signalCode !== null) return;
+  const exited = new Promise((resolve) => server.once('exit', resolve));
+  server.kill();
+  await exited;
+}
+const remove = (dir) => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+
 test.before(async () => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'todo-browser-'));
   for (const name of ['server.js', 'storage.js', 'tasks.js', 'dates.js', 'translate.js', 'public']) {
@@ -75,8 +84,8 @@ test.beforeEach(async () => {
 });
 test.after(async () => {
   await browser?.close();
-  server?.kill();
-  if (dir) fs.rmSync(dir, { recursive: true, force: true });
+  if (server) await stop(server);
+  if (dir) remove(dir);
 });
 
 // a task row of the list on the screen (a neighbour day drawn by a swipe is not counted)

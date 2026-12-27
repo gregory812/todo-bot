@@ -27,6 +27,15 @@ global.fetch = async (url, options) => {
   return send({ message_id: 1 });
 };`;
 
+// stops the server and waits for it to exit: Windows cannot remove the folder of a running process
+async function stop(server) {
+  if (server.exitCode !== null || server.signalCode !== null) return;
+  const exited = new Promise((resolve) => server.once('exit', resolve));
+  server.kill();
+  await exited;
+}
+const remove = (dir) => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+
 test('new user, undo, versions and restore from a backup', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'todo-'));
   for (const name of ['server.js', 'storage.js', 'tasks.js', 'dates.js', 'translate.js', 'public']) {
@@ -35,7 +44,7 @@ test('new user, undo, versions and restore from a backup', async (t) => {
   fs.writeFileSync(path.join(dir, 'mock.js'), MOCK);
   const server = spawn(process.execPath, ['-r', './mock.js', 'server.js'], { cwd: dir, stdio: ['ignore', 'pipe', 'inherit', 'ipc'],
     env: { ...process.env, BOT_TOKEN: 'x', DATA_KEY: 'a'.repeat(64), SERVER_PORT: String(PORT) } });
-  t.after(() => { server.kill(); fs.rmSync(dir, { recursive: true, force: true }); });
+  t.after(async () => { await stop(server); remove(dir); });
   await new Promise((resolve) => server.stdout.once('data', resolve));
 
   const params = new URLSearchParams({ auth_date: String(Math.floor(Date.now() / 1000)), user: '{"id":5,"language_code":"uk"}' });
