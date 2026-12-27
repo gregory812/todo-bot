@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const openStorage = require('./storage');
+const { formatter } = require('./dates');
 const { execFileSync } = require('child_process');
 
 // the build of the running server: the last commit at the moment of the start
@@ -33,7 +34,7 @@ let shift = 0; // day shift used to preview other dates
 let zone = TZ;
 const validZone = (tz) => {
   if (typeof tz !== 'string' || !tz || tz.length > 64) return false;
-  try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return true; } catch { return false; }
+  try { formatter('en-US', { timeZone: tz }); return true; } catch { return false; }
 };
 // switches to the user's zone; a zone sent by the Mini App is remembered for the chat
 function useZone(user, tz) {
@@ -55,7 +56,7 @@ function greet(user, code) {
   return true;
 }
 
-const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: zone }).format(new Date(Date.now() + shift * 86400000));
+const today = () => formatter('en-CA', { timeZone: zone }).format(new Date(Date.now() + shift * 86400000));
 
 storage.importJson(file('tasks.json'), today());
 
@@ -135,28 +136,30 @@ function subscribe(user, res) {
 const keepDays = (u) => u.keep ?? 90;
 function remember(user) {
   const u = db[user];
+  const day = today();
   const log = (u.log ||= {});
   const days = Object.keys(log).sort();
-  const last = days.filter((d) => d < today()).at(-1);
+  const last = days.filter((d) => d < day).at(-1);
   // do not duplicate identical days, so the file does not bloat
-  if (last && JSON.stringify(log[last]) === JSON.stringify(u.tasks)) delete log[today()];
-  else log[today()] = structuredClone(u.tasks);
+  if (last && JSON.stringify(log[last]) === JSON.stringify(u.tasks)) delete log[day];
+  else log[day] = structuredClone(u.tasks);
   if (keepDays(u)) { // keep the last of the older ones: the stored period starts from it
     const cutoff = dayAt(-keepDays(u));
-    for (const day of days.filter((d) => d < cutoff).slice(0, -1)) {
-      delete log[day];
-      storage.saveDay(user, day);
+    for (const old of days.filter((d) => d < cutoff).slice(0, -1)) {
+      delete log[old];
+      storage.saveDay(user, old);
     }
   }
-  storage.saveDay(user, today(), log[today()]);
+  storage.saveDay(user, day, log[day]);
   save(user);
 }
 
 function view(user) {
   const current = list(user);
   if (!shift && db[user].tasks === current && !('copy' in db[user])) remember(user);
-  const paused = pausedIds(current, today());
-  return { tasks: current.map((t) => ({ id: t.id, name: t.name, daily: t.daily, every: t.every, weekdays: t.weekdays, level: t.level, deferred: paused.has(t.id), date: t.date, time: t.time, note: t.note, done: isDone(t, today()) })) };
+  const day = today();
+  const paused = pausedIds(current, day);
+  return { tasks: current.map((t) => ({ id: t.id, name: t.name, daily: t.daily, every: t.every, weekdays: t.weekdays, level: t.level, deferred: paused.has(t.id), date: t.date, time: t.time, note: t.note, done: isDone(t, day) })) };
 }
 
 // Undo/redo history, stored in the database so that it survives a restart
@@ -494,13 +497,14 @@ function wrap(text, width, used = 0) {
 function textList(user, width = PHONE_WIDTH) {
   useZone(user);
   const escape = (x) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const date = new Intl.DateTimeFormat(tr(user)('locale'), { timeZone: zone, weekday: 'short', day: 'numeric', month: 'long' })
+  const date = formatter(tr(user)('locale'), { timeZone: zone, weekday: 'short', day: 'numeric', month: 'long' })
     .format(new Date());
   const header = `<b>${date[0].toUpperCase() + date.slice(1)}</b>\n\n`;
   const parts = [''];
   const tasks = list(user);
-  const paused = pausedIds(tasks, today());
-  const open = (t) => !isDone(t, today()) && !paused.has(t.id);
+  const day = today();
+  const paused = pausedIds(tasks, day);
+  const open = (t) => !isDone(t, day) && !paused.has(t.id);
 
   // next task (shown in bold), same as in the Mini App
   let n = tasks.findIndex(open);
@@ -511,12 +515,12 @@ function textList(user, width = PHONE_WIDTH) {
   const shown = []; // for each level: whether the task on it made it into the list
   const rows = [];
   tasks.forEach((t, i) => {
-    const visible = t.done_on >= today() ? isDone(t, today()) || open(t) : open(t);
+    const visible = t.done_on >= day ? isDone(t, day) || open(t) : open(t);
     shown.length = t.level;
     shown[t.level] = visible;
     if (!visible) return;
     const depth = shown.slice(0, t.level).filter(Boolean).length;
-    const done = isDone(t, today());
+    const done = isDone(t, day);
     // wrap the name by hand, because Telegram has no hanging indent
     const stamp = t.time ? t.time.length + 3 : 0;
     const pieces = wrap(t.name, width - depth * 5, stamp).map((piece) => {
@@ -563,7 +567,7 @@ function makeBackup(user, manual) {
   const day = today();
   if (!manual) {
     const every = backupEvery(u);
-    const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
+    const hour = Number(formatter('en-GB', { timeZone: zone, hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
     if (!every || hour < BACKUP_HOUR) return null;
     if (u.backupAt && (Date.parse(day) - Date.parse(u.backupAt)) / 86400000 < every) return null;
   }
@@ -613,7 +617,7 @@ function takeReminders(user) {
   useZone(user);
   const u = db[user];
   if (u.notify === false) return [];
-  const [h, m] = new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+  const [h, m] = formatter('en-GB', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
     .format(new Date()).split(':').map(Number);
   const day = today();
   const sent = u.reminded?.day === day ? u.reminded.keys : [];

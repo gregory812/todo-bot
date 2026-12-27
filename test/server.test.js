@@ -29,7 +29,7 @@ global.fetch = async (url, options) => {
 
 test('new user, undo, versions and restore from a backup', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'todo-'));
-  for (const name of ['server.js', 'storage.js', 'tasks.js', 'translate.js', 'public']) {
+  for (const name of ['server.js', 'storage.js', 'tasks.js', 'dates.js', 'translate.js', 'public']) {
     fs.cpSync(path.join(__dirname, '..', name), path.join(dir, name), { recursive: true });
   }
   fs.writeFileSync(path.join(dir, 'mock.js'), MOCK);
