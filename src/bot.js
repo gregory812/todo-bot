@@ -1,0 +1,142 @@
+// Messages and buttons of the chat
+const { DEFAULT, translator } = require('../public/i18n');
+const { parseTask } = require('../tasks');
+const { db, save, useZone, greet, tr } = require('./users');
+const { apply } = require('./actions');
+const { announce } = require('./sync');
+const { tg, LIST_BTN, hasApp, menuButton, commands, setChatLang, buttons, enqueue } = require('./telegram');
+const { isAdmin, seen, alertsOn, alertButton, reportNewUser, statsText, ownStats } = require('./stats');
+const { sendFeedback } = require('./feedback');
+const { PHONE_WIDTH, PC_WIDTH, textList } = require('./chatlist');
+const { sendBackup, pending, readBackup, restore } = require('./backup');
+
+// q: the pressed button under a message (if any), m: the message itself
+async function handleUpdate(user, q, m) {
+  useZone(user);
+  const t = tr(user);
+  const send = (text, extra = {}) => tg('sendMessage', { chat_id: m.chat.id, text, ...extra });
+  const sendStats = () => {
+    const own = ownStats(user);
+    if (!isAdmin(user)) return send(own, { reply_markup: buttons(t) });
+    const rows = [...buttons(t).inline_keyboard, ...alertButton(alertsOn()).inline_keyboard];
+    const all = statsText();
+    useZone(user);
+    return send(`${own}\n\n${all}`, { reply_markup: { inline_keyboard: rows } });
+  };
+  const sendHelp = () => send(t('help'), { parse_mode: 'HTML', reply_markup: buttons(t) });
+  const sendList = async (width) => {
+    const parts = textList(user, width);
+    for (const [i, part] of parts.entries()) {
+      await send(part, { parse_mode: 'HTML', ...(i === parts.length - 1 && { reply_markup: buttons(t) }) });
+    }
+  };
+
+  if (q) {
+    await tg('answerCallbackQuery', { callback_query_id: q.id }).catch(console.error);
+    if (q.data === 'restore' || q.data === 'cancel') {
+      const waiting = pending.get(user);
+      // the buttons work once and only for the file they were sent for
+      const valid = waiting && waiting.message === m.message_id;
+      await tg('editMessageReplyMarkup', { chat_id: m.chat.id, message_id: m.message_id }).catch(console.error);
+      if (!valid) await send(t('stale'));
+      else {
+        pending.delete(user);
+        if (q.data === 'cancel') await send(t('restoreCancelled'));
+        else {
+          await sendBackup(user, true, 'before-restore'); // if this fails, nothing is replaced
+          restore(user, waiting.backup);
+          if (waiting.backup.settings.lang) await setChatLang(user).catch((e) => console.error(e.message));
+          const restored = tr(user); // the language may have changed
+          await send(restored('restored'), { reply_markup: buttons(restored) });
+        }
+      }
+    }
+    if (q.data === 'alerts' && isAdmin(user)) {
+      const on = !alertsOn();
+      db[user].userAlerts = on;
+      save(user);
+      // only this button changes, the others under the message stay
+      const rows = (m.reply_markup?.inline_keyboard || [[]]).map((row) =>
+        (row[0]?.callback_data === 'alerts' ? alertButton(on).inline_keyboard[0] : row));
+      await tg('editMessageReplyMarkup', { chat_id: m.chat.id, message_id: m.message_id, reply_markup: { inline_keyboard: rows } }).catch(console.error);
+    }
+    if (q.data === 'list') await sendList(PHONE_WIDTH);
+    if (q.data === 'listpc') await sendList(PC_WIDTH);
+    if (q.data === 'help') await sendHelp();
+    if (q.data === 'stats') await sendStats();
+  } else if (m.document) {
+    // other files stay in the chat as notes
+    if (m.document.file_name?.toLowerCase().endsWith('.json')) {
+      const backup = await readBackup(m.document).catch((e) => console.error('Restore: ' + e.message));
+      if (!backup) await send(t('badFile'));
+      else {
+        const warning = backup.tips || Object.keys(backup.settings).length > 1 ? `\n${t('tipsReplaced')}` : '';
+        const sent = await send(t('confirmRestore', { date: backup.date, n: backup.tasks.length }) + warning,
+          { reply_markup: { inline_keyboard: [[{ text: t('replace'), callback_data: 'restore' }, { text: t('cancel'), callback_data: 'cancel' }]] } });
+        pending.set(user, { backup, message: sent.message_id });
+      }
+    }
+  } else if (m.text === LIST_BTN || m.text === '/list') {
+    await sendList(PHONE_WIDTH);
+  } else if (/^\/add(\s|$)/.test(m.text)) {
+    const task = parseTask(m.text.slice('/add'.length));
+    if (!task.name) await send(t('addHow'));
+    else {
+      apply(user, { action: 'add', ...task }); // the same path as in the Mini App, so it can be undone there
+      await send(t('added', { name: task.name.slice(0, 100) + (task.time ? ` (${task.time})` : '') }), { reply_markup: buttons(t) });
+    }
+  } else if (m.text === '/help') {
+    await sendHelp();
+  } else if (m.text === '/backup') {
+    await sendBackup(user, true);
+  } else if (m.text === '/stats') {
+    await sendStats();
+  } else if (m.text === '/id') {
+    await send(t('yourId', { id: user }));
+  } else if (/^\/feedback(\s|$)/.test(m.text)) {
+    const text = m.text.slice('/feedback'.length).trim();
+    if (!text) await send(t('feedbackHow'));
+    else await send((await sendFeedback(m.from, text)).message);
+  } else if (m.text === '/listpc') {
+    await sendList(PC_WIDTH);
+  } else if (m.text.startsWith('/') || m.text === '🗑 Очистить') {
+    await send(t('keyboardRemoved'), { reply_markup: { remove_keyboard: true } });
+    await send(t('addHint'), { reply_markup: buttons(t) });
+  }
+  // plain text stays in the chat as a note: the bot does not reply
+}
+
+async function bot() {
+  let offset = 0;
+  const t = translator(DEFAULT); // defaults for chats that have not chosen a language
+  if (hasApp) await tg('setChatMenuButton', { menu_button: menuButton(t) }).catch(console.error);
+  await tg('setMyCommands', { commands: commands(t) }).catch(console.error);
+  for (;;) {
+    try {
+      const updates = await tg('getUpdates',
+        { offset, timeout: 30, allowed_updates: ['message', 'callback_query'] });
+      for (const u of updates) {
+        offset = u.update_id + 1;
+        const q = u.callback_query; // a button under a message was pressed
+        const m = q ? q.message : u.message;
+        if (!m || m.chat.type !== 'private' || (!q && !m.text && !m.document)) continue;
+        const user = String(q ? q.from.id : m.from.id);
+        // not awaited: the next update must not wait; a command may have changed the list
+        const from = q ? q.from : m.from;
+        enqueue(user, async () => {
+          if (greet(user, from.language_code)) {
+            await setChatLang(user).catch((e) => console.error(e.message));
+            await reportNewUser(user, db[user].lang).catch((e) => console.error(e.message));
+          }
+          seen(user);
+          await handleUpdate(user, q, m).finally(() => announce(user));
+        });
+      }
+    } catch (e) {
+      console.error(e.message);
+      await new Promise((r) => setTimeout(r, 3000));
+    }
+  }
+}
+
+module.exports = { bot };

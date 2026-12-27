@@ -59,6 +59,7 @@ A personal to-do list in Telegram: a Mini App plus chat commands. Plain Node.js,
 - **Lost key:** stop the bot, move `tasks.db*` aside (do not delete), set a new key and start. Users restore their data by sending the bot their last backup file.
 - **Mascot:** the model is `public/mascot.glb` (animations from [Mixamo](https://www.mixamo.com/)). Without it a built-in figure dances.
 - **Deployed version:** after an update restart the server and compare the build number in the settings (⚙) with `git log -1 --oneline`.
+- **Code:** `server.js` starts the bot; the server modules are in `src/`, the Mini App is in `public/`.
 - **Tests:** `npm test`
 - **Browser tests:** the main actions in the past, today and the future, tapped in a real browser. Once: `npm install --no-save playwright-core`, then `npm run test:browser`. It uses the installed Chrome or Edge.
 
@@ -150,6 +151,7 @@ The database is encrypted with AES-256-GCM, but whoever runs the server can read
 - **Потерян ключ:** остановите бота, перенесите `tasks.db*` в другое место (не удаляйте), задайте новый ключ и запустите. Пользователи восстанавливают данные, отправив боту последний файл бэкапа.
 - **Маскот:** модель лежит в `public/mascot.glb` (анимации из [Mixamo](https://www.mixamo.com/)). Без неё танцует встроенная фигурка.
 - **Запущенная версия:** после обновления перезапустите сервер и сравните номер сборки в настройках (⚙) с `git log -1 --oneline`.
+- **Код:** `server.js` запускает бота; модули сервера лежат в `src/`, Mini App — в `public/`.
 - **Тесты:** `npm test`
 - **Браузерные тесты:** основные действия в прошлом, сегодня и будущем, нажатиями в настоящем браузере. Один раз: `npm install --no-save playwright-core`, затем `npm run test:browser`. Используется установленный Chrome или Edge.
 

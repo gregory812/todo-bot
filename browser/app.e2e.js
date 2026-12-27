@@ -58,7 +58,7 @@ const remove = (dir) => fs.rmSync(dir, { recursive: true, force: true, maxRetrie
 
 test.before(async () => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'todo-browser-'));
-  for (const name of ['server.js', 'storage.js', 'tasks.js', 'dates.js', 'translate.js', 'public']) {
+  for (const name of ['server.js', 'storage.js', 'tasks.js', 'dates.js', 'translate.js', 'src', 'public']) {
     fs.cpSync(path.join(__dirname, '..', name), path.join(dir, name), { recursive: true });
   }
   fs.writeFileSync(path.join(dir, 'mock.js'), MOCK);
