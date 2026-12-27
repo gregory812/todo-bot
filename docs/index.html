@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Todo Bot for Telegram</title>
+<meta name="description" content="A personal to-do list in Telegram: subtasks, repeating tasks, reminders and a calendar.">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--text:#17212b;--mute:#66727d;--line:#dde3e8;--green:#1f9d55;--blue:#1c6fae}
+@media (prefers-color-scheme:dark){:root{--bg:#17212b;--text:#eef2f5;--mute:#9aa8b4;--line:#31404d}}
+body{max-width:640px;margin:0 auto;padding:16px 20px 48px;background:var(--bg);color:var(--text);font:17px/1.5 system-ui,sans-serif}
+nav{text-align:right}
+nav button{font:inherit;background:none;border:1px solid var(--line);border-radius:8px;color:inherit;padding:4px 10px;cursor:pointer}
+nav button[aria-pressed=true]{border-color:var(--green);color:var(--green)}
+h1{font-size:34px;line-height:1.15;margin:32px 0 12px}
+.open{display:inline-block;background:var(--blue);color:#fff;border-radius:12px;padding:12px 22px;text-decoration:none;font-weight:600}
+ul{list-style:none;padding:0;margin:32px 0}
+li{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+li::before{content:"✓";flex:none;width:24px;height:24px;border-radius:50%;background:var(--green);color:#fff;text-align:center;line-height:24px;font-size:14px}
+figure{display:flex;gap:12px;margin:32px 0}
+img{width:50%;height:auto;align-self:flex-start;border:1px solid var(--line);border-radius:12px}
+footer{color:var(--mute);font-size:14px}
+footer a{color:inherit}
+</style>
+</head>
+<body>
+<nav><button data-set="en">English</button> <button data-set="ru">Русский</button> <button data-set="uk">Українська</button></nav>
+<main>
+<h1 data-t="title"></h1>
+<p data-t="lead"></p>
+<a class="open" href="https://t.me/AgendaMyBot" data-t="open"></a>
+<ul id="features"></ul>
+<figure><img id="shot1" src="list-en.png" alt=""><img id="shot2" src="task-en.png" alt=""></figure>
+</main>
+<footer><p data-t="privacy"></p><a href="https://github.com/gregory812/todo-bot">GitHub</a></footer>
+<script>
+const TEXT = {
+  en: { title: 'Your to-do list, right in Telegram', lead: 'A Mini App and chat commands, with nothing extra to install.', open: 'Open in Telegram',
+    features: ['Subtasks, descriptions, drag and drop, undo and redo', 'Repeating tasks, dates, times and chat reminders', 'Calendar, past days and planning ahead', 'Backups to the chat and restore from a file', 'Sync between your devices'],
+    privacy: 'The database is encrypted, but whoever runs the server can read the data, and backup files are not encrypted. Do not use the bot for sensitive information.' },
+  ru: { title: 'Список дел прямо в Telegram', lead: 'Мини-приложение и команды в чате, ничего отдельно устанавливать не нужно.', open: 'Открыть в Telegram',
+    features: ['Подзадачи, описания, перетаскивание, отмена и повтор действий', 'Повторяющиеся дела, даты, время и напоминания в чат', 'Календарь, история и планирование будущих дней', 'Бэкапы в чат и восстановление из файла', 'Синхронизация между устройствами'],
+    privacy: 'База зашифрована, но владелец сервера может прочитать данные, а файлы бэкапа не зашифрованы. Не храните в боте чувствительную информацию.' },
+  uk: { title: 'Список справ прямо в Telegram', lead: 'Мінізастосунок і команди в чаті, нічого окремо встановлювати не потрібно.', open: 'Відкрити в Telegram',
+    features: ['Підзавдання, описи, перетягування, скасування та повернення дій', 'Повторювані справи, дати, час і нагадування в чат', 'Календар, історія та планування майбутніх днів', 'Резервні копії в чат і відновлення з файлу', 'Синхронізація між пристроями'],
+    privacy: 'База зашифрована, але власник сервера може прочитати дані, а файли резервних копій не зашифровані. Не зберігайте в боті чутливу інформацію.' },
+};
+function show(lang) {
+  const t = TEXT[lang];
+  document.documentElement.lang = lang;
+  for (const node of document.querySelectorAll('[data-t]')) node.textContent = t[node.dataset.t];
+  document.getElementById('features').replaceChildren(...t.features.map((text) => Object.assign(document.createElement('li'), { textContent: text })));
+  // the screenshots exist in Russian and English only
+  const shots = lang === 'ru' ? 'ru' : 'en';
+  document.getElementById('shot1').src = `list-${shots}.png`;
+  document.getElementById('shot2').src = `task-${shots}.png`;
+  for (const button of document.querySelectorAll('[data-set]')) button.ariaPressed = button.dataset.set === lang;
+}
+for (const button of document.querySelectorAll('[data-set]')) button.onclick = () => show(button.dataset.set);
+// the first language follows the browser
+const own = navigator.language.slice(0, 2);
+show(TEXT[own] ? own : 'en');
+</script>
+</body>
+</html>

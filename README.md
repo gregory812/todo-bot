@@ -2,6 +2,8 @@
 
 **Try it in Telegram: [@AgendaMyBot](https://t.me/AgendaMyBot)**
 
+Home page: https://gregory812.github.io/todo-bot/
+
 [English](#english) · [Русский](#русский)
 
 ## English
@@ -97,6 +99,8 @@ The database is encrypted with AES-256-GCM, but whoever runs the server can read
 ## Русский
 
 **Попробовать в Telegram: [@AgendaMyBot](https://t.me/AgendaMyBot)**
+
+Страница бота: https://gregory812.github.io/todo-bot/
 
 Личный список дел в Telegram: Mini App и команды в чате. Чистый Node.js без npm-зависимостей, интерфейс на русском, украинском и английском.
 
