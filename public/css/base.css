@@ -236,3 +236,4 @@ li button.fold{min-width:28px;white-space:nowrap}
 #monthDays button.now{border-color:var(--accent);font-weight:700}
 #monthDays button.active{background:rgba(46,182,103,.18)}
 #monthDays button:disabled,.month button:disabled{opacity:.3}
+#calendar{touch-action:pan-y}

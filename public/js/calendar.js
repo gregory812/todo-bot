@@ -51,3 +51,17 @@ $('monthNext').onclick = () => turnMonth(1);
 $('calendarToday').onclick = () => { $('calendar').close(); if (offset) travel(0); };
 $('calendarClose').onclick = () => $('calendar').close();
 $('today').onclick = openCalendar;
+
+// a swipe over the calendar turns the months: to the left the next one, to the right the previous
+let touched; // where the finger went down
+$('calendar').addEventListener('touchstart', (e) => {
+  touched = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+}, { passive: true });
+$('calendar').addEventListener('touchend', (e) => {
+  if (!touched) return;
+  const dx = e.changedTouches[0].clientX - touched.x;
+  const dy = e.changedTouches[0].clientY - touched.y;
+  touched = null;
+  if (Math.abs(dx) < 50 || Math.abs(dx) < 1.5 * Math.abs(dy)) return; // a tap or a scroll
+  if (!$(dx < 0 ? 'monthNext' : 'monthBack').disabled) turnMonth(dx < 0 ? 1 : -1);
+});
