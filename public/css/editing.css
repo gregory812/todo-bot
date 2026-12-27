@@ -7,9 +7,11 @@ html{scroll-padding-top:56px}
 .head #today{min-width:0}
 #tipsOpen{margin-left:auto}
 .head button{flex:none}
-#pausedToggle{display:flex;align-items:center;justify-content:center;gap:4px;min-width:34px;padding:0 6px;font-size:13px}
+.headButtons{display:flex;gap:8px;margin-left:auto} /* wrap to the next line together */
+#pausedToggle,#undoneToggle{display:flex;align-items:center;justify-content:center;gap:4px;min-width:34px;padding:0 6px;font-size:13px}
 #pausedToggle::before{content:"";width:3px;height:12px;border:solid currentColor;border-width:0 3px}
-#pausedToggle[aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+#undoneToggle::before{content:"";width:7px;height:7px;border:2px solid currentColor;border-radius:3px}
+#pausedToggle[aria-pressed=true],#undoneToggle[aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
 #checkOpen{width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:0}
 #checkOpen>[data-check]{display:flex;align-items:center;gap:8px}
 #checkOpen input,#checkStyles input{pointer-events:none;padding:0;flex:none}

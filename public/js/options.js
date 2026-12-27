@@ -52,6 +52,7 @@ $('foldAll').onclick = () => {
   applyView();
 };
 $('pausedToggle').onclick = () => { hidePaused = !hidePaused; saveView(); applyView(); };
+$('undoneToggle').onclick = () => { hideUndone = !hideUndone; saveView(); applyView(); };
 $('optionsClose').onclick = () => $('options').close();
 $('checkOpen').onclick = () => $('checkDialog').showModal();
 $('checkClose').onclick = () => $('checkDialog').close();

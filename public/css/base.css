@@ -204,8 +204,8 @@ dialog .opt input[type=checkbox]{padding:0;flex:none}
 #options summary{cursor:pointer;min-height:28px}
 #options .row{margin-top:8px;padding-top:8px}
 .head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#foldAll,#pausedToggle{border:1px solid var(--line);border-radius:8px;padding:0 8px;height:30px;white-space:nowrap}
-#foldAll[hidden],#pausedToggle[hidden]{display:none}
+#foldAll,#pausedToggle,#undoneToggle{border:1px solid var(--line);border-radius:8px;padding:0 8px;height:30px;white-space:nowrap}
+#foldAll[hidden],#pausedToggle[hidden],#undoneToggle[hidden]{display:none}
 #foldAll{min-width:34px;font-size:20px;line-height:1}
 li.folded{display:none}
 #list li{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}

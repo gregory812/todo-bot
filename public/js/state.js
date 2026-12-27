@@ -42,6 +42,7 @@ const FOLD_KEYS = { past: 'collapsedPast', now: 'collapsed', future: 'collapsedF
 const folds = { past: new Set(), now: new Set(), future: new Set() };
 let collapsed = folds.now; // the set of the day on the screen
 let hidePaused = false;
+let hideUndone = false; // past days only
 try {
   for (const [when, key] of Object.entries(FOLD_KEYS)) {
     // the first time the other days start the same as today
@@ -50,11 +51,13 @@ try {
   }
   collapsed = folds.now;
   hidePaused = localStorage.getItem('hidePaused') === '1';
+  hideUndone = localStorage.getItem('hideUndone') === '1';
 } catch {}
 function saveView() {
   try {
     for (const [when, key] of Object.entries(FOLD_KEYS)) localStorage.setItem(key, JSON.stringify([...folds[when]]));
     localStorage.setItem('hidePaused', hidePaused ? '1' : '0');
+    localStorage.setItem('hideUndone', hideUndone ? '1' : '0');
   } catch {}
 }
 const visibleRows = () => [...$('list').children].filter((x) => x.dataset.id && !x.classList.contains('folded'));
@@ -72,18 +75,26 @@ function applyView() {
     for (let j = i + 1; j < tasks.length && tasks[j].level > tasks[i].level; j++) idle[i] &&= tasks[j].deferred;
   }
   const hiding = features.pausedButton && hidePaused;
+  // on a past day unfinished tasks can be hidden, except those that have a finished task inside
+  const past = $('list').matches('.view:not(.future)');
+  const undone = tasks.map((task) => past && !task.done);
+  for (let i = tasks.length - 1; i >= 0; i--) {
+    for (let j = i + 1; j < tasks.length && tasks[j].level > tasks[i].level; j++) undone[i] &&= undone[j];
+  }
+  const dropped = (i) => hideUndone && undone[i];
+  $('list').querySelector('.none')?.remove();
   let foldedAt = Infinity; // level of the collapsed task whose branch we are inside
   let marked; // the row that blinks: the next task or the collapsed task that hides it
   tasks.forEach((task, i) => {
     if (task.level <= foldedAt) foldedAt = Infinity;
     const li = rows.get(task.id);
-    const hidden = foldedAt !== Infinity || (hiding && idle[i]);
+    const hidden = foldedAt !== Infinity || (hiding && idle[i]) || dropped(i);
     li.classList.toggle('folded', hidden);
     li.classList.remove('next');
     li.querySelector('.fold')?.remove();
     if (!hidden) {
-      let count = 0;
-      while (tasks[i + 1 + count]?.level > task.level) count++;
+      let count = 0; // subtasks that folding would hide
+      for (let j = i + 1; tasks[j]?.level > task.level; j++) if (!dropped(j)) count++;
       const closed = features.fold && collapsed.has(task.id);
       if (features.fold && count) {
         li.querySelector('.grip').before(el('button', { className: 'fold', textContent: closed ? '▸' + count : '▾',
@@ -95,6 +106,13 @@ function applyView() {
     if (task.id === next) marked = hidden ? [...rows.values()].slice(0, i).reverse().find((x) => !x.classList.contains('folded')) : li;
   });
   marked?.classList.add('next');
+  const unfinished = undone.filter(Boolean).length;
+  $('undoneToggle').hidden = !unfinished;
+  const undoneLabel = t(hideUndone ? 'showUndone' : 'hideUndone', { n: unfinished });
+  // like the pause button: the count is visible, the empty checkbox is drawn in CSS
+  Object.assign($('undoneToggle'), { textContent: unfinished, title: undoneLabel, ariaLabel: undoneLabel });
+  $('undoneToggle').setAttribute('aria-pressed', hideUndone);
+  if (hideUndone && tasks.length && unfinished === tasks.length) $('list').append(el('li', { className: 'empty none', textContent: t('noneDone') }));
   const paused = idle.filter(Boolean).length;
   $('pausedToggle').hidden = !features.pausedButton || !paused;
   const pausedLabel = t(hidePaused ? 'showPaused' : 'hidePaused', { n: paused });
