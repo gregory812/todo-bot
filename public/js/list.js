@@ -68,7 +68,8 @@ for (const button of document.querySelectorAll('.copyText')) {
     setTimeout(() => { button.textContent = '⧉'; }, 1000);
   };
 }
-// a description can be made taller or lower by either of its lower corners
+// a description can be made taller or lower by either of its lower corners;
+// the one edited in the tree can be shrunk down to a single line
 for (const id of ['editNote', 'fullNote']) {
   const field = $(id);
   for (const side of ['left', 'right']) {
@@ -79,7 +80,9 @@ for (const id of ['editNote', 'fullNote']) {
       const from = e.clientY;
       const height = field.offsetHeight;
       handle.onpointermove = (ev) => {
-        field.style.height = Math.max(56, Math.min(height + ev.clientY - from, innerHeight * 0.7)) + 'px';
+        const size = Math.max(id === 'editNote' ? 42 : 56, Math.min(height + ev.clientY - from, innerHeight * 0.7));
+        field.style.height = size + 'px';
+        field.parentElement.classList.toggle('low', size < 60); // the copy button makes way for the corner
       };
       handle.onlostpointercapture = () => { handle.onpointermove = null; };
     };

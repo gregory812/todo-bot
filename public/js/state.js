@@ -146,7 +146,7 @@ function setLang(value) {
   document.documentElement.lang = lang;
   document.title = t('appName');
   for (const x of document.querySelectorAll('[data-t]')) x.textContent = t(x.dataset.t);
-  for (const x of document.querySelectorAll('[data-tl]')) { x.ariaLabel = t(x.dataset.tl); if (x.tagName !== 'DIALOG') x.title = x.ariaLabel; }
+  for (const x of document.querySelectorAll('[data-tl]')) { x.ariaLabel = t(x.dataset.tl); if (!x.matches('dialog, textarea')) x.title = x.ariaLabel; } // no hint over text fields
   for (const x of document.querySelectorAll('[data-tp]')) x.placeholder = t(x.dataset.tp);
   try { localStorage.setItem('lang', lang); } catch {} // for the first screen of the next opening
 }

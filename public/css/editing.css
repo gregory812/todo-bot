@@ -83,6 +83,9 @@ html{scroll-padding-top:56px}
 #list #edit .field:has(textarea)>.copyText,#repeat .field:has(textarea)>.copyText{top:3px;bottom:auto}
 #repeat .field>textarea{margin-top:0;display:block}
 #list #edit .field>textarea{display:block}
+/* in a single line field the copy button stands beside the resize corner, not above it */
+#list #edit .field.low>textarea{padding-right:66px}
+#list #edit .field.low>.copyText{right:30px;top:6px}
 /* nothing to copy from an empty description */
 #list #edit .field>textarea:placeholder-shown+.copyText,#repeat .field>textarea:placeholder-shown+.copyText{display:none}
 #list #edit .field>textarea,#repeat .field>textarea{resize:none}
