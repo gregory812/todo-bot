@@ -83,7 +83,7 @@ function drag(e, li, list) {
   };
   // offsetTop ignores the animation of the rows, so this is where the task will end up
   const followPlace = () => {
-    zones.style.setProperty('--y', li.offsetTop - scrollY + 'px');
+    zones.style.setProperty('--y', li.offsetTop + (li.offsetParent?.getBoundingClientRect().top ?? 0) + 'px');
     zones.style.setProperty('--h', li.offsetHeight + 'px');
   };
   setZone(e.clientX);
