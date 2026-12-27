@@ -27,9 +27,11 @@ function drawTree() {
 
 // date above the list
 function showDate() {
-  const date = new Intl.DateTimeFormat(t('locale'), { timeZone: tz, weekday: 'short', day: 'numeric', month: 'long' })
+  const date = new Intl.DateTimeFormat(t('locale'), { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short' })
     .format(new Date(Date.now() + offset * 86400000));
-  $('today').textContent = (offset > 0 ? '🔮 +' + offset + ' ' + t('daysShort') + ': ' : offset < 0 ? '🕘 ' + offset + ' ' + t('daysShort') + ': ' : '') + date[0].toUpperCase() + date.slice(1);
+  // on other days the distance from today takes a small line of its own above the date
+  const distance = offset ? [el('small', { textContent: (offset > 0 ? '🔮 +' : '🕘 ') + offset + ' ' + t('daysShort') })] : [];
+  $('today').replaceChildren(...distance, date[0].toUpperCase() + date.slice(1));
   $('today').classList.toggle('sim', !!offset);
 }
 
