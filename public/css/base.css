@@ -221,3 +221,18 @@ li.folded{display:none}
 #fullMusic[hidden]{display:none}
 li button.fold{min-width:28px;white-space:nowrap}
 #options{margin:auto;max-height:96dvh}
+
+/* swipes on the top panel switch the days; a tap on the date opens the calendar */
+.head{touch-action:pan-y;user-select:none;-webkit-user-select:none;min-height:44px}
+#today{cursor:pointer;-webkit-tap-highlight-color:transparent}
+#calendar:focus{outline:none}
+.month{display:flex;align-items:center;justify-content:space-between}
+.month b::first-letter{text-transform:uppercase}
+#calendar .month button{width:44px;height:36px;font-size:22px}
+#monthDays{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:8px 0;text-align:center}
+#monthDays span{color:var(--mute);font-size:12px}
+#monthDays button{height:42px;padding:0;border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+#monthDays button small{font-size:10px;color:#1f9d55}
+#monthDays button.now{border-color:var(--accent);font-weight:700}
+#monthDays button.active{background:rgba(46,182,103,.18)}
+#monthDays button:disabled,.month button:disabled{opacity:.3}

@@ -6,7 +6,6 @@ function travel(days) {
 }
 $('prevDay').onclick = () => travel(offset - 1);
 $('nextDay').onclick = () => travel(offset + 1);
-$('today').onclick = () => { if (offset) travel(0); };
 $('toStart').onclick = () => choosePlace(false, true);
 $('toEnd').onclick = () => choosePlace(false);
 $('undo').onclick = () => { click(1000, 0.15); send('undo'); };

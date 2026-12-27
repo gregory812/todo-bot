@@ -134,7 +134,7 @@ function render(data) {
     list.replaceChildren(...data.tasks.map((task) => buildRow(task, offset, list)));
     shownTasks = data.tasks;
     applyView();
-    preload(data.min || 0);
+    forgetNearby();
     if ($('options').open) fillOptions();
     if (!data.tasks.length) list.append(el('li', { className: 'empty', textContent: t('empty') }));
 }

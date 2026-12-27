@@ -179,6 +179,19 @@ const editableIds = (tasks, day) => new Set(tasks
   .filter((t, i) => t.date === day && tasks.slice(i + 1, i + size(tasks, i)).every((s) => s.date >= day))
   .map((t) => t.id));
 
+// for the calendar: how many tasks were finished on each past day of the history
+function calendarInfo(user, tz) {
+  useZone(user, tz);
+  list(user);
+  const day = today();
+  const done = {};
+  for (const [date, tasks] of Object.entries(db[user].log || {})) {
+    const count = date < day ? tasks.filter((t) => t.done_on === date).length : 0;
+    if (count) done[date] = count;
+  }
+  return { today: day, min: firstDay(user), done };
+}
+
 // the saved list of a past day: the latest snapshot made on or before it
 function pastTasks(u, days) {
   const day = dayAt(days);
@@ -429,6 +442,7 @@ http.createServer((req, res) => {
         const result = same ? { same: true }
           : data.action === 'feedback'
           ? await sendFeedback(JSON.parse(new URLSearchParams(data.initData).get('user')), data.text)
+          : data.action === 'calendar' ? calendarInfo(user, data.tz)
           : data.action === 'translate' ? { text: await toEnglish(data.text) }
           : apply(user, data);
         if (data.action === 'settings' && LANGS.includes(data.lang)) enqueue(user, () => setChatLang(user));

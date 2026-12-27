@@ -97,6 +97,7 @@
     sample1: ['Отметьте это дело галочкой', 'Позначте цю справу', 'Check this task off'],
     sample2: ['Нажмите +, чтобы добавить своё дело', 'Натисніть +, щоб додати свою справу', 'Press + to add your own task'],
     sample3: ['Это подзадача. Примеры можно удалить', 'Це підзавдання. Приклади можна видалити', 'This is a subtask. You can delete the samples'],
+    toToday: ['Сегодня', 'Сьогодні', 'Today'],
     language: ['Язык', 'Мова', 'Language'],
     feedback: ['💬 Отзыв', '💬 Відгук', '💬 Feedback'],
     tutorial: ['❓ Обучение', '❓ Навчання', '❓ Tour'],
@@ -139,7 +140,7 @@
     example: ['Пример дела', 'Приклад справи', 'Sample task'],
 
     tourDate: ['Дата', 'Дата', 'Date'],
-    tourDateText: ['День, список которого вы видите. В другом дне нажатие на дату возвращает в сегодня.', 'День, список якого ви бачите. В іншому дні натискання на дату повертає в сьогодні.', 'The day you are looking at. On another day, tap the date to return to today.'],
+    tourDateText: ['День, список которого вы видите. Нажатие на дату открывает календарь, свайп по верхней панели листает дни.', 'День, список якого ви бачите. Натискання на дату відкриває календар, свайп верхньою панеллю гортає дні.', 'The day you are looking at. Tap the date for the calendar, swipe the top panel to turn the days.'],
     tourTask: ['Дело', 'Справа', 'Task'],
     tourTaskText: ['Мигает следующее по очереди. Подзадачи показываются с отступом под своим делом.', 'Блимає наступна за чергою. Підзавдання показані з відступом під своєю справою.', 'The next one in line blinks. Subtasks are indented under their task.'],
     tourBox: ['Галочка', 'Позначка', 'Checkbox'],
@@ -255,7 +256,7 @@
 
 <b>Нижняя панель</b>
 ↶ ↷ — отменить и вернуть
-◀ ▶ — прошлые и будущие дни. В будущем дне можно добавлять дела, запланированные на этот день — изменять и удалять, а перетаскивать любые. Перестановка действует с этого дня и не меняет сегодняшний список, кнопки отмены там управляют этими изменениями. Сегодня они стоят на паузе и включаются в свой день
+◀ ▶ или свайп по верхней панели — прошлые и будущие дни; нажатие на дату открывает календарь. В будущем дне можно добавлять дела, запланированные на этот день — изменять и удалять, а перетаскивать любые. Перестановка действует с этого дня и не меняет сегодняшний список, кнопки отмены там управляют этими изменениями. Сегодня они стоят на паузе и включаются в свой день
 ⚙ — язык, напоминания, стиль галочек, музыка, маскот, срок хранения истории, частота бэкапа, ширина зон и обучение. Бэкап приходит после 9:00 без звука, если список изменился
 + — новое дело в начало или конец списка
 
@@ -296,7 +297,7 @@ Ctrl+Enter — подзадача в начало (внизу: в начало)
 
 <b>Нижня панель</b>
 ↶ ↷ — скасувати та повернути
-◀ ▶ — минулі й майбутні дні. У майбутньому дні можна додавати справи, а заплановані на цей день — змінювати, видаляти та перетягувати. Сьогодні вони на паузі та вмикаються у свій день. Перетягувати там можна будь-які справи: новий порядок діє з того дня і не змінює сьогоднішній список.
+◀ ▶ або свайп верхньою панеллю — минулі й майбутні дні; натискання на дату відкриває календар. У майбутньому дні можна додавати справи, а заплановані на цей день — змінювати, видаляти та перетягувати. Сьогодні вони на паузі та вмикаються у свій день. Перетягувати там можна будь-які справи: новий порядок діє з того дня і не змінює сьогоднішній список.
 ⚙ — мова, нагадування, стиль позначок, музика, маскот, термін зберігання історії, частота копій, ширина зон і навчання. Копія надходить після 9:00 без звуку, якщо список змінився
 + — нова справа на початок або в кінець списку
 
@@ -337,7 +338,7 @@ In the list: ✅ done today, 👉 next task, time in brackets.
 
 <b>Bottom bar</b>
 ↶ ↷ — undo and redo
-◀ ▶ — past and future days. On a future day you can add tasks, edit and delete those planned for it, and drag any task. The new order applies from that day and leaves today’s list as it is; undo there takes these changes back. They stay paused today and start on their day
+◀ ▶ or a swipe on the top panel — past and future days; a tap on the date opens the calendar. On a future day you can add tasks, edit and delete those planned for it, and drag any task. The new order applies from that day and leaves today’s list as it is; undo there takes these changes back. They stay paused today and start on their day
 ⚙ — language, reminders, checkbox style, music, mascot, history length, backup frequency, zone width and the tour. A backup arrives silently after 9:00 if the list has changed
 + — a new task at the top or end of the list
 

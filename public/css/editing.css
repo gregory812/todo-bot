@@ -79,5 +79,7 @@ html{scroll-padding-top:56px}
 #list #edit .field>input,#list #edit .field>textarea,#repeat .field>input,#repeat .field>textarea{padding-right:38px}
 #list #edit .field>.copyText,#repeat .field>.copyText{position:absolute;right:3px;bottom:5px;width:30px;height:30px;min-width:0;margin:0;padding:0;border:0;border-radius:8px;background:none;color:var(--accent);font-size:17px}
 #repeat .field:has(textarea){margin-top:6px}
+/* the lower corner of a text area is its resize handle: the button goes to the upper one */
+#list #edit .field:has(textarea)>.copyText,#repeat .field:has(textarea)>.copyText{top:3px;bottom:auto}
 #repeat .field>textarea{margin-top:0;display:block}
 #list #edit .field>textarea{display:block}

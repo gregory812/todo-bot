@@ -1,19 +1,21 @@
-// Switching past and future days with a finger: the list follows it.
-// Swiping to the right goes a day back, to the left a day forward. Today's list ignores
-// swipes, so that it is not left by accident.
+// Switching days with a finger on the top panel: the list follows it.
+// Swiping to the right goes a day back, to the left a day forward.
 let swipe; // the touch being followed
 let sliding = false; // the list is on its way to another day
 
-// The days next to the one on the screen are read in advance, to be seen while swiping.
+// The days next to the one on the screen are read when a finger touches the panel, to be seen while swiping.
 const nearby = new Map(); // day -> the answer of the server
 let generation = 0; // grows with every drawing: answers asked before it are outdated
 let preview; // the neighbour day drawn beside the list: { day, side, list }
-function preload(first) {
+function forgetNearby() {
   nearby.clear();
-  const asked = ++generation;
-  if (!offset) return; // no swiping in today's list
-  for (const day of [offset - 1, offset + 1]) {
-    if (day < first || day > 365) continue;
+  generation++;
+}
+function preload() {
+  const asked = generation;
+  for (const side of [1, -1]) {
+    const day = offset - side;
+    if (blocked(side) || nearby.has(day)) continue;
     peek(day).then((data) => { if (data && asked === generation) nearby.set(day, data); });
   }
 }
@@ -94,9 +96,10 @@ async function turn(dx) {
 
 addEventListener('touchstart', (e) => {
   if (e.touches.length > 1) return release(); // a second finger cancels the swipe
-  const busy = !offset || sliding || draft || document.querySelector('dialog[open]') || e.target.closest('input, textarea');
+  const busy = !e.target.closest('.head') || sliding || draft || document.querySelector('dialog[open]') || e.target.closest('input, textarea');
   if (!sliding) dropPreview(); // left over from a swipe that was returning
   swipe = busy ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY, at: e.timeStamp, following: false };
+  if (swipe) preload();
 }, { passive: true });
 addEventListener('touchmove', (e) => {
   if (!swipe) return;
