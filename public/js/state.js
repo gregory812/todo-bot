@@ -108,9 +108,10 @@ function applyView() {
   marked?.classList.add('next');
   const unfinished = undone.filter(Boolean).length;
   $('undoneToggle').hidden = !unfinished;
-  const undoneLabel = t(hideUndone ? 'showUndone' : 'hideUndone', { n: unfinished });
-  // like the pause button: the count is visible, the empty checkbox is drawn in CSS
-  Object.assign($('undoneToggle'), { textContent: unfinished, title: undoneLabel, ariaLabel: undoneLabel });
+  const finished = tasks.filter((task) => task.done).length;
+  const undoneLabel = t(hideUndone ? 'showUndone' : 'hideUndone', { n: finished });
+  // like the pause button: the count of finished tasks is visible, the check mark is drawn in CSS
+  Object.assign($('undoneToggle'), { textContent: finished, title: undoneLabel, ariaLabel: undoneLabel });
   $('undoneToggle').setAttribute('aria-pressed', hideUndone);
   if (hideUndone && tasks.length && unfinished === tasks.length) $('list').append(el('li', { className: 'empty none', textContent: t('noneDone') }));
   const paused = idle.filter(Boolean).length;
