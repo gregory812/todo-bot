@@ -1,0 +1,57 @@
+// Settings window and header buttons
+// widths of the first two drag zones, remembered on this device
+let zoneWidth = [17, 17];
+try {
+  const saved = JSON.parse(localStorage.getItem('zoneWidth'));
+  if (Array.isArray(saved)) zoneWidth = saved;
+} catch {}
+[0, 1].forEach((i) => {
+  const input = $('zone' + i);
+  input.value = zoneWidth[i];
+  input.nextElementSibling.textContent = zoneWidth[i];
+  input.oninput = () => {
+    zoneWidth[i] = +input.value;
+    input.nextElementSibling.textContent = input.value;
+    try { localStorage.setItem('zoneWidth', JSON.stringify(zoneWidth)); } catch {}
+  };
+});
+
+function fillOptions() {
+  const fill = (id, items, value) => $(id).replaceChildren(...items.map(([v, label]) =>
+    el('option', { value: v, textContent: label, selected: v === value })));
+  // language names are written in their own language
+  fill('lang', [['en', 'English'], ['ru', 'Русский'], ['uk', 'Українська']], lang);
+  fill('keep', [7, 30, 90, 365, 0].map((n) => [n, n || t('all')]), keep);
+  fill('backup', [[0, t('off')], [1, t('day')], [3, t('days3')], [7, t('week')], [30, t('month')]], backup);
+  $('checkStyles').replaceChildren(...CHECK_STYLES.map((name) => {
+    const button = el('button', { type: 'button' });
+    button.dataset.check = name;
+    button.append(el('input', { type: 'checkbox', checked: true, tabIndex: -1, ariaHidden: 'true' }),
+      el('span', { textContent: t(`check_${name}`) }));
+    button.onclick = () => { setCheckStyle(name); send('settings', { checkStyle: name }); };
+    const li = el('li');
+    li.append(button);
+    return li;
+  }));
+  setCheckStyle(checkStyle);
+  $('notify').checked = notify;
+  $('fold').checked = features.fold;
+  $('pausedButton').checked = features.pausedButton;
+  $('grip').checked = features.grip;
+  $('mascot').checked = features.mascot;
+}
+$('lang').onchange = () => send('settings', { lang: $('lang').value });
+for (const id of ['keep', 'backup']) $(id).onchange = () => send('settings', { [id]: +$(id).value });
+for (const id of ['notify', 'fold', 'pausedButton', 'grip', 'mascot']) $(id).onchange = () => send('settings', { [id]: $(id).checked });
+$('settings').onclick = () => { fillOptions(); $('options').showModal(); };
+$('foldAll').onclick = () => {
+  const parents = parentIds();
+  const open = parents.every((id) => collapsed.has(id));
+  for (const id of parents) open ? collapsed.delete(id) : collapsed.add(id);
+  saveView();
+  applyView();
+};
+$('pausedToggle').onclick = () => { hidePaused = !hidePaused; saveView(); applyView(); };
+$('optionsClose').onclick = () => $('options').close();
+$('checkOpen').onclick = () => $('checkDialog').showModal();
+$('checkClose').onclick = () => $('checkDialog').close();

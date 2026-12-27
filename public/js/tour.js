@@ -1,0 +1,87 @@
+// Guided tour, feedback and welcome windows
+// Guided tour: highlights the elements one by one. Task elements are looked up in the first row.
+const row = (part) => () => $('list').querySelector('li[data-id]:not(.folded)' + (part ? ' ' + part : ''));
+const TOUR = [
+  [() => $('today'), 'tourDate', 'tourDateText'],
+  [row(), 'tourTask', 'tourTaskText'],
+  [row('input'), 'tourBox', 'tourBoxText'],
+  [row('.name'), 'tourName', 'tourNameText'],
+  [() => row(features.grip ? '.grip' : '.name')(), 'tourDrag', 'tourDragText'],
+  [row('.repeat'), 'tourSettings', 'tourSettingsText'],
+  [row('.plus'), 'tourPlus', 'tourPlusText'],
+  [() => $('add'), 'tourAdd', 'tourAddText'],
+  [() => $('undo'), 'tourUndo', 'tourUndoText'],
+  [() => $('nextDay'), 'tourDays', 'tourDaysText'],
+  [() => $('settings'), 'settings', 'tourOptionsText'],
+];
+let step = 0;
+// an empty list gets an example row that exists only on screen
+function demoRow() {
+  if (row()()) return;
+  const li = el('li', { className: 'demo' });
+  li.dataset.id = 'demo';
+  li.dataset.level = 0;
+  li.append(el('input', { type: 'checkbox' }), el('span', { className: 'name', textContent: t('example') }),
+    el('button', { className: 'grip', textContent: '≡' }), el('button', { className: 'repeat settings', innerHTML: repeatIcon({}) }),
+    el('button', { className: 'plus', textContent: '+' }));
+  $('list').replaceChildren(li);
+}
+function showStep() {
+  demoRow();
+  const [target, title, text] = TOUR[step];
+  const node = target();
+  node.scrollIntoView({ block: 'nearest' });
+  const r = node.getBoundingClientRect();
+  Object.assign($('spot').style, { left: r.left - 4 + 'px', top: r.top - 4 + 'px', width: r.width + 8 + 'px', height: r.height + 8 + 'px' });
+  $('tipTitle').textContent = t(title);
+  $('tipText').textContent = t(text);
+  $('tipCount').textContent = step + 1 + ' / ' + TOUR.length;
+  $('tourBack').disabled = !step;
+  $('tourNext').textContent = t(step === TOUR.length - 1 ? 'done' : 'next');
+  // the tip goes to the half of the screen away from the element
+  const below = r.top + r.height / 2 < innerHeight / 2;
+  Object.assign($('tip').style, { top: below ? r.bottom + 14 + 'px' : 'auto', bottom: below ? 'auto' : innerHeight - r.top + 14 + 'px' });
+}
+async function startTour() {
+  $('options').close();
+  if (offset) { offset = 0; await send('list'); } // the tour describes today's view
+  step = 0;
+  $('tour').showModal();
+  showStep();
+}
+$('tourStart').onclick = startTour;
+
+$('feedbackOpen').onclick = () => {
+  $('options').close();
+  $('feedbackStatus').textContent = '';
+  $('feedback').showModal();
+};
+$('feedbackCancel').onclick = () => $('feedback').close();
+$('feedbackSend').onclick = async () => {
+  const text = $('feedbackText').value.trim();
+  if (!text) return $('feedbackText').focus();
+  $('feedbackSend').disabled = true;
+  try {
+    const r = await fetch('/api', { method: 'POST', body: JSON.stringify({ initData: tg.initData, action: 'feedback', text }) });
+    if (!r.ok) throw new Error();
+    const data = await r.json();
+    $('feedbackStatus').textContent = data.message;
+    if (data.ok) $('feedbackText').value = ''; // the text is kept if it was not sent
+  } catch {
+    $('feedbackStatus').textContent = t('sendFailed');
+  }
+  $('feedbackSend').disabled = false;
+};
+$('welcomeNo').onclick = () => $('welcome').close();
+$('welcomeYes').onclick = () => { $('welcome').close(); startTour(); };
+// any way of closing the offer (also Esc) means it has been seen
+$('welcome').addEventListener('close', () => send('settings', { toured: true }));
+$('tourNext').onclick = () => {
+  if (step === TOUR.length - 1) return $('tour').close();
+  step++;
+  showStep();
+};
+$('tourBack').onclick = () => { step--; showStep(); };
+$('tourSkip').onclick = () => $('tour').close();
+$('tour').onclose = () => { if ($('list').querySelector('.demo')) send('list'); };
+addEventListener('resize', () => { if ($('tour').open) showStep(); });

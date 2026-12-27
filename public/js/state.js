@@ -1,0 +1,127 @@
+// Shared state, view settings and interface language
+const tg = window.Telegram.WebApp;
+tg.ready(); tg.expand(); tg.disableVerticalSwipes?.();
+const $ = (id) => document.getElementById(id);
+let dragging = false;
+let keep = 90; // how long history is kept, 0 = forever
+let tips = null; // the user's notes; null until changed, then the built-in advice is not used
+const BUILT_IN_TIPS = 12; // keys tip1..tip12 in i18n.js
+const shownTips = () => tips ?? Array.from({ length: BUILT_IN_TIPS }, (x, i) => t(`tip${i + 1}`));
+function fillTips() {
+  $('tipList').replaceChildren(...shownTips().map((text, i) => {
+    const remove = el('button', { textContent: '✕', ariaLabel: t('remove') });
+    // the first tap asks, the second one deletes
+    remove.onclick = () => {
+      if (remove.textContent === '✕') remove.textContent = t('remove') + '?';
+      else saveTips(shownTips().filter((x, j) => j !== i));
+    };
+    const li = el('li');
+    li.append(el('span', { textContent: text }), remove);
+    return li;
+  }));
+}
+async function saveTips(list) {
+  await send('settings', { tips: list });
+  fillTips();
+}
+let checkStyle = 'classic';
+const CHECK_STYLES = ['classic', 'square', 'blue', 'purple', 'gold', 'outline', 'cross', 'star', 'heart', 'dot', 'diamond', 'fire', 'red', 'pink', 'teal', 'indigo', 'graphite', 'sunset', 'ocean', 'rainbow', 'leaf', 'drop', 'dashed', 'double', 'minus', 'plus', 'exclaim', 'sparkle', 'flower', 'clover', 'note', 'sun', 'snow', 'lightning', 'rocket', 'party']; // the same list as in tasks.js
+function setCheckStyle(name) {
+  checkStyle = name;
+  $('list').dataset.check = name;
+  $('checkCurrent').dataset.check = name;
+  for (const b of $('checkStyles').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.check === name);
+}
+let notify = true; // reminders in the chat
+let music = { on: true, styles: [], custom: '' };
+const features = { fold: true, pausedButton: true, grip: true, mascot: false }; // optional functions, switched in the settings
+let shownTasks = []; // tasks of the last drawn list
+// what is collapsed and whether paused tasks are hidden is remembered on this device
+// Past days, today and future days are folded independently.
+const FOLD_KEYS = { past: 'collapsedPast', now: 'collapsed', future: 'collapsedFuture' };
+const folds = { past: new Set(), now: new Set(), future: new Set() };
+let collapsed = folds.now; // the set of the day on the screen
+let hidePaused = false;
+try {
+  for (const [when, key] of Object.entries(FOLD_KEYS)) {
+    // the first time the other days start the same as today
+    const saved = JSON.parse(localStorage.getItem(key) ?? localStorage.getItem('collapsed')) || [];
+    folds[when] = new Set(saved);
+  }
+  collapsed = folds.now;
+  hidePaused = localStorage.getItem('hidePaused') === '1';
+} catch {}
+function saveView() {
+  try {
+    for (const [when, key] of Object.entries(FOLD_KEYS)) localStorage.setItem(key, JSON.stringify([...folds[when]]));
+    localStorage.setItem('hidePaused', hidePaused ? '1' : '0');
+  } catch {}
+}
+const visibleRows = () => [...$('list').children].filter((x) => x.dataset.id && !x.classList.contains('folded'));
+
+// hides collapsed branches and paused tasks, then redraws the lines and the blinking row
+function applyView() {
+  const tasks = shownTasks;
+  $('list').classList.toggle('nogrip', !features.grip);
+  const rows = new Map([...$('list').children].filter((x) => x.dataset.id).map((x) => [x.dataset.id, x]));
+  const next = nextTask(tasks);
+  // a paused task is hidden only together with a fully paused branch, so no active subtask is left orphaned
+  const idle = tasks.map((task) => task.deferred);
+  for (let i = tasks.length - 1; i >= 0; i--) {
+    for (let j = i + 1; j < tasks.length && tasks[j].level > tasks[i].level; j++) idle[i] &&= tasks[j].deferred;
+  }
+  const hiding = features.pausedButton && hidePaused;
+  let foldedAt = Infinity; // level of the collapsed task whose branch we are inside
+  let marked; // the row that blinks: the next task or the collapsed task that hides it
+  tasks.forEach((task, i) => {
+    if (task.level <= foldedAt) foldedAt = Infinity;
+    const li = rows.get(task.id);
+    const hidden = foldedAt !== Infinity || (hiding && idle[i]);
+    li.classList.toggle('folded', hidden);
+    li.classList.remove('next');
+    li.querySelector('.fold')?.remove();
+    if (!hidden) {
+      let count = 0;
+      while (tasks[i + 1 + count]?.level > task.level) count++;
+      const closed = features.fold && collapsed.has(task.id);
+      if (features.fold && count) {
+        li.querySelector('.grip').before(el('button', { className: 'fold', textContent: closed ? '▸' + count : '▾',
+          ariaLabel: t(closed ? 'expand' : 'collapse'), ariaExpanded: String(!closed),
+          onclick: () => { if (!collapsed.delete(task.id)) collapsed.add(task.id); saveView(); applyView(); } }));
+        if (closed) foldedAt = task.level;
+      }
+    }
+    if (task.id === next) marked = hidden ? [...rows.values()].slice(0, i).reverse().find((x) => !x.classList.contains('folded')) : li;
+  });
+  marked?.classList.add('next');
+  const paused = idle.filter(Boolean).length;
+  $('pausedToggle').hidden = !features.pausedButton || !paused;
+  const pausedLabel = t(hidePaused ? 'showPaused' : 'hidePaused', { n: paused });
+  // only the count is visible, the pause sign is drawn in CSS
+  Object.assign($('pausedToggle'), { textContent: paused, title: pausedLabel, ariaLabel: pausedLabel });
+  $('pausedToggle').setAttribute('aria-pressed', hidePaused);
+  // one button collapses every branch, or expands all when everything is already collapsed
+  const parents = parentIds();
+  const allClosed = parents.every((id) => collapsed.has(id));
+  const label = t(allClosed ? 'expandAll' : 'collapseAll');
+  Object.assign($('foldAll'), { hidden: !features.fold || !parents.length, textContent: allClosed ? '⊞' : '⊟', title: label, ariaLabel: label });
+  drawTree();
+}
+const parentIds = () => shownTasks.filter((task, i) => shownTasks[i + 1]?.level > task.level).map((task) => task.id);
+let backup = 1; // days between backups in the chat, 0 = off
+let offered = false; // the tour was offered in this session
+let offset = 0; // how many days ahead we are looking
+const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; // the device's time zone
+let lang = I18N.DEFAULT;
+let t = I18N.translator(lang);
+function setLang(value) {
+  lang = value;
+  t = I18N.translator(lang);
+  document.documentElement.lang = lang;
+  document.title = t('appName');
+  for (const x of document.querySelectorAll('[data-t]')) x.textContent = t(x.dataset.t);
+  for (const x of document.querySelectorAll('[data-tl]')) { x.ariaLabel = t(x.dataset.tl); if (x.tagName !== 'DIALOG') x.title = x.ariaLabel; }
+  for (const x of document.querySelectorAll('[data-tp]')) x.placeholder = t(x.dataset.tp);
+  try { localStorage.setItem('lang', lang); } catch {} // for the first screen of the next opening
+}
+try { setLang(localStorage.getItem('lang') || lang); } catch {}

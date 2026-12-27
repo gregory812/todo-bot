@@ -48,6 +48,17 @@ test('new user, undo, versions and restore from a backup', async (t) => {
   const names = (data) => data.tasks.map((x) => x.name);
   const chat = async (what) => { server.send(what); await new Promise((r) => setTimeout(r, 400)); };
 
+  // every style and script of the page is served with its own content type
+  const page = await (await fetch(`http://localhost:${PORT}/`)).text();
+  const assets = [...page.matchAll(/(?:src|href)="(\/[^"]+)"/g)].map((m) => m[1]);
+  assert.ok(assets.length > 2);
+  for (const asset of assets) {
+    const r = await fetch(`http://localhost:${PORT}${asset}`);
+    const type = asset.endsWith('.css') ? 'text/css' : 'text/javascript';
+    assert.equal(r.headers.get('content-type'), `${type}; charset=utf-8`, asset);
+    assert.equal(await r.text(), fs.readFileSync(path.join(dir, 'public', asset), 'utf8'), asset);
+  }
+
   assert.equal(await api('list', {}, 'hash=bad'), 401);
   const first = await api('list');
   assert.equal(first.lang, 'uk');

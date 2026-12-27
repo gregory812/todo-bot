@@ -1,0 +1,90 @@
+// Task window: repetition, date and time
+// icon: circular arrows with the period, date and time
+function repeatIcon(task) {
+  if (!task.daily && !task.date && !task.time) { // sliders: "configure"
+    return '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 9h11M24 9h3M5 16h3M16 16h11M5 23h13M26 23h1"/>'
+      + '<circle cx="20" cy="9" r="3"/><circle cx="12" cy="16" r="3"/><circle cx="22" cy="23" r="3"/></svg>';
+  }
+  const text = (value, y, cls = '') => `<text class="${cls}" x="16" y="${y}">${value}</text>`;
+  const svg = (body, height = 32) =>
+    `<svg viewBox="0 0 32 ${height}" style="height:${height - 4}px" aria-hidden="true">${body}</svg>`;
+  if (task.date) {
+    const [, month, day] = task.date.split('-').map(Number);
+    return svg(text(day, 14, 'day') + text(t('months').split(' ')[month - 1], 24, 'month')
+      + (task.time ? text(task.time, 36, 'time') : ''), task.time ? 40 : 32);
+  }
+  if (!task.daily && task.time) return svg(text(task.time, 20, 'time'));
+  const days = (task.weekdays || []).map((d) => t('days').split(' ')[d]);
+  let lines = days.length > 2 ? [days[0], '+' + (days.length - 1)] : days;
+  if (!days.length && task.daily) lines = [task.every || 1];
+  const label = lines.map((x, i) => (lines.length > 1 ? text(x, 15 + i * 8, 'small') : text(x, 20))).join('');
+  const arrows = '<path d="M4 13A12.5 12.5 0 0 1 26 8M26 2v6h-6M28 19A12.5 12.5 0 0 1 6 24M6 30v-6h6"/>';
+  return svg(arrows + label + (task.time ? text(task.time, 41, 'time') : ''), task.time ? 43 : 32);
+}
+let repeated;
+async function saveFields() {
+  const name = $('fullName').value.trim();
+  const note = $('fullNote').value;
+  if (name && (name !== repeated.name || note !== (repeated.note || ''))) await send('rename', { id: repeated.id, name, note });
+}
+async function setRepeat(value) {
+  $('repeat').close();
+  await saveFields();
+  send('repeat', { id: repeated.id, ...value });
+}
+function openRepeat(task) {
+  repeated = task;
+  const label = t(task.deferred ? 'resume' : 'postpone');
+  Object.assign($('defer'), { title: label, ariaLabel: label,
+    innerHTML: task.deferred ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>' });
+  const act = async (action) => { $('repeat').close(); await saveFields(); send(action, { id: task.id }); };
+  $('defer').onclick = () => act('defer');
+  $('remove').onclick = () => { $('repeat').close(); send('delete', { id: task.id }); };
+  $('fullName').value = task.name;
+  $('fullNote').value = task.note || '';
+  $('fullMusic').hidden = !music.on;
+  $('every').replaceChildren(...[1, 2, 3, 4, 5, 6, 7].map((n) => el('button', {
+    textContent: n, onclick: () => setRepeat({ every: n }),
+    className: task.daily && !task.weekdays && (task.every || 1) === n ? 'active' : '',
+  })));
+  // several weekdays can be selected and are saved with the "Done" button
+  const selected = new Set(task.weekdays || []);
+  $('week').replaceChildren(...[1, 2, 3, 4, 5, 6, 0].map((d) => {
+    const button = el('button', { textContent: t('days').split(' ')[d], className: selected.has(d) ? 'active' : '' });
+    button.onclick = () => {
+      if (!selected.delete(d)) selected.add(d);
+      button.classList.toggle('active', selected.has(d));
+      click(1600);
+    };
+    return button;
+  }));
+  // "Done" saves the name and description, and the weekdays if they were changed
+  const chosen = () => [...selected].sort().join();
+  const initial = chosen();
+  $('saveDays').onclick = () => {
+    if (selected.size && chosen() !== initial) return setRepeat({ weekdays: [...selected] });
+    $('repeat').close();
+    saveFields();
+  };
+  const now = new Date();
+  $('date').min = new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  $('date').value = task.date || '';
+  $('time').value = task.time || '';
+  $('saveDate').onclick = async () => {
+    const date = $('date').value;
+    const time = $('time').value;
+    if (date && date !== task.date && date < $('date').min) return $('date').focus();
+    if (!date && !time && !task.date && !task.time) return $('date').focus();
+    $('repeat').close();
+    await saveFields();
+    send('schedule', { id: task.id, date, time });
+  };
+  $('repeat').classList.toggle('onlyDelete', offset > 0);
+  $('repeat').showModal();
+  $('repeat').focus(); // not the name field: the keyboard would cover the settings
+}
+$('noRepeat').onclick = () => setRepeat({});
+$('repeatClose').onclick = () => $('repeat').close();
+
+// task name and description
+let edited;

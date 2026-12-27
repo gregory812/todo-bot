@@ -377,11 +377,18 @@ async function sendFeedback(from, text) {
   return { ok: true, message: t('feedbackSent') };
 }
 
+// Styles and scripts of the page. Only the files found at startup are served,
+// so a request path can never point outside of these folders.
+const TYPES = { css: 'text/css', js: 'text/javascript' };
+const ASSETS = new Set(['/i18n.js', '/dancer.js',
+  ...Object.keys(TYPES).flatMap((dir) => fs.readdirSync(file('public/' + dir)).map((name) => `/${dir}/${name}`))]);
+
 http.createServer((req, res) => {
-  const script = req.method === 'GET' && ['/i18n.js', '/dancer.js'].find((path) => path === req.url.split('?')[0]);
-  if (script) {
-    res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' });
-    return fs.createReadStream(file('public' + script)).pipe(res);
+  const asset = req.url.split('?')[0];
+  if (req.method === 'GET' && ASSETS.has(asset)) {
+    // no-cache: after an update the page must not run with files of the previous version
+    res.writeHead(200, { 'Content-Type': `${TYPES[asset.split('.').pop()]}; charset=utf-8`, 'Cache-Control': 'no-cache' });
+    return fs.createReadStream(file('public' + asset)).pipe(res);
   }
   // the optional mascot model is a local file that is not kept in the repository
   if (req.method === 'GET' && req.url.split('?')[0] === '/mascot.glb') {

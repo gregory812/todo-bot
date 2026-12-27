@@ -1,0 +1,135 @@
+// Drawing the task list
+// Lines showing the group structure
+function drawTree() {
+  const rows = [...$('list').children].filter((x) => x.dataset.level !== undefined && !x.matches('.folded, .editing'));
+  const open = []; // open[n]: there is another level-n task below in the same group
+  let below = 0;
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const level = +rows[i].dataset.level;
+    const layers = [];
+    // the lines meet a row in its middle, and the tall editor at its name field
+    const mid = rows[i].classList.contains('editor') ? '33px' : '50%';
+    const line = (x, y, w, h) =>
+      layers.push(`linear-gradient(var(--tree),var(--tree)) ${x}px ${y}/${w} ${h} no-repeat`);
+    for (let n = 1; n < level; n++) if (open[n]) line((n - 1) * 22 + 10, '0', '1.5px', '100%');
+    if (level > 0) {
+      const x = (level - 1) * 22 + 10;
+      line(x, '0', '1.5px', open[level] ? '100%' : mid); // line down from the parent
+      line(x, mid, '11px', '1.5px');                       // turn towards the checkbox
+    }
+    if (below > level) line(level * 22 + 10, '100%', '1.5px', 'calc(50% - 12px)');
+    rows[i].style.background = layers.join(',');
+    open[level] = true;
+    open.length = level + 1;
+    below = level;
+  }
+}
+
+// date above the list
+function showDate() {
+  const date = new Intl.DateTimeFormat(t('locale'), { timeZone: tz, weekday: 'short', day: 'numeric', month: 'long' })
+    .format(new Date(Date.now() + offset * 86400000));
+  $('today').textContent = (offset > 0 ? '🔮 +' + offset + ' ' + t('daysShort') + ': ' : offset < 0 ? '🕘 ' + offset + ' ' + t('daysShort') + ': ' : '') + date[0].toUpperCase() + date.slice(1);
+  $('today').classList.toggle('sim', !!offset);
+}
+
+// next task: the first unfinished one, and inside it the first unfinished subtask
+function nextTask(tasks) {
+  const open = (t) => !t.done && !t.deferred;
+  let i = tasks.findIndex(open);
+  for (let j = i + 1; i >= 0 && j < tasks.length && tasks[j].level > tasks[i].level; j++) {
+    if (open(tasks[j])) i = j;
+  }
+  return tasks[i]?.id;
+}
+
+async function copyText(text, host = document.body) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // older web views: copy through a hidden field
+    const field = el('textarea', { value: text, readOnly: true });
+    host.append(field); // inside an open window: the page under it cannot be selected
+    field.select();
+    const done = document.execCommand('copy');
+    field.remove();
+    return done;
+  }
+}
+// the small button at the end of a name or description field
+for (const button of document.querySelectorAll('.copyText')) {
+  button.onclick = async () => {
+    const text = $(button.dataset.for).value;
+    if (!text || !(await copyText(text, button.parentElement))) return;
+    button.textContent = '✓';
+    setTimeout(() => { button.textContent = '⧉'; }, 1000);
+  };
+}
+function toast(text) {
+  const note = el('div', { className: 'toast', textContent: text, role: 'status' });
+  document.body.append(note);
+  setTimeout(() => note.remove(), 1800);
+}
+function render(data) {
+  closePick();
+  if (draft?.editor) closeEdit();
+  collapsed = folds[offset < 0 ? 'past' : offset > 0 ? 'future' : 'now'];
+  if (data.lang && data.lang !== lang) setLang(data.lang);
+  if (data.keep !== undefined) keep = data.keep;
+  if (data.backup !== undefined) backup = data.backup;
+  if (data.notify !== undefined) notify = data.notify;
+  if (data.build) $('build').textContent = 'build ' + data.build;
+  if (data.music !== undefined) music = data.music;
+  if (data.tips !== undefined) tips = data.tips;
+  if (data.checkStyle !== undefined) setCheckStyle(data.checkStyle);
+  for (const name of ['fold', 'pausedButton', 'grip', 'mascot']) if (data[name] !== undefined) features[name] = data[name];
+  if (data.mascot && !calm()) Dancer.load(); // ready before the first checkbox
+  if (data.feedback !== undefined) $('feedbackOpen').hidden = !data.feedback;
+  if (data.toured === false && !offered) { // first opening: offer the tour once, after the list is drawn
+    offered = true;
+    setTimeout(() => $('welcome').showModal());
+  }
+  showDate();
+  // other days are read-only, but tasks can be added to future ones
+  $('list').classList.toggle('view', !!offset);
+  $('list').classList.toggle('future', offset > 0);
+  $('add').disabled = offset < 0;
+  $('prevDay').disabled = offset <= (data.min || 0);
+  $('undo').disabled = !data.canUndo;
+  $('redo').disabled = !data.canRedo;
+    const list = $('list');
+    list.replaceChildren(...data.tasks.map((task) => {
+      const li = el('li', { className: (task.done ? 'done' : '') + (task.deferred ? ' deferred' : '') + (task.editable ? ' editable' : '') });
+      li.dataset.id = task.id;
+      li.dataset.level = task.level;
+      li.style.paddingLeft = task.level * 22 + 'px';
+      const plus = el('button', { textContent: '+', className: 'plus', title: t('addAfter'),
+        onclick: (e) => openPick(task, e.currentTarget) });
+      const box = el('input', { type: 'checkbox', checked: task.done, ariaLabel: task.name,
+        onchange: () => { tg.HapticFeedback?.impactOccurred('light'); li.classList.toggle('done', box.checked); if (box.checked) celebrate(task.level, box); showMascot(li, box.checked); setTimeout(() => send('toggle', { id: task.id }), 250); } });
+      const name = el('span', { className: task.note ? 'name noted' : 'name', textContent: task.name });
+      // dead zone: the left third of the name ignores taps, so a missed checkbox does nothing
+      name.onclick = (e) => {
+        const r = name.getBoundingClientRect();
+        if (e.clientX > r.left + r.width / 3) openEdit(task);
+      };
+      holdToDrag(li, list);
+      const kind = el('button', { className: task.daily || task.date || task.time ? 'repeat on' : 'repeat settings',
+        title: t('configure'), innerHTML: repeatIcon(task), onclick: () => openRepeat(task) });
+      const grip = el('button', { className: 'grip', textContent: '≡', title: t('holdToDrag') });
+      const guard = el('span', { className: 'guard' });
+      guard.append(box);
+      // on a past day a tap on the name copies its text
+      if (offset < 0) name.onclick = async () => toast(t(await copyText(task.name) ? 'textCopied' : 'failed'));
+      // a past day is read-only, but its tasks can be copied to today
+      const copy = offset < 0 && el('button', { className: 'copy', textContent: '⧉', title: t('copyToday'), ariaLabel: t('copyToday'),
+        onclick: async () => { await send('copy', { id: task.id }); toast(t('copied')); } });
+      li.append(guard, name, grip, kind, copy || plus);
+      return li;
+    }));
+    shownTasks = data.tasks;
+    applyView();
+    if ($('options').open) fillOptions();
+    if (!data.tasks.length) list.append(el('li', { className: 'empty', textContent: t('empty') }));
+}

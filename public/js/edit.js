@@ -1,0 +1,90 @@
+// Editing a task in the tree, notes and advice
+function openEdit(task) {
+  edited = task;
+  $('musicFind').hidden = !music.on;
+  $('editFirst').disabled = $('editSub').disabled = task.level >= 3;
+  $('editName').value = task.name;
+  $('editNote').value = task.note || '';
+  openRow(task);
+}
+// The fields and buttons of #edit are shown right in the tree, in place of the task's row.
+const PAUSE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>';
+const PLAY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>';
+function openRow(task) {
+  const label = t(task.deferred ? 'resume' : 'postpone');
+  Object.assign($('editPause'), { title: label, ariaLabel: label, hidden: offset !== 0, innerHTML: task.deferred ? PLAY_ICON : PAUSE_ICON });
+  const row = [...$('list').children].find((x) => x.dataset.id === task.id);
+  if (!row) return;
+  const li = el('li', { className: 'editor' });
+  li.dataset.level = task.level;
+  li.style.paddingLeft = task.level * 22 + 'px';
+  row.before(li);
+  row.classList.add('editing'); // hidden while the editor stands in its place
+  li.append($('edit'));
+  $('edit').show();
+  document.activeElement?.blur(); // the keyboard opens only when a field is tapped
+  // counts as a row being typed: the list is not redrawn, a tap elsewhere saves
+  draft = {
+    li,
+    editor: true,
+    close: (save) => (save && $('editName').value.trim() ? saveEdit() : closeEdit()),
+  };
+  drawTree();
+  li.scrollIntoView({ block: 'nearest' });
+}
+function closeEdit() {
+  if (!draft?.editor) return $('edit').close();
+  const { li } = draft;
+  draft = null;
+  $('edit').close();
+  document.body.append($('edit'));
+  li.remove();
+  $('list').querySelector('li.editing')?.classList.remove('editing');
+  drawTree();
+  const waiting = held;
+  held = null;
+  if (waiting) render(waiting);
+}
+function saveEdit() {
+  const name = $('editName').value.trim();
+  if (!name) return $('editName').focus();
+  closeEdit();
+  const note = $('editNote').value;
+  if (name !== edited.name || note !== (edited.note || '')) return send('rename', { id: edited.id, name, note });
+}
+$('editSave').onclick = saveEdit;
+$('duplicate').onclick = () => {
+  $('repeat').close();
+  send('duplicate', { id: repeated.id, name: $('fullName').value, note: $('fullNote').value });
+};
+$('fullMusic').onclick = () => {
+  // the same search as in the name window
+  edited = repeated;
+  $('editName').value = $('fullName').value;
+  $('musicFind').onclick();
+};
+$('tipsOpen').onclick = () => { fillTips(); $('tips').showModal(); };
+$('tipsClose').onclick = () => $('tips').close();
+$('tipAdd').onclick = async () => {
+  const text = $('tipNew').value.trim();
+  if (!text || shownTips().length >= 30) return;
+  await saveTips([...shownTips(), text]);
+  $('tipNew').value = '';
+};
+$('editCancel').onclick = () => closeEdit();
+// deletes at once, like the button in the repeat dialog: undo brings the task back
+$('editPause').onclick = async () => {
+  const { id } = edited;
+  if (!$('editName').value.trim()) return $('editName').focus();
+  await saveEdit(); // the typed text first
+  send('defer', { id });
+};
+$('editRemove').onclick = () => {
+  closeEdit();
+  send('delete', { id: edited.id });
+};
+$('edit').onkeydown = (e) => {
+  if (e.key === 'Escape') return closeEdit();
+  if (e.key !== 'Enter' || e.repeat) return;
+  if (e.target.id === 'editName' || e.ctrlKey || e.metaKey) { e.preventDefault(); saveEdit(); }
+};

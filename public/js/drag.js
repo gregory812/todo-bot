@@ -1,0 +1,210 @@
+// Drag and drop
+function drag(e, li, list) {
+  e.preventDefault();
+  if (dragging) return;
+  dragging = true;
+  // subtasks travel with the task
+  while (li.nextElementSibling && +li.nextElementSibling.dataset.level > +li.dataset.level) {
+    li.nextElementSibling.remove();
+  }
+
+  const rect = li.getBoundingClientRect();
+  const shift = e.clientY - rect.top;
+  const ghost = li.cloneNode(true);
+  ghost.classList.add('ghost');
+  ghost.dataset.check = checkStyle; // the copy is outside the list
+  ghost.classList.remove('next');
+  ghost.style.paddingLeft = li.dataset.level * 22 + 8 + 'px'; // same as in the list, and never changes afterwards
+  Object.assign(ghost.style, {
+    left: rect.left - 8 + 'px', top: rect.top + 'px', width: rect.width + 16 + 'px',
+  });
+  ghost.style.background = ''; // copy without the lines
+  document.body.append(ghost);
+  li.classList.add('drag');
+  tg.HapticFeedback?.impactOccurred('medium');
+  click(1200, 0.15); // picked up
+
+  const startX = e.clientX;
+  let parent = null;   // highlighted future parent task
+  let onto = false;    // hovering directly over a task
+  let lockY = null;    // jitter protection after reordering
+
+  const indent = (level) => {
+    li.dataset.level = level;
+    li.style.paddingLeft = level * 22 + 'px';
+    li.style.setProperty('--indent', level * 22 + 'px');
+  };
+  indent(+li.dataset.level);
+  drawTree();
+
+  // parent: the nearest row above with a smaller level
+  const highlight = () => {
+    let x = li.previousElementSibling;
+    while (x && +x.dataset.level >= +li.dataset.level) x = x.previousElementSibling;
+    if (x === parent) return;
+    parent?.classList.remove('target');
+    parent = x;
+    parent?.classList.add('target');
+  };
+  highlight();
+
+  const place = (next, level) => {
+    while (next && next !== li && next.classList.contains('folded')) next = next.nextElementSibling;
+    const moved = li.nextElementSibling !== next;
+    if (!moved && level === +li.dataset.level) return false;
+    if (moved) list.insertBefore(li, next);
+    indent(level);
+    drawTree();
+    highlight();
+    click(moved ? 1800 : 2100);
+    tg.HapticFeedback?.selectionChanged();
+    return moved;
+  };
+
+  // three vertical zones: top level, second level, free placement
+  const area = list.getBoundingClientRect();
+  const zones = el('div', { className: 'zones' });
+  zones.append(el('div', { textContent: '1' }), el('div', { textContent: '2' }), el('div', { textContent: '↕' }));
+  zones.style.left = area.left + 'px';
+  zones.style.width = area.width + 'px';
+  zones.children[0].style.flex = '0 0 ' + zoneWidth[0] + '%';
+  zones.children[1].style.flex = '0 0 ' + zoneWidth[1] + '%';
+  const first = area.width * zoneWidth[0] / 100;
+  const second = first + area.width * zoneWidth[1] / 100;
+  document.body.append(zones);
+  let zone = -1;
+  const setZone = (x) => {
+    const current = x - area.left < first ? 0 : x - area.left < second ? 1 : 2;
+    if (current === zone) return;
+    zone = current;
+    lockY = null;
+    [...zones.children].forEach((c, i) => c.classList.toggle('active', i === zone));
+    zones.classList.toggle('free', zone === 2);
+  };
+  // offsetTop ignores the animation of the rows, so this is where the task will end up
+  const followPlace = () => {
+    zones.style.setProperty('--y', li.offsetTop - scrollY + 'px');
+    zones.style.setProperty('--h', li.offsetHeight + 'px');
+  };
+  setZone(e.clientX);
+  followPlace();
+
+  const move = (ev) => {
+    setZone(ev.clientX);
+    ghost.style.top = ev.clientY - shift + 'px';
+    const rows = [...list.children];
+    const over = rows.find((x) => {
+      const r = x.getBoundingClientRect();
+      return ev.clientY >= r.top && ev.clientY < r.bottom;
+    });
+    const locked = lockY !== null && Math.abs(ev.clientY - lockY) < 14;
+    if (!locked && zone < 2) { // fixed level: 0 in the first zone, 1 in the second
+      lockY = null;
+      onto = false;
+      let next = over === li ? li.nextElementSibling : rows.find((x) => {
+        const box = x.getBoundingClientRect();
+        return x !== li && ev.clientY < box.top + box.height / 2;
+      }) || null;
+      // skip deeper rows so the task does not split a group
+      while (next && (next === li || +next.dataset.level > zone)) next = next.nextElementSibling;
+      let prev = next ? next.previousElementSibling : list.lastElementChild;
+      if (prev === li) prev = li.previousElementSibling;
+      const level = prev ? Math.min(zone, +prev.dataset.level + 1) : 0;
+      if (place(next, level)) lockY = ev.clientY;
+    } else if (!locked) {
+      lockY = null;
+      const r = over?.getBoundingClientRect();
+      const part = r ? (ev.clientY - r.top) / r.height : 0;
+      if (over && over !== li && part > 0.25 && part < 0.75 && +over.dataset.level < 3) {
+        // onto a task: place at the end of its subtasks
+        onto = true;
+        let next = over.nextElementSibling;
+        while (next && (next === li || +next.dataset.level > +over.dataset.level)) next = next.nextElementSibling;
+        if (place(next, +over.dataset.level + 1)) lockY = ev.clientY;
+      } else if (over !== li || !onto) {
+        // between rows: shifting right makes the level deeper
+        onto = false;
+        let next = li.nextElementSibling;
+        if (over !== li) {
+          next = rows.find((x) => {
+            const box = x.getBoundingClientRect();
+            return x !== li && ev.clientY < box.top + box.height / 2;
+          }) || null;
+        }
+        let prev = next ? next.previousElementSibling : list.lastElementChild;
+        if (prev === li) prev = li.previousElementSibling;
+        const min = +(next?.dataset.level || 0);
+        const max = prev ? Math.min(+prev.dataset.level + 1, 3) : 0;
+        const steps = Math.max(0, Math.round((ev.clientX - startX) / 30));
+        if (place(next, Math.min(min + steps, max))) lockY = ev.clientY;
+      }
+    }
+    if (ev.clientY < 60) scrollBy(0, -10);
+    if (ev.clientY > innerHeight - 110) scrollBy(0, 10);
+    followPlace();
+  };
+  const end = () => {
+    removeEventListener('pointermove', move);
+    removeEventListener('pointerup', end);
+    removeEventListener('pointercancel', end);
+    ghost.remove();
+    zones.remove();
+    parent?.classList.remove('target');
+    click(800, 0.18); // dropped
+    li.classList.remove('drag');
+    dragging = false;
+    // a task dropped into a collapsed branch opens it, so it does not disappear
+    let level = +li.dataset.level;
+    for (let x = li.previousElementSibling; x && level; x = x.previousElementSibling) {
+      if (+x.dataset.level < level) { level = +x.dataset.level; collapsed.delete(x.dataset.id); }
+    }
+    saveView();
+    send('place', { id: li.dataset.id,
+      beforeId: li.nextElementSibling?.dataset.id, level: +li.dataset.level });
+  };
+  addEventListener('pointermove', move);
+  addEventListener('pointerup', end);
+  addEventListener('pointercancel', end);
+}
+
+// Drag by any place of the row to the right of the checkbox, buttons included:
+// immediately with a mouse, after holding with a finger. A short tap still presses the button.
+function holdToDrag(li, list) {
+  let dragged = false;
+  li.oncontextmenu = (e) => e.preventDefault();
+  // the click that ends a drag must not press what is under the pointer
+  li.addEventListener('click', (e) => { if (dragged) { e.preventDefault(); e.stopPropagation(); } }, true);
+
+  li.onpointerdown = (e) => {
+    dragged = false;
+    if (e.button !== 0 || dragging || draft || e.target.closest('.guard')) return;
+    // past days are read-only; on a future day a move changes only the plan of that day
+    if (offset < 0) return;
+    const mouse = e.pointerType === 'mouse';
+    let timer;
+
+    const stop = () => {
+      clearTimeout(timer);
+      removeEventListener('pointermove', check);
+      removeEventListener('pointerup', stop);
+      removeEventListener('pointercancel', stop);
+    };
+    const start = (clientY) => {
+      stop();
+      dragged = true;
+      drag({ preventDefault() {}, clientX: e.clientX, clientY }, li, list);
+    };
+    const check = (ev) => {
+      if (Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 8) return;
+      if (mouse) start(e.clientY); else stop();
+    };
+
+    if (!mouse) timer = setTimeout(() => start(e.clientY), e.target.closest('.grip') ? 250 : 350);
+    addEventListener('pointermove', check);
+    addEventListener('pointerup', stop);
+    addEventListener('pointercancel', stop);
+  };
+}
+
+// The page does not scroll by finger while a task is being dragged
+addEventListener('touchmove', (e) => { if (dragging) e.preventDefault(); }, { passive: false });

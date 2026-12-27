@@ -1,0 +1,106 @@
+// Adding tasks
+// From the name window: a new row appears right in the tree and the name is typed into it.
+let draft; // the row being typed; while it is open the list is not redrawn
+let held; // an answer of the server that waits for the row to close
+// without a task the row goes to the start or the end of the whole list
+function startDraft(task, sub, atStart) {
+  if (sub && collapsed.delete(task.id)) { saveView(); applyView(); }
+  const rows = [...$('list').children].filter((x) => x.dataset.id);
+  let i = -1;
+  if (task) {
+    i = rows.findIndex((x) => x.dataset.id === task.id);
+    if (i < 0) return;
+    // a subtask at the start goes right under its task, everything else under the whole branch
+    if (!(sub && atStart)) while (+rows[i + 1]?.dataset.level > task.level) i++;
+  }
+  const level = (task?.level || 0) + (sub ? 1 : 0);
+  const li = el('li', { className: 'draft' });
+  li.dataset.level = level;
+  li.style.paddingLeft = level * 22 + 'px';
+  const input = el('input', { maxLength: 100, placeholder: t('namePlaceholder'), ariaLabel: t('namePlaceholder'), enterKeyHint: 'done' });
+  const close = (save) => {
+    const name = input.value.trim();
+    draft = null;
+    li.remove();
+    document.body.style.paddingBottom = '';
+    drawTree();
+    const waiting = held;
+    held = null;
+    if (waiting) render(waiting);
+    if (save && name) send('add', { name, sub, atStart, id: task?.id });
+  };
+  input.onkeydown = (e) => {
+    if (e.key === 'Escape') close(false);
+    if (e.key === 'Enter' && !e.repeat && !e.isComposing) { e.preventDefault(); close(true); }
+  };
+  li.append(el('span', { className: 'guard' }), input,
+    el('button', { textContent: '✓', ariaLabel: t('done'), className: 'ok', onclick: () => close(true) }),
+    el('button', { textContent: '✕', ariaLabel: t('cancel'), onclick: () => close(false) }));
+  if (task) rows[i].after(li);
+  else if (atStart) $('list').prepend(li);
+  else $('list').append(li);
+  draft = { li, close };
+  drawTree();
+  input.focus({ preventScroll: true }); // at once, inside the tap, so that the keyboard opens
+  // the keyboard takes the lower half of the screen: lift the row above it
+  if (!task && atStart) scrollTo(0, 0); // the start of the list may be far above
+  const excess = li.getBoundingClientRect().bottom - innerHeight * 0.4;
+  if (excess > 0) {
+    document.body.style.paddingBottom = innerHeight + 'px'; // room to lift even the last rows
+    scrollBy(0, excess);
+  }
+}
+// a tap elsewhere only closes the row, keeping the text if there is any
+document.addEventListener('click', (e) => {
+  if (!draft || draft.li.contains(e.target) || e.target.closest('dialog')) return;
+  e.preventDefault();
+  e.stopPropagation();
+  draft.close(true);
+}, true);
+for (const [id, sub, atStart] of [['editTask', false, false], ['editFirst', true, true], ['editSub', true, false]]) {
+  $(id).onclick = () => {
+    const task = edited;
+    const name = $('editName').value.trim();
+    const note = $('editNote').value;
+    closeEdit();
+    startDraft(task, sub, atStart);
+    if (name && (name !== task.name || note !== (task.note || ''))) send('rename', { id: task.id, name, note });
+  };
+}
+async function addAfter(sub, atStart = false) {
+  const name = $('newName').value.trim();
+  if (!name) return $('newName').focus();
+  $('dialog').close();
+  if (sub && collapsed.delete(current.id)) saveView();
+  await send('add', { name, sub, atStart, id: current?.id });
+}
+// with an empty field a button of the "+" window moves the typing to the tree
+function choosePlace(sub, atStart = false) {
+  if ($('newName').value.trim()) return addAfter(sub, atStart);
+  $('dialog').close();
+  startDraft(current, sub, atStart);
+}
+$('asTask').onclick = () => choosePlace(false);
+$('asSub').onclick = () => choosePlace(true);
+$('asFirst').onclick = () => choosePlace(true, true);
+$('cancel').onclick = () => $('dialog').close();
+// the "?" shows captions inside the buttons
+function showAddHelp(on) {
+  $('dialog').classList.toggle('help', on);
+}
+$('addHelp').onclick = () => showAddHelp(!$('dialog').classList.contains('help'));
+// a see-through window lets the tree be checked while typing; the value is remembered on this device
+function setOpacity(value) {
+  $('dialog').style.opacity = value / 100;
+  $('dialog').classList.toggle('clear', value < 100); // without the dark veil behind it
+}
+let opacity = 100;
+try { opacity = Math.max(+localStorage.getItem('opacity') || 100, 50); } catch {}
+$('opacity').value = opacity;
+setOpacity(opacity);
+$('opacity').oninput = () => {
+  setOpacity(+$('opacity').value);
+  try { localStorage.setItem('opacity', $('opacity').value); } catch {}
+};
+
+$('add').onclick = () => openPick(null, $('add'));
