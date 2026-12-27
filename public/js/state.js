@@ -137,6 +137,7 @@ const parentIds = () => shownTasks.filter((task, i) => shownTasks[i + 1]?.level 
 let backup = 1; // days between backups in the chat, 0 = off
 let offered = false; // the tour was offered in this session
 let offset = 0; // how many days ahead we are looking
+let minOffset = 0; // the oldest day that can be opened, from the server
 const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; // the device's time zone
 let lang = I18N.DEFAULT;
 let t = I18N.translator(lang);

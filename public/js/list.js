@@ -149,7 +149,7 @@ function render(data) {
   $('list').classList.toggle('view', !!offset);
   $('list').classList.toggle('future', offset > 0);
   $('add').disabled = offset < 0;
-  $('prevDay').disabled = offset <= (data.min || 0);
+  minOffset = data.min || 0;
   $('undo').disabled = !data.canUndo;
   $('redo').disabled = !data.canRedo;
     const list = $('list');

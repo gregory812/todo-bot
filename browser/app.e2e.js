@@ -148,8 +148,11 @@ test('today: add, check, undo, redo, edit and delete', async () => {
   await renameAndDelete('Laundry');
 });
 
+// days are switched by a swipe or the calendar; here the function behind both is called
+const turnDay = (step) => page.evaluate((n) => travel(offset + n), step);
+
 test('future: add, set a time, edit and delete', async () => {
-  await page.locator('#nextDay').tap();
+  await turnDay(1);
   await onDay(1);
   await addTask('Call');
   await row('Call').locator('.plus').tap();
@@ -162,12 +165,12 @@ test('future: add, set a time, edit and delete', async () => {
   await until(() => page.evaluate(() => shownTasks.some((t) => t.name === 'Call' && t.time === '18:30')), 'the time is not saved');
 
   await renameAndDelete('Ask about the trip');
-  await page.locator('#prevDay').tap();
+  await turnDay(-1);
   await onDay(0);
 });
 
 test('past: only completed tasks and copying to today', async () => {
-  await page.locator('#prevDay').tap();
+  await turnDay(-1);
   await onDay(-1);
   assert.deepEqual(await names(), ['Old project', 'Finished step', 'Forgotten thing']);
   await page.locator('#undoneToggle').tap();
@@ -176,7 +179,7 @@ test('past: only completed tasks and copying to today', async () => {
   await page.locator('#undoneToggle').tap();
   await shows('Forgotten thing');
   await row('Forgotten thing').locator('.copy').tap();
-  await page.locator('#nextDay').tap();
+  await turnDay(1);
   await onDay(0);
   await shows('Forgotten thing');
 });

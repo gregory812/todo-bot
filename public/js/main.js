@@ -1,11 +1,9 @@
-// Day navigation, footer buttons and startup
+// Day switching, footer buttons and startup
 function travel(days) {
   offset = Math.min(Math.max(days, -36500), 365);
   click(1600);
   return send('list');
 }
-$('prevDay').onclick = () => travel(offset - 1);
-$('nextDay').onclick = () => travel(offset + 1);
 $('toStart').onclick = () => choosePlace(false, true);
 $('toEnd').onclick = () => choosePlace(false);
 $('undo').onclick = () => { click(1000, 0.15); send('undo'); };

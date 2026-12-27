@@ -84,7 +84,7 @@ In the app:
 - Tap a checkbox to complete a task. Tap a name to edit the name and description or copy their text, pause or delete the task, or find music.
 - The task settings button sets pause, repeat, date and time, and duplicates the task.
 - Drag a task (on a phone, hold first). Zone 1 is the top level, zone 2 the second, the right part places freely; hover over a task to make a subtask.
-- `+` adds a task, `↶ ↷` undo and redo, `◀ ▶` switch days, `⚙` opens the settings.
+- `+` adds a task, `↶ ↷` undo and redo, a swipe on the top panel switches days, a tap on the date opens the calendar, `⚙` opens the settings.
 
 To restore, send the bot a backup `.json` file and confirm.
 
@@ -176,7 +176,7 @@ The database is encrypted with AES-256-GCM, but whoever runs the server can read
 - Галочка отмечает дело выполненным. Тап по названию позволяет изменить название и описание или скопировать их текст, поставить дело на паузу, удалить его и найти музыку.
 - Кнопка настроек дела задаёт паузу, повтор, дату и время, а также дублирует дело.
 - Дело можно перетащить (на телефоне сначала удержите). Зона 1 — верхний уровень, зона 2 — второй, правая часть — по месту; наведите на дело, чтобы сделать подзадачу.
-- `+` добавляет дело, `↶ ↷` отменяют и возвращают действие, `◀ ▶` листают дни, `⚙` открывает настройки.
+- `+` добавляет дело, `↶ ↷` отменяют и возвращают действие, свайп по верхней панели листает дни, нажатие на дату открывает календарь, `⚙` открывает настройки.
 
 Для восстановления отправьте боту файл бэкапа `.json` и подтвердите замену.
 

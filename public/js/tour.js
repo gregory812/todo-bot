@@ -11,7 +11,7 @@ const TOUR = [
   [row('.plus'), 'tourPlus', 'tourPlusText'],
   [() => $('add'), 'tourAdd', 'tourAddText'],
   [() => $('undo'), 'tourUndo', 'tourUndoText'],
-  [() => $('nextDay'), 'tourDays', 'tourDaysText'],
+  [() => document.querySelector('.head'), 'tourDays', 'tourDaysText'],
   [() => $('settings'), 'settings', 'tourOptionsText'],
 ];
 let step = 0;

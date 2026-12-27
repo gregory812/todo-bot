@@ -54,7 +54,7 @@ function shift(x, ms = 0) {
   if (preview) move(preview.list, x - preview.side * $('days').clientWidth);
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
-const blocked = (dx) => $(dx > 0 ? 'prevDay' : 'nextDay').disabled; // no more days that way
+const blocked = (dx) => (dx > 0 ? offset <= minOffset : offset >= 365); // no more days that way
 
 function release() {
   if (!swipe?.following) { swipe = null; return; }
