@@ -1,7 +1,6 @@
 // Editing a task in the tree, notes and advice
 function openEdit(task) {
   edited = task;
-  $('musicFind').hidden = !music.on;
   $('editFirst').disabled = $('editSub').disabled = task.level >= 3;
   $('editName').value = task.name;
   $('editNote').value = task.note || '';

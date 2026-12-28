@@ -186,7 +186,6 @@ footer .row{gap:8px}
 #editCancel{flex:1}
 #edit .tools{display:flex;gap:8px;margin:4px 0}
 #musicFind{min-width:44px;border:1px solid var(--line);border-radius:8px}
-#musicFind[hidden]{display:none}
 /* the joint icon of music and AI: a note with sparkles at its corner */
 .combo sup{margin-left:-3px;font-size:.6em;line-height:0}
 .tabs{display:flex;gap:8px;margin-bottom:8px}
@@ -256,7 +255,6 @@ li.folded{display:none}
 #repeat{overflow-y:auto}
 #repeat input[id=fullName],#repeat textarea{box-sizing:border-box;width:100%;font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}
 #repeat textarea{margin-top:6px;resize:vertical}
-#fullMusic[hidden]{display:none}
 li button.fold{min-width:28px;white-space:nowrap}
 #options{margin:auto;max-height:min(96dvh,calc(var(--tg-viewport-stable-height,100dvh) - 16px));overflow-y:auto;padding-bottom:0}
 /* the buttons stay at the bottom while the settings scroll */

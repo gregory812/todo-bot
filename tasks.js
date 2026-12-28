@@ -145,11 +145,10 @@ function cleanSettings(data) {
   if (['square', 'corner', 'round'].includes(data.treeStyle)) out.treeStyle = data.treeStyle;
   if (Number.isInteger(data.zoneTint) && data.zoneTint >= 0 && data.zoneTint <= 30) out.zoneTint = data.zoneTint;
   for (const flag of ['notify', 'fold', 'pausedButton', 'grip', 'mascot', 'tipSound']) if (typeof data[flag] === 'boolean') out[flag] = data[flag];
-  // music search: is the button shown, and which styles are added to the query
+  // music search: which styles are added to the query, and what the AI is asked
   if (data.music) {
-    const { on, styles, custom, western, useName, instrumental, mood, tab, aiPrompt, aiLength, aiCustom } = data.music;
+    const { styles, custom, western, useName, instrumental, mood, tab, aiPrompt, aiLength, aiCustom } = data.music;
     out.music = {
-      on: on !== false,
       tab: tab === 'ai' ? 'ai' : 'music',
       western: western === true,
       useName: useName !== false,

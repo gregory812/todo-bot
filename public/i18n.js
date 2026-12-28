@@ -92,7 +92,6 @@
     aiSteps: ['Разбей эту задачу на короткие понятные шаги.', 'Розбий це завдання на короткі зрозумілі кроки.', 'Split this task into short clear steps.'],
     aiIdeasName: ['Предложить идеи', 'Запропонувати ідеї', 'Give ideas'],
     aiIdeas: ['Предложи разные интересные идеи, как это сделать.', 'Запропонуй різні цікаві ідеї, як це зробити.', 'Suggest different interesting ideas for doing it.'],
-    musicButton: ['Кнопка музыки и ИИ в окне задачи', 'Кнопка музики та ШІ у вікні завдання', 'Music and AI button in the task window'],
     musicStyles: ['Стили (добавляются в поиск)', 'Стилі (додаються в пошук)', 'Styles (added to the search)'],
     musicCustom: ['Свой стиль или исполнитель', 'Свій стиль або виконавець', 'Your own style or artist'],
     musicHint: ['Запрос уходит в YouTube Music. С переводом название дела получает ещё и сервис MyMemory: не включайте его для личных дел.', 'Запит надсилається в YouTube Music. З перекладом назву справи отримує ще й сервіс MyMemory: не вмикайте його для особистих справ.', 'The search goes to YouTube Music. With translation the task name also goes to the MyMemory service: do not use it for personal tasks.'],

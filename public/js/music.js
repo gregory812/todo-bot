@@ -17,7 +17,6 @@ function fillMusic() {
     const key = 'mood' + (value ? value[0].toUpperCase() + value.slice(1) : 'Any');
     return el('option', { value, textContent: t(key), selected: value === (music.mood || '') });
   }));
-  $('musicOn').checked = music.on;
   $('musicCustom').value = music.custom;
   const grid = el('div', { className: 'choices' });
   grid.append(...MUSIC_STYLES.map((style) => {
@@ -74,7 +73,6 @@ async function translated(name) {
     return name;
   }
 }
-$('musicOn').onchange = () => saveMusic({ on: $('musicOn').checked });
 $('aiLength').onchange = () => saveMusic({ aiLength: $('aiLength').value });
 $('aiPrompt').onchange = () => saveMusic({ aiPrompt: $('aiPrompt').value });
 $('aiCustom').onchange = () => saveMusic({ aiCustom: $('aiCustom').value.trim() });

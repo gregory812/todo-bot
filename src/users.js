@@ -70,7 +70,7 @@ function tipsOf(u) {
 
 // daily snapshot: the last state of the list; keep = days to store (0 = whole history)
 const keepDays = (u) => u.keep ?? 90;
-const prefs = (u) => ({ keep: keepDays(u), backup: backupEvery(u), build: BUILD, toured: !!u.toured, tips: tipsOf(u), tipEvery: tipEvery(u), tipIdle: tipIdle(u), tipSound: u.tipSound === true, music: u.music || { on: true, styles: [], custom: '' }, zoneTint: u.zoneTint ?? 5, checkStyle: u.checkStyle || 'classic', treeStyle: u.treeStyle || 'round', notify: u.notify !== false, fold: u.fold !== false, pausedButton: u.pausedButton !== false, grip: u.grip !== false, mascot: u.mascot === true, lang: u.lang || DEFAULT, feedback: !!ADMIN_ID });
+const prefs = (u) => ({ keep: keepDays(u), backup: backupEvery(u), build: BUILD, toured: !!u.toured, tips: tipsOf(u), tipEvery: tipEvery(u), tipIdle: tipIdle(u), tipSound: u.tipSound === true, music: u.music || { styles: [], custom: '' }, zoneTint: u.zoneTint ?? 5, checkStyle: u.checkStyle || 'classic', treeStyle: u.treeStyle || 'round', notify: u.notify !== false, fold: u.fold !== false, pausedButton: u.pausedButton !== false, grip: u.grip !== false, mascot: u.mascot === true, lang: u.lang || DEFAULT, feedback: !!ADMIN_ID });
 
 // Other days are computed on a copy, nothing is changed.
 // The future is built from the current list, the past from the latest snapshot for that day.

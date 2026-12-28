@@ -66,7 +66,6 @@ function openRepeat(task) {
   $('remove').onclick = () => { $('repeat').close(); send('delete', { id: task.id }); };
   $('fullName').value = task.name;
   $('fullNote').value = task.note || '';
-  $('fullMusic').hidden = !music.on;
   $('every').replaceChildren(...[1, 2, 3, 4, 5, 6, 7].map((n) => el('button', {
     textContent: n, onclick: () => setRepeat({ every: n }),
     className: task.daily && !task.weekdays && !task.monthdays && (task.every || 1) === n ? 'active' : '',

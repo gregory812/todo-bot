@@ -117,7 +117,7 @@ function setCheckStyle(name) {
   for (const b of $('checkStyles').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.check === name);
 }
 let notify = true; // reminders in the chat
-let music = { on: true, styles: [], custom: '' };
+let music = { styles: [], custom: '' };
 const features = { fold: true, pausedButton: true, grip: true, mascot: false }; // optional functions, switched in the settings
 let shownTasks = []; // tasks of the last drawn list
 // what is collapsed and whether paused tasks are hidden is remembered on this device
