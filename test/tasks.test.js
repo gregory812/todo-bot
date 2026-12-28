@@ -253,3 +253,18 @@ test('the wait of a task repeated every few days or on weekdays', () => {
   // 2027-03-03 is a Wednesday, the task is for Mondays
   assert.deepStrictEqual(cooldown({ daily: true, weekdays: [1], done_on: null }, '2027-03-03'), { from: '2027-03-01', to: '2027-03-08' });
 });
+
+test('a date at the end of a chat command: words, weekdays and numbers', () => {
+  const day = '2026-12-28'; // Monday
+  const parse = (text) => parseTask(text, day);
+  assert.deepStrictEqual(parse('Buy bread tomorrow 18:00'), { name: 'Buy bread', time: '18:00', date: '2026-12-29' });
+  assert.deepStrictEqual(parse('Купить хлеб 9:00 завтра'), { name: 'Купить хлеб', time: '09:00', date: '2026-12-29' });
+  assert.deepStrictEqual(parse('Позвонить в пятницу'), { name: 'Позвонить', date: '2027-01-01' });
+  assert.deepStrictEqual(parse('Звіт у п’ятницю'), { name: 'Звіт', date: '2027-01-01' });
+  assert.deepStrictEqual(parse('Report on Monday'), { name: 'Report', date: '2027-01-04' });
+  assert.deepStrictEqual(parse('Pay 25.01'), { name: 'Pay', date: '2027-01-25' });
+  assert.deepStrictEqual(parse('Walk today'), { name: 'Walk' });
+  for (const name of ['tomorrow', 'Отчет за пятницу', 'Check 31.02', 'Version 2.5', 'Old 01.01.2020']) {
+    assert.deepStrictEqual(parse(name), { name });
+  }
+});

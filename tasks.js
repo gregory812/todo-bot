@@ -87,11 +87,56 @@ function cooldown(t, day) {
 }
 
 // applies one action to the list in place; day = today, planDate = the future day being viewed
-// "Buy bread 18:00" -> name and time; the time is optional and comes last
-function parseTask(text) {
-  const clean = String(text || '').replace(/\s+/g, ' ').trim();
-  const m = clean.match(/^(.+) ([01]?\d|2[0-3]):([0-5]\d)$/);
-  return m ? { name: m[1], time: `${m[2].padStart(2, '0')}:${m[3]}` } : { name: clean };
+// Words for a date in a chat command, in the three languages of the bot
+const DAY_WORDS = { сегодня: 0, сьогодні: 0, today: 0, завтра: 1, tomorrow: 1, послезавтра: 2, післязавтра: 2 };
+// starting from Sunday; a weekday is taken only after "в", "во", "у" or "on"
+const WEEKDAY_WORDS = [['воскресенье', 'неділю', 'sunday'], ['понедельник', 'понеділок', 'monday'], ['вторник', 'вівторок', 'tuesday'],
+  ['среду', 'середу', 'wednesday'], ['четверг', 'четвер', 'thursday'], ['пятницу', "п'ятницю", 'friday'], ['субботу', 'суботу', 'saturday']];
+const shiftDay = (day, n) => new Date(Date.parse(day) + n * 86400000).toISOString().slice(0, 10);
+
+// a date at the end of the text: "tomorrow", "on friday", "25.01" or "25.01.2027"
+function takeDate(text, today) {
+  const words = text.split(' ');
+  const last = words.at(-1).toLowerCase().replace(/[’ʼ]/g, "'");
+  const cut = (n, date) => (words.length > n ? { name: words.slice(0, -n).join(' '), date } : undefined);
+  if (Object.hasOwn(DAY_WORDS, last)) return cut(1, shiftDay(today, DAY_WORDS[last]));
+  const weekday = WEEKDAY_WORDS.findIndex((names) => names.includes(last));
+  if (weekday >= 0 && /^(в|во|у|on)$/i.test(words.at(-2) || '')) {
+    // the next such day, never today
+    return cut(2, shiftDay(today, (weekday - new Date(today).getUTCDay() + 6) % 7 + 1));
+  }
+  const m = last.match(/^(\d{1,2})\.(\d{2})(?:\.(\d{4}))?$/);
+  if (!m) return undefined;
+  const [, d, month, year] = m;
+  const make = (y) => {
+    const date = `${y}-${month}-${d.padStart(2, '0')}`;
+    const time = Date.parse(date); // a day that does not exist stays a part of the name
+    return !Number.isNaN(time) && new Date(time).toISOString().startsWith(date) ? date : undefined;
+  };
+  const thisYear = Number(today.slice(0, 4));
+  let date = make(year || thisYear);
+  // without a year: the closest such day ahead
+  if (!year && !(date >= today)) date = make(thisYear + 1);
+  return date && date >= today ? cut(1, date) : undefined;
+}
+
+// "Buy bread tomorrow 18:00" -> name, date and time. Both are optional and come last,
+// in any order. Dates are read only when the current day is given.
+function parseTask(text, today) {
+  let name = String(text || '').replace(/\s+/g, ' ').trim();
+  let time, date;
+  for (;;) {
+    const m = !time && name.match(/^(.+) ([01]?\d|2[0-3]):([0-5]\d)$/);
+    if (m) {
+      name = m[1];
+      time = `${m[2].padStart(2, '0')}:${m[3]}`;
+      continue;
+    }
+    const found = today && !date && takeDate(name, today);
+    if (!found) break;
+    ({ name, date } = found);
+  }
+  return { name, ...(time && { time }), ...(date && date !== today && { date }) };
 }
 
 // looks of the task checkbox, drawn in public/index.html
@@ -218,6 +263,8 @@ function applyChange(tasks, { action, id, name, daily, sub, beforeId, parentId, 
   if (action === 'add' && clean) {
     const item = { id: crypto.randomUUID(), name: clean, daily: !!daily, done_on: null, level: 0 };
     if (/^([01]\d|2[0-3]):[0-5]\d$/.test(time || '')) item.time = time;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(date || '') && date > day) Object.assign(item, { daily: false, date });
+    if (typeof note === 'string' && note.trim()) item.note = note.trim().slice(0, 2000);
     if (planDate) Object.assign(item, { daily: false, date: planDate }); // added while viewing a future day
     if (!task) {
       if (atStart) tasks.unshift(item);

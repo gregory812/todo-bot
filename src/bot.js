@@ -1,7 +1,7 @@
 // Messages and buttons of the chat
 const { DEFAULT, translator } = require('../public/i18n');
 const { parseTask } = require('../tasks');
-const { db, save, useZone, greet, tr } = require('./users');
+const { db, save, useZone, greet, today, tr } = require('./users');
 const { apply } = require('./actions');
 const { announce } = require('./sync');
 const { tg, LIST_BTN, hasApp, menuButton, commands, setChatLang, buttons, enqueue } = require('./telegram');
@@ -9,6 +9,10 @@ const { isAdmin, seen, alertsOn, alertButton, reportNewUser, statsText, ownStats
 const { sendFeedback } = require('./feedback');
 const { PHONE_WIDTH, PC_WIDTH, textList } = require('./chatlist');
 const { sendBackup, pending, readBackup, restore } = require('./backup');
+const { pressReminder } = require('./reminders');
+const { formatter } = require('../dates');
+
+const taken = new Set(); // "Make it a task" buttons already pressed
 
 // q: the pressed button under a message (if any), m: the message itself
 async function handleUpdate(user, q, m) {
@@ -31,8 +35,32 @@ async function handleUpdate(user, q, m) {
     }
   };
 
+  // the new text also drops the buttons, so they work once
+  const finish = (text) => tg('editMessageText', { chat_id: m.chat.id, message_id: m.message_id, text }).catch(console.error);
+  const added = (task) => {
+    const date = task.date && formatter(t('locale'), { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'long' })
+      .format(new Date(task.date));
+    const when = [date, task.time].filter(Boolean).join(', ');
+    return t('added', { name: task.name.slice(0, 100) + (when ? ` (${when})` : '') });
+  };
+
   if (q) {
     await tg('answerCallbackQuery', { callback_query_id: q.id }).catch(console.error);
+    if (q.data.startsWith('rem:')) await finish(`${m.text || '⏰'}\n${pressReminder(user, q.data)}`);
+    // the button can be tapped twice before it disappears
+    if (q.data === 'forward' && !taken.has(`${user}:${m.message_id}`)) {
+      taken.add(`${user}:${m.message_id}`);
+      // the button message is a reply to the forwarded one, so nothing has to be stored
+      const source = m.reply_to_message?.text || m.reply_to_message?.caption || '';
+      const lines = source.trim().split('\n');
+      const name = lines[0].replace(/\s+/g, ' ').trim();
+      if (!name) await finish(t('forwardGone'));
+      else {
+        // a long or multiline message is kept whole in the description
+        apply(user, { action: 'add', name, note: lines.length > 1 || name.length > 100 ? source : undefined });
+        await finish(added({ name }));
+      }
+    }
     if (q.data === 'restore' || q.data === 'cancel') {
       const waiting = pending.get(user);
       // the buttons work once and only for the file they were sent for
@@ -64,26 +92,30 @@ async function handleUpdate(user, q, m) {
     if (q.data === 'listpc') await sendList(PC_WIDTH);
     if (q.data === 'help') await sendHelp();
     if (q.data === 'stats') await sendStats();
-  } else if (m.document) {
-    // other files stay in the chat as notes
-    if (m.document.file_name?.toLowerCase().endsWith('.json')) {
-      const backup = await readBackup(m.document).catch((e) => console.error('Restore: ' + e.message));
-      if (!backup) await send(t('badFile'));
-      else {
-        const warning = backup.tips || Object.keys(backup.settings).length > 1 ? `\n${t('tipsReplaced')}` : '';
-        const sent = await send(t('confirmRestore', { date: backup.date, n: backup.tasks.length }) + warning,
-          { reply_markup: { inline_keyboard: [[{ text: t('replace'), callback_data: 'restore' }, { text: t('cancel'), callback_data: 'cancel' }]] } });
-        pending.set(user, { backup, message: sent.message_id });
-      }
+  } else if (m.document?.file_name?.toLowerCase().endsWith('.json')) {
+    const backup = await readBackup(m.document).catch((e) => console.error('Restore: ' + e.message));
+    if (!backup) await send(t('badFile'));
+    else {
+      const warning = backup.tips || Object.keys(backup.settings).length > 1 ? `\n${t('tipsReplaced')}` : '';
+      const sent = await send(t('confirmRestore', { date: backup.date, n: backup.tasks.length }) + warning,
+        { reply_markup: { inline_keyboard: [[{ text: t('replace'), callback_data: 'restore' }, { text: t('cancel'), callback_data: 'cancel' }]] } });
+      pending.set(user, { backup, message: sent.message_id });
     }
+  } else if (m.forward_origin && (m.text || m.caption)) {
+    await send(t('forwardAsk'), {
+      disable_notification: true, reply_parameters: { message_id: m.message_id },
+      reply_markup: { inline_keyboard: [[{ text: t('forwardAdd'), callback_data: 'forward' }]] },
+    });
+  } else if (!m.text) {
+    // other files stay in the chat as notes
   } else if (m.text === LIST_BTN || m.text === '/list') {
     await sendList(PHONE_WIDTH);
   } else if (/^\/add(\s|$)/.test(m.text)) {
-    const task = parseTask(m.text.slice('/add'.length));
+    const task = parseTask(m.text.slice('/add'.length), today());
     if (!task.name) await send(t('addHow'));
     else {
       apply(user, { action: 'add', ...task }); // the same path as in the Mini App, so it can be undone there
-      await send(t('added', { name: task.name.slice(0, 100) + (task.time ? ` (${task.time})` : '') }), { reply_markup: buttons(t) });
+      await send(added(task), { reply_markup: buttons(t) });
     }
   } else if (m.text === '/help') {
     await sendHelp();
@@ -119,7 +151,7 @@ async function bot() {
         offset = u.update_id + 1;
         const q = u.callback_query; // a button under a message was pressed
         const m = q ? q.message : u.message;
-        if (!m || m.chat.type !== 'private' || (!q && !m.text && !m.document)) continue;
+        if (!m || m.chat.type !== 'private' || (!q && !m.text && !m.document && !(m.forward_origin && m.caption))) continue;
         const user = String(q ? q.from.id : m.from.id);
         // not awaited: the next update must not wait; a command may have changed the list
         const from = q ? q.from : m.from;

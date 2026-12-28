@@ -191,6 +191,19 @@
     cmdAdd: ['Добавить дело', 'Додати справу', 'Add a task'],
     addHow: ['Напишите дело после команды, например: /add Купить хлеб 18:00', 'Напишіть справу після команди, наприклад: /add Купити хліб 18:00', 'Write the task after the command, for example: /add Buy bread 18:00'],
     added: ['Добавлено: {name}', 'Додано: {name}', 'Added: {name}'],
+    remDone: ['✅ Готово', '✅ Готово', '✅ Done'],
+    remHour: ['⏰ Через час', '⏰ Через годину', '⏰ In an hour'],
+    remDay: ['📅 Завтра', '📅 Завтра', '📅 Tomorrow'],
+    remDoneOk: ['✅ Выполнено', '✅ Виконано', '✅ Completed'],
+    remHourOk: ['⏰ Напомню через час', '⏰ Нагадаю через годину', '⏰ I will remind you in an hour'],
+    remDayMoved: ['📅 Перенесено на завтра', '📅 Перенесено на завтра', '📅 Moved to tomorrow'],
+    remDayRepeat: ['📅 Напомню завтра, повтор не меняется', '📅 Нагадаю завтра, повтор не змінюється', '📅 I will remind you tomorrow, the repeat stays as it is'],
+    remGone: ['Этого дела уже нет в списке.', 'Цієї справи вже немає в списку.', 'This task is no longer in the list.'],
+    remAlready: ['✅ Уже выполнено', '✅ Уже виконано', '✅ Already completed'],
+    remOld: ['Это напоминание за прошлый день.', 'Це нагадування за минулий день.', 'This reminder is from a past day.'],
+    forwardAsk: ['Добавить это в список дел?', 'Додати це до списку справ?', 'Add this to your tasks?'],
+    forwardAdd: ['➕ Сделать делом', '➕ Зробити справою', '➕ Make it a task'],
+    forwardGone: ['Исходное сообщение недоступно.', 'Початкове повідомлення недоступне.', 'The original message is not available.'],
     cmdList: ['Список для телефона', 'Список для телефона', 'List for phone'],
     cmdListPc: ['Список для ПК', 'Список для ПК', 'List for PC'],
     cmdBackup: ['Прислать бэкап', 'Надіслати резервну копію', 'Send a backup'],
@@ -283,7 +296,8 @@
       `<b>Список дел: справка</b>
 
 <b>Чат</b>
-/add Купить хлеб 18:00 — добавить дело в конец списка (время необязательно)
+/add Купить хлеб завтра 18:00 — добавить дело в конец списка. Дата и время необязательны: сегодня, завтра, послезавтра, в пятницу, 25.01
+Перешлите боту сообщение — он предложит сделать его делом. Под напоминанием есть кнопки «Готово», «Через час» и «Завтра»
 /list или «📱 Список» — дела на сегодня для телефона
 /listpc или «💻 Список» — то же для ПК
 /backup — прислать бэкап (файл JSON без шифрования)
@@ -325,7 +339,8 @@ Ctrl+Enter — подзадача в начало (внизу: в начало)
       `<b>Список справ: довідка</b>
 
 <b>Чат</b>
-/add Купити хліб 18:00 — додати справу в кінець списку (час необовʼязковий)
+/add Купити хліб завтра 18:00 — додати справу в кінець списку. Дата й час необовʼязкові: сьогодні, завтра, післязавтра, у пʼятницю, 25.01
+Перешліть боту повідомлення — він запропонує зробити його справою. Під нагадуванням є кнопки «Готово», «Через годину» та «Завтра»
 /list або «📱 Список» — справи на сьогодні для телефона
 /listpc або «💻 Список» — те саме для ПК
 /backup — надіслати резервну копію (файл JSON без шифрування)
@@ -367,7 +382,8 @@ Ctrl+Enter — підзавдання на початок (внизу: на по
       `<b>To-do list: help</b>
 
 <b>Chat</b>
-/add Buy bread 18:00 — add a task to the end of the list (time is optional)
+/add Buy bread tomorrow 18:00 — add a task to the end of the list. The date and time are optional: today, tomorrow, on friday, 25.01
+Forward a message to the bot to make it a task. A reminder has the buttons “Done”, “In an hour” and “Tomorrow”
 /list or “📱 List” — today’s tasks for a phone
 /listpc or “💻 List” — the same for a PC
 /backup — get a backup (unencrypted JSON file)

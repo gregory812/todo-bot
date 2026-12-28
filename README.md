@@ -74,7 +74,7 @@ Send `/start`, then open the app with the button next to the message field.
 
 | Command | Action |
 |---|---|
-| `/add Buy bread 18:00` | Add a task (time is optional) |
+| `/add Buy bread tomorrow 18:00` | Add a task. Date and time are optional: `today`, `tomorrow`, `on friday`, `25.01` |
 | `/list`, `/listpc` | Today’s list for a phone or a PC |
 | `/backup` | Get a backup file |
 | `/feedback text` | Message the bot author (they see your name) |
@@ -88,6 +88,8 @@ In the app:
 - The task settings button sets pause, repeat, date and time, and duplicates the task.
 - Drag a task (on a phone, hold first). Zone 1 is the top level, zone 2 the second, the right part places freely; hover over a task to make a subtask.
 - `+` adds a task, `↶ ↷` undo and redo, a swipe on the top panel switches days, a tap on the date opens the calendar, `⚙` opens the settings.
+
+Forward a message to the bot to make it a task. A reminder has the buttons to complete the task, to be reminded in an hour or to move it to tomorrow.
 
 To restore, send the bot a backup `.json` file and confirm.
 
@@ -169,7 +171,7 @@ The database is encrypted with AES-256-GCM, but whoever runs the server can read
 
 | Команда | Действие |
 |---|---|
-| `/add Купить хлеб 18:00` | Добавить дело (время необязательно) |
+| `/add Купить хлеб завтра 18:00` | Добавить дело. Дата и время необязательны: `сегодня`, `завтра`, `в пятницу`, `25.01` |
 | `/list`, `/listpc` | Список на сегодня для телефона или ПК |
 | `/backup` | Получить файл бэкапа |
 | `/feedback текст` | Написать автору бота (он увидит ваше имя) |
@@ -183,6 +185,8 @@ The database is encrypted with AES-256-GCM, but whoever runs the server can read
 - Кнопка настроек дела задаёт паузу, повтор, дату и время, а также дублирует дело.
 - Дело можно перетащить (на телефоне сначала удержите). Зона 1 — верхний уровень, зона 2 — второй, правая часть — по месту; наведите на дело, чтобы сделать подзадачу.
 - `+` добавляет дело, `↶ ↷` отменяют и возвращают действие, свайп по верхней панели листает дни, нажатие на дату открывает календарь, `⚙` открывает настройки.
+
+Перешлите боту сообщение, чтобы сделать его делом. Под напоминанием есть кнопки: выполнить, напомнить через час, перенести на завтра.
 
 Для восстановления отправьте боту файл бэкапа `.json` и подтвердите замену.
 

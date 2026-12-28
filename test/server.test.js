@@ -21,9 +21,11 @@ global.fetch = async (url, options) => {
     const update = (body) => send([{ update_id: ++step, ...body }]);
     const next = await new Promise((resolve) => process.once('message', resolve));
     if (next === 'backup') return update({ message: { chat, from, text: '/backup' } });
+    if (typeof next === 'object') return update(next);
     if (next === 'file') return update({ message: { chat, from, document: { file_id: 'f', file_size: 100, file_name: 'b.json' } } });
     return update({ callback_query: { id: '1', data: 'restore', from, message: { message_id: 1, chat } } });
   }
+  if (typeof options?.body === 'string') process.send({ method, ...JSON.parse(options.body) });
   return send({ message_id: 1 });
 };`;
 
@@ -111,6 +113,45 @@ test('new user, undo, versions and restore from a backup', async (t) => {
   const other = await api('schedule', { id: added.tasks[0].id, time: '10:00', offset: 2 });
   assert.equal(other.tasks.find((x) => x.id === added.tasks[0].id).time, undefined);
   await api('delete', { id: planned.id });
+
+  // chat: a dated task, the buttons of a reminder and a forwarded message
+  const sent = [];
+  server.on('message', (m) => sent.push(m));
+  await api('list', { tz: 'UTC' });
+  const from = { id: 5, language_code: 'uk' }, room = { id: 5, type: 'private' };
+  await chat({ message: { chat: room, from, text: '/add Dentist tomorrow 10:00' } });
+  const dentist = (await api('list')).tasks.find((x) => x.name === 'Dentist');
+  assert.ok(dentist.date && dentist.deferred);
+
+  const now = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date());
+  const today = new Date().toISOString().slice(0, 10);
+  const press = async (action, id) => {
+    await chat({ callback_query: { id: '2', from, data: `rem:${action}:${today}:${id}`, message: { message_id: 7, chat: room, text: 'x' } } });
+  };
+  const task = async (name) => (await api('list', { tz: 'UTC' })).tasks.find((x) => x.name === name);
+  const pill = (await api('add', { name: 'Pill', time: now, tz: 'UTC' })).tasks.find((x) => x.name === 'Pill');
+  await press('hour', pill.id);
+  assert.equal((await task('Pill')).done, false);
+  await press('done', pill.id);
+  assert.equal((await task('Pill')).done, true);
+  await press('done', pill.id); // a second press does not uncheck
+  assert.equal((await task('Pill')).done, true);
+  const move = (await api('add', { name: 'Move' })).tasks.find((x) => x.name === 'Move');
+  await press('day', move.id);
+  assert.ok((await task('Move')).date > today);
+  await api('repeat', { id: pill.id, every: 1 });
+  await api('toggle', { id: pill.id });
+  await press('day', pill.id);
+  assert.equal((await task('Pill')).every, 1);
+
+  const forwarded = { message_id: 8, chat: room, from, forward_origin: { type: 'hidden_user' }, text: 'Call the bank\nabout the card' };
+  await chat({ message: forwarded });
+  assert.ok(sent.some((m) => m.reply_parameters?.message_id === 8));
+  assert.equal(await task('Call the bank'), undefined);
+  await chat({ callback_query: { id: '3', from, data: 'forward', message: { message_id: 9, chat: room, reply_to_message: forwarded } } });
+  assert.equal((await task('Call the bank')).note, forwarded.text);
+  await chat({ callback_query: { id: '4', from, data: 'forward', message: { message_id: 9, chat: room, reply_to_message: forwarded } } });
+  assert.equal(names(await api('list')).filter((x) => x === 'Call the bank').length, 1);
 
   await chat('backup');
   await api('delete', { id: added.tasks.at(-1).id });
