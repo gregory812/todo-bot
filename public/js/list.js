@@ -127,10 +127,10 @@ function buildRow(task, day, list) {
   const box = el('input', { type: 'checkbox', checked: task.done, ariaLabel: task.name,
     onchange: () => { tg.HapticFeedback?.impactOccurred('light'); li.classList.toggle('done', box.checked); if (box.checked) celebrate(task.level, box); showMascot(li, box.checked); setTimeout(() => send('toggle', { id: task.id }), 250); } });
   const name = el('span', { className: task.note ? 'name noted' : 'name', textContent: task.name });
-  // dead zone: the left third of the name ignores taps, so a missed checkbox does nothing
+  // dead zone: the left quarter of the name ignores taps, so a missed checkbox does nothing
   name.onclick = (e) => {
     const r = name.getBoundingClientRect();
-    if (e.clientX > r.left + r.width / 3) openEdit(task);
+    if (e.clientX > r.left + r.width / 4) openEdit(task);
   };
   holdToDrag(li, list);
   const kind = el('button', { className: task.daily || task.date || task.time ? 'repeat on' : 'repeat settings',

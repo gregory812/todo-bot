@@ -5,5 +5,6 @@ tasks.backup.json
 tasks.json.migrated
 tasks.db*
 node_modules/
+public/vendor/
 *.patch
 

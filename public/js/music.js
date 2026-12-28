@@ -51,9 +51,9 @@ function openMusic(search, ai = false) {
   $('musicDialog').showModal();
   if (!ai) startMascot();
 }
-// while searching for music, the mascot dances on the line above the buttons
+// while searching for music, the mascot dances on the line of the lower row of styles
 function startMascot() {
-  if (searching && features.mascot && !calm()) Dancer.showOnLine($('musicDialog').querySelector('.row'));
+  if (searching && features.mascot && !calm()) Dancer.showInBox($('musicStage'));
 }
 $('musicDialog').onclose = () => Dancer.stop();
 $('tabMusic').onclick = () => {

@@ -2,10 +2,10 @@
 // (a rigged character with one or more dance clips), it is shown with a random clip each time; otherwise a small figure built here, a street
 // dancer inspired by Victor Hugo's "Notre-Dame de Paris". three.js is loaded only when the mascot is on.
 (() => {
-  const SRC = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
-  const LOADER = 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js';
+  const SRC = '/vendor/three-r128.min.js';
+  const LOADER = '/vendor/GLTFLoader-r128.js';
   const MAX_SECONDS = 3; // a longer clip of the model is cut off
-  const LINE_HEIGHT = 56, LINE_PAUSE = 3000; // the dance on a line of a window: its size and the rest before each dance
+  const LINE_PAUSE = 3000; // the dance in a window: the rest before each dance
   let last = -1; // the previous clip, so that the same dance is not shown twice in a row
   let model, loading, renderer, scene, camera, girl, parts, frame, timer;
   let run = 0; // changes on every stop(), so that a show stopped while loading does not start
@@ -361,23 +361,28 @@
     });
   }
 
-  // dances on the top line of the element at a random place, after a rest, again and again until stop();
-  // the canvas is a child of the element, so it is shown inside a modal window and moves with it
-  async function showOnLine(line) {
+  // dances on the bottom line of the box, as tall as two rows of its buttons, at a random place, after a rest, again and again until stop();
+  // the canvas is a child of the box, so it is shown inside a modal window and moves with it
+  async function showInBox(box) {
     stop();
     const current = run, asked = performance.now();
     try { await load(); } catch { return; }
     if (current !== run) return; // stopped while loading
     const dance = () => {
-      const { canvas, width } = prepare(LINE_HEIGHT);
-      const room = Math.max(0, line.clientWidth - width);
+      // measured at each dance: the size of the buttons depends on the screen
+      const buttons = box.querySelectorAll('button');
+      const row = buttons[0].offsetHeight;
+      const gap = parseFloat(getComputedStyle(buttons[0].parentElement).rowGap) || 0;
+      const height = Math.round(row * 2 + gap);
+      const { canvas, width } = prepare(height);
+      const room = Math.max(0, box.clientWidth - width);
       const left = Math.random() * room;
       canvas.style.position = 'absolute';
       canvas.style.left = left + 'px';
       // the built-in figure has some empty space under its feet
-      canvas.style.bottom = `calc(100% - ${model ? 0 : LINE_HEIGHT * 0.05}px)`;
-      line.append(canvas);
-      // the built-in figure walks off to the right, but not beyond the end of the line
+      canvas.style.bottom = `${model ? 0 : -height * 0.05}px`;
+      box.append(canvas);
+      // the built-in figure walks off to the right, but not beyond the edge of the box
       play((x) => { canvas.style.transform = `translateX(${Math.min(x, room - left)}px)`; },
         () => { timer = setTimeout(dance, LINE_PAUSE); });
     };
@@ -385,5 +390,5 @@
     timer = setTimeout(dance, Math.max(0, LINE_PAUSE - (performance.now() - asked)));
   }
 
-  window.Dancer = { load: () => load().catch(() => {}), show, showOnLine, stop };
+  window.Dancer = { load: () => load().catch(() => {}), show, showInBox, stop };
 })();
