@@ -195,9 +195,15 @@ footer .row{gap:8px}
 #edit .add{height:40px;border-radius:10px}
 #edit #editRemove{height:36px;border-radius:8px}
 #tipsOpen{min-width:34px;height:30px;border:1px solid var(--line);border-radius:8px}
-#tipList{max-height:45dvh;overflow-y:auto;margin:0 0 8px;padding:0;list-style:none}
+#tipList{max-height:45dvh;overflow-y:auto;margin:0;padding:0;list-style:none}
 /* the buttons sit near the edges of the window, leaving more room for the text */
-#tipList{margin-left:-10px;margin-right:-10px}
+.tipsBox{position:relative;margin:0 -12px 8px -10px}
+/* phones hide their own scrollbars, so the list has one that is always on the screen */
+#tipList{padding-right:10px;scrollbar-width:none}
+#tipList::-webkit-scrollbar{display:none}
+#tipBar{position:absolute;top:0;bottom:0;right:0;width:10px;touch-action:none;cursor:pointer}
+#tipBar i{position:absolute;right:2px;width:4px;border-radius:2px;background:var(--mute);opacity:.6}
+#tips .row{align-items:center} /* "Close" stands level with the taller "Add" */
 #tipList li{display:flex;align-items:flex-start;gap:2px;padding:6px 0}
 #tipList span{flex:1;white-space:pre-wrap;overflow-wrap:anywhere}
 #tipList button{flex:none;min-width:26px;padding:0;color:var(--mute)}

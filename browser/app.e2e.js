@@ -322,6 +322,40 @@ test('tree lines: the chosen corners are drawn and remembered', async () => {
   await page.evaluate(() => send('settings', { treeStyle: 'round' }));
 });
 
+test('the tips have a scrollbar, and "Close" is level with "Add"', async () => {
+  await page.locator('#tipsOpen').tap();
+  const thumb = page.locator('#tipBar i');
+  await thumb.waitFor();
+  const was = (await thumb.boundingBox()).y;
+  await page.locator('#tipList').evaluate((x) => { x.scrollTop = x.scrollHeight; });
+  await until(async () => (await thumb.boundingBox()).y > was, 'the thumb has not moved');
+  const middle = async (id) => { const r = await page.locator(id).boundingBox(); return r.y + r.height / 2; };
+  assert.ok(Math.abs(await middle('#tipAdd') - await middle('#tipsClose')) < 1);
+  await page.locator('#tipsClose').tap();
+});
+
+test('on a computer Enter goes on with the next task of the same level', async () => {
+  const context = await browser.newContext({ viewport: { width: 1000, height: 800 }, timezoneId: 'UTC', reducedMotion: 'reduce' });
+  const pc = await context.newPage();
+  await pc.route('**/telegram-web-app.js', (route) => route.fulfill({ body: TELEGRAM, contentType: 'text/javascript' }));
+  await pc.goto(page.url());
+  await pc.locator('#list li[data-id]').first().waitFor();
+  await pc.locator('#add').click();
+  await pc.locator('#list li.slot button').last().click();
+  const input = pc.locator('#list li.draft input');
+  for (const name of ['Chain one', 'Chain two']) {
+    await input.fill(name);
+    await input.press('Enter');
+    await pc.locator('#list li', { hasText: name }).waitFor();
+    await input.waitFor();
+  }
+  await input.press('Enter'); // an empty row ends the chain
+  await until(async () => !(await input.count()), 'the row is still open');
+  const names = await pc.locator('#list li[data-id] .name').allTextContents();
+  assert.deepEqual(names.slice(-2), ['Chain one', 'Chain two']);
+  await context.close();
+});
+
 test('no errors on the page', async () => {
   assert.equal(await page.locator('#error').textContent(), '');
   assert.deepEqual(errors, []);

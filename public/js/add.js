@@ -2,6 +2,17 @@
 // From the name window: a new row appears right in the tree and the name is typed into it.
 let draft; // the row being typed; while it is open the list is not redrawn
 let held; // an answer of the server that waits for the row to close
+// Adds a task. With "next" (it was typed and entered with Enter) a computer goes on:
+// a row for one more task of the same level opens under the new one.
+async function addTask(data, next) {
+  const before = new Set(shownTasks.map((x) => x.id));
+  const day = offset;
+  if (!(await send('add', data)) || !next || !matchMedia('(pointer: fine)').matches) return;
+  // nothing else may have been opened while the server was answering
+  if (draft || pick || offset !== day || document.querySelector('dialog[open]')) return;
+  const added = shownTasks.find((x) => !before.has(x.id));
+  if (added) startDraft(added, false, false);
+}
 // without a task the row goes to the start or the end of the whole list
 function startDraft(task, sub, atStart) {
   if (sub && collapsed.delete(task.id)) { saveView(); applyView(); }
@@ -18,7 +29,7 @@ function startDraft(task, sub, atStart) {
   li.dataset.level = level;
   li.style.paddingLeft = level * 22 + 'px';
   const input = el('input', { maxLength: 100, placeholder: t('namePlaceholder'), ariaLabel: t('namePlaceholder'), enterKeyHint: 'done' });
-  const close = (save) => {
+  const close = (save, next) => {
     const name = input.value.trim();
     draft = null;
     li.remove();
@@ -27,11 +38,11 @@ function startDraft(task, sub, atStart) {
     const waiting = held;
     held = null;
     if (waiting) render(waiting);
-    if (save && name) send('add', { name, sub, atStart, id: task?.id });
+    if (save && name) addTask({ name, sub, atStart, id: task?.id }, next);
   };
   input.onkeydown = (e) => {
     if (e.key === 'Escape') close(false);
-    if (e.key === 'Enter' && !e.repeat && !e.isComposing) { e.preventDefault(); close(true); }
+    if (e.key === 'Enter' && !e.repeat && !e.isComposing) { e.preventDefault(); close(true, true); }
   };
   li.append(el('span', { className: 'guard' }), input,
     el('button', { textContent: '✓', ariaLabel: t('done'), className: 'ok', onclick: () => close(true) }),
@@ -70,12 +81,12 @@ for (const [id, sub, atStart] of [['editTask', false, false], ['editFirst', true
     if (name && (name !== task.name || note !== (task.note || ''))) send('rename', { id: task.id, name, note });
   };
 }
-async function addAfter(sub, atStart = false) {
+async function addAfter(sub, atStart = false, next = false) {
   const name = $('newName').value.trim();
   if (!name) return $('newName').focus();
   $('dialog').close();
   if (sub && collapsed.delete(current.id)) saveView();
-  await send('add', { name, sub, atStart, id: current?.id });
+  await addTask({ name, sub, atStart, id: current?.id }, next);
 }
 // with an empty field a button of the "+" window moves the typing to the tree
 function choosePlace(sub, atStart = false) {

@@ -12,10 +12,10 @@ $('newName').onkeydown = (e) => {
   if (e.key !== 'Enter' || e.repeat) return;
   e.preventDefault();
   const start = e.ctrlKey || e.metaKey;
-  if (!current) return addAfter(false, start); // Ctrl: to the start of the list, Enter or Alt: to the end
+  if (!current) return addAfter(false, start, true); // Ctrl: to the start of the list, Enter or Alt: to the end
   const sub = start || e.altKey;
   if (sub && $('asSub').disabled) return;
-  addAfter(sub, start); // Alt: to the end of the group, Ctrl: to the start
+  addAfter(sub, start, true); // Alt: to the end of the group, Ctrl: to the start
 };
 send('list').then(() => connect());
 // a hidden app closes its connection; on return it reconnects and checks the version

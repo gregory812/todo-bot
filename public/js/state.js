@@ -24,7 +24,34 @@ function fillTips() {
     li.append(handle, el('span', { textContent: text }), remove);
     return li;
   }));
+  requestAnimationFrame(drawTipBar); // once the window is on the screen
 }
+// the thumb shows which part of the list is on the screen
+function drawTipBar() {
+  const list = $('tipList');
+  const bar = $('tipBar');
+  bar.hidden = list.scrollHeight <= list.clientHeight;
+  if (bar.hidden) return;
+  const height = Math.max(list.clientHeight ** 2 / list.scrollHeight, 30);
+  const part = list.scrollTop / (list.scrollHeight - list.clientHeight);
+  Object.assign(bar.firstElementChild.style, { height: height + 'px', top: part * (list.clientHeight - height) + 'px' });
+}
+$('tipList').addEventListener('scroll', drawTipBar);
+addEventListener('resize', drawTipBar);
+// the list also follows a pointer that drags along the bar
+$('tipBar').onpointerdown = (e) => {
+  const list = $('tipList');
+  const bar = $('tipBar');
+  const move = (ev) => {
+    const height = bar.firstElementChild.offsetHeight;
+    const part = (ev.clientY - bar.getBoundingClientRect().top - height / 2) / (bar.clientHeight - height);
+    list.scrollTop = part * (list.scrollHeight - list.clientHeight);
+  };
+  bar.setPointerCapture(e.pointerId);
+  bar.onpointermove = move;
+  bar.onlostpointercapture = () => { bar.onpointermove = null; };
+  move(e);
+};
 // The tip is carried by the pointer, its place in the list shows where it will land;
 // the new order is saved when it is released.
 function dragTip(e, li) {
