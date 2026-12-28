@@ -8,6 +8,7 @@
   const LINE_PAUSE = 3000; // the dance in a window: the rest before each dance
   let last = -1; // the previous clip, so that the same dance is not shown twice in a row
   let model, loading, renderer, scene, camera, girl, parts, frame, timer;
+  let decor, lastShot = -1; // the lights, floor and confetti of the stage, and its previous camera shot
   let run = 0; // changes on every stop(), so that a show stopped while loading does not start
 
   const script = (src) => new Promise((resolve, reject) => {
@@ -73,7 +74,8 @@
     const dances = gltf.animations.map((clip, i) => ({
       clip, left: boxes[i].min.x - pad, right: boxes[i].max.x + pad, duration: Math.min(clip.duration, MAX_SECONDS),
     }));
-    model = { mixer, dances, height: size.y };
+    const center = all.getCenter(new T.Vector3());
+    model = { mixer, dances, height: size.y, center, floor: all.min.y + pad, front: camera.position.z, far: camera.far };
   }
 
   // picks a random dance and fits the camera to it
@@ -197,6 +199,111 @@
     parts = { skirt, hips, chest, head, mouth, eyes, arms, legs, braids, tambourine };
   }
 
+  // the stage of a window: colored spotlights, a circle of light on the floor and confetti
+  function dressStage() {
+    const T = window.THREE;
+    const h = model ? model.height : 2.2; // the size of the figure in the units of its scene
+    const x = model ? model.center.x : 0, y = model ? model.floor : 0, z = model ? model.center.z : 0;
+    const group = new T.Group();
+    const lamps = [-1, 1].map((side) => {
+      const lamp = new T.DirectionalLight(0xffffff, 0);
+      lamp.position.set(side * 3, 1, -1); // from the sides and a little behind: a colored rim
+      scene.add(lamp);
+      return lamp;
+    });
+    const glow = (geometry, opacity) => {
+      const m = new T.Mesh(geometry, new T.MeshBasicMaterial({ transparent: true, opacity, depthWrite: false, side: T.DoubleSide }));
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(x, y, z);
+      group.add(m);
+      return m.material;
+    };
+    const floor = [glow(new T.CircleGeometry(h * 0.36, 48), 0.22), glow(new T.RingGeometry(h * 0.38, h * 0.41, 48), 0.75)];
+    const count = 90, places = new Float32Array(count * 3), colors = new Float32Array(count * 3);
+    const bits = Array.from({ length: count }, (_, i) => {
+      new T.Color().setHSL(i / count, 0.9, 0.55).toArray(colors, i * 3);
+      return { x: (Math.random() - 0.5) * h * 1.6, z: (Math.random() - 0.5) * h, delay: Math.random() * 0.35, sway: Math.random() * 6 };
+    });
+    const dots = new T.BufferGeometry();
+    dots.setAttribute('position', new T.BufferAttribute(places, 3));
+    dots.setAttribute('color', new T.BufferAttribute(colors, 3));
+    const confetti = new T.Points(dots, new T.PointsMaterial({ size: 4 * renderer.getPixelRatio(), sizeAttenuation: false, vertexColors: true }));
+    confetti.frustumCulled = false;
+    group.add(confetti);
+    scene.add(group);
+    let head = model ? null : parts.head;
+    if (model) scene.traverse((o) => { if (!head && o.isBone && /head$/i.test(o.name)) head = o; });
+    decor = { group, lamps, floor, confetti, bits, head: head || group, h, x, y, z };
+  }
+
+  // shots of the camera: p goes from 0 to 1 during the dance; turn is the angle around the figure, tilt is the angle
+  // from above, zoom is the closeness, and focus is the height looked at (0 is the floor, 1 is the top)
+  // or 'head': a close-up that follows the head
+  const CUTS = [[0, 0.2, 1, 0.5], [0.7, 0.05, 1.3, 0.55], [-1.3, 0.3, 1, 0.5], [0, 0.1, 1.9, 'head'], [Math.PI, 0.35, 1, 0.5], [-0.5, 0.15, 1.2, 0.5]];
+  const SHOTS = [
+    (p) => [ease(p) * Math.PI * 2, 0.22, 1, 0.5], // a flight around
+    (p) => CUTS[Math.min(CUTS.length - 1, Math.floor(p * CUTS.length))], // quick cuts
+    (p) => [(1 - ease(p)) * -Math.PI * 1.3, 1 - 0.9 * ease(p), 0.85 + 0.45 * ease(p), 0.5], // a drone coming down
+  ];
+
+  function film(shot, p, s) {
+    const [turn, tilt, zoom, focus] = SHOTS[shot](p);
+    const { h, x, y, z, lamps, floor, confetti, bits } = decor;
+    const far = model ? h * 4 : 7.06;
+    const look = new window.THREE.Vector3(x, y + h * focus, z);
+    if (focus === 'head') {
+      decor.head.getWorldPosition(look);
+      if (!model) look.y += 0.35; // the point of the built-in head is at its chin
+    }
+    camera.position.set(look.x + Math.sin(turn) * Math.cos(tilt) * far, look.y + Math.sin(tilt) * far, look.z + Math.cos(turn) * Math.cos(tilt) * far);
+    camera.lookAt(look);
+    camera.zoom = zoom * 0.92;
+    camera.updateProjectionMatrix();
+    // the colors of the lamps go around the circle, the floor takes the color of one of them
+    lamps.forEach((lamp, i) => { lamp.color.setHSL((s * 0.35 + i * 0.5) % 1, 1, 0.55); lamp.intensity = 0.9 + 0.3 * Math.sin(s * 11 + i * Math.PI); });
+    floor.forEach((material) => material.color.copy(lamps[0].color));
+    // confetti falls in the last part of the dance
+    const places = confetti.geometry.attributes.position;
+    bits.forEach((bit, i) => {
+      const fall = clamp((p - 0.55 - bit.delay * 0.5) / 0.45);
+      places.setXYZ(i, x + bit.x + Math.sin(s * 5 + bit.sway) * h * 0.04, fall ? y + h * 1.15 * (1 - fall) : y - h * 9, z + bit.z);
+    });
+    places.needsUpdate = true;
+  }
+
+  // sets the camera and the canvas for the stage of the given size
+  function prepareStage(width, height) {
+    if (model) nextDance();
+    if (!decor) dressStage();
+    decor.group.visible = true;
+    if (model) {
+      const half = model.height / 2;
+      Object.assign(camera, { top: half, bottom: -half, left: -half * width / height, right: half * width / height, far: model.height * 12 });
+    } else camera.aspect = width / height;
+    const canvas = renderer.domElement;
+    canvas.style.cssText = '';
+    renderer.setSize(width, height);
+    return canvas;
+  }
+
+  // back to the plain view from the front, without the stage
+  function frontView() {
+    if (!decor) return;
+    decor.group.visible = false;
+    decor.lamps.forEach((lamp) => { lamp.intensity = 0; });
+    camera.zoom = 1;
+    if (model) {
+      Object.assign(camera, { top: model.center.y + model.height / 2, bottom: model.center.y - model.height / 2, far: model.far });
+      camera.position.set(0, 0, model.front);
+      camera.rotation.set(0, 0, 0);
+    } else {
+      camera.aspect = 1;
+      camera.position.set(0, 1.35, 7.06);
+      camera.lookAt(0, 1.35, 0);
+    }
+    camera.updateProjectionMatrix();
+  }
+
   const SPEED = 1.7; // how much faster than real time the choreography is played
   const clamp = (x) => Math.max(0, Math.min(1, x));
   const ease = (x) => x * x * x * (x * (x * 6 - 15) + 10); // starts and stops softly
@@ -304,6 +411,7 @@
 
   // picks the next dance and sizes the canvas of the given height for it
   function prepare(height) {
+    frontView();
     if (model) nextDance();
     const width = Math.round(height * (model ? model.aspect : 1));
     const canvas = renderer.domElement;
@@ -320,7 +428,7 @@
       start ??= now;
       const s = (now - start) / 1000;
       const state = model ? poseModel(s) : pose(s * SPEED);
-      move(state.x);
+      move(state.x, s);
       canvas.style.opacity = state.opacity;
       renderer.render(scene, camera);
       if (!state.done) frame = requestAnimationFrame(draw);
@@ -361,30 +469,25 @@
     });
   }
 
-  // dances on the bottom line of the box, as tall as two rows of its buttons, at a random place, after a rest, again and again until stop();
-  // the canvas is a child of the box, so it is shown inside a modal window and moves with it
+  // dances on a stage as large as the box, again and again after a rest until stop(), and each time the camera
+  // shows it in another way; the canvas is a child of the box, so it is shown inside a modal window and moves with it
   async function showInBox(box) {
     stop();
     const current = run, asked = performance.now();
     try { await load(); } catch { return; }
     if (current !== run) return; // stopped while loading
     const dance = () => {
-      // measured at each dance: the size of the buttons depends on the screen
-      const buttons = box.querySelectorAll('button');
-      const row = buttons[0].offsetHeight;
-      const gap = parseFloat(getComputedStyle(buttons[0].parentElement).rowGap) || 0;
-      const height = Math.round(row * 2 + gap);
-      const { canvas, width } = prepare(height);
-      const room = Math.max(0, box.clientWidth - width);
-      const left = Math.random() * room;
+      // measured at each dance: the size of the box depends on the screen
+      const canvas = prepareStage(box.clientWidth, box.clientHeight);
       canvas.style.position = 'absolute';
-      canvas.style.left = left + 'px';
-      // the built-in figure has some empty space under its feet
-      canvas.style.bottom = `${model ? 0 : -height * 0.05}px`;
+      canvas.style.left = canvas.style.top = '0';
       box.append(canvas);
-      // the built-in figure walks off to the right, but not beyond the edge of the box
-      play((x) => { canvas.style.transform = `translateX(${Math.min(x, room - left)}px)`; },
-        () => { timer = setTimeout(dance, LINE_PAUSE); });
+      let shot = Math.floor(Math.random() * SHOTS.length);
+      if (shot === lastShot) shot = (shot + 1) % SHOTS.length;
+      lastShot = shot;
+      const length = model ? model.duration : 5.4 / SPEED;
+      // the camera moves instead of the canvas
+      play((x, s) => film(shot, clamp(s / length), s), () => { timer = setTimeout(dance, LINE_PAUSE); });
     };
     // the time spent on loading is a part of the first rest
     timer = setTimeout(dance, Math.max(0, LINE_PAUSE - (performance.now() - asked)));
