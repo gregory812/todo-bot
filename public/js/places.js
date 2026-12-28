@@ -16,13 +16,26 @@ function openDialog(task) {
 // Instead of a window: "+" shows where the new task can go, and its name is typed right
 // in the tree.
 let pick; // { nodes, anchor } while the places are shown
+// The task in the middle of the screen, where the tree is usually worked on, stays where it
+// is while "change" adds or removes rows around it.
+function keepMiddle(change) {
+  const top = document.querySelector('.head').getBoundingClientRect().bottom;
+  const middle = (top + document.querySelector('footer').getBoundingClientRect().top) / 2;
+  const away = (row) => { const r = row.getBoundingClientRect(); return Math.abs((r.top + r.bottom) / 2 - middle); };
+  const keep = visibleRows().sort((a, b) => away(a) - away(b))[0];
+  const was = keep?.getBoundingClientRect().top;
+  change();
+  if (keep?.isConnected) scrollBy(0, keep.getBoundingClientRect().top - was);
+}
 function closePick() {
   if (!pick) return;
   const { nodes } = pick;
   pick = null;
-  $('list').classList.remove('picking');
-  for (const node of nodes) node.remove();
-  drawTree(); // the tree lines went through the places
+  keepMiddle(() => {
+    $('list').classList.remove('picking');
+    for (const node of nodes) node.remove();
+    drawTree(); // the tree lines went through the places
+  });
 }
 // a row of the given task's place: next to it (sub = false) or inside it
 function slot(base, id, sub, atStart, level = base.level + (sub ? 1 : 0)) {
@@ -74,7 +87,7 @@ function openSlots(task, anchor) {
 function openPick(task, anchor) {
   closePick();
   if (task) return openSlots(task, anchor);
-  openAllSlots(anchor);
+  keepMiddle(() => openAllSlots(anchor));
 }
 // The "+" of the bottom panel: every possible place gets its own row, like after the "+"
 // of a task.
@@ -82,10 +95,6 @@ function openAllSlots(anchor) {
   const rows = [...$('list').children].filter((x) => x.dataset.id && !x.classList.contains('folded'));
   if (!rows.length) return startDraft(null, false, true);
   const byId = new Map(shownTasks.map((x) => [x.id, x]));
-  // the row on the screen stays where it is while the lines appear around it
-  const head = document.querySelector('.head').getBoundingClientRect().bottom;
-  const keep = rows.find((x) => x.getBoundingClientRect().top >= head);
-  const was = keep?.getBoundingClientRect().top;
   const nodes = [slot(null, 'toStart', false, true, 0)];
   rows[0].before(nodes[0]);
   const path = []; // path[n]: the last task of level n above the gap
@@ -108,7 +117,6 @@ function openAllSlots(anchor) {
   pick = { nodes, anchor };
   $('list').classList.add('picking');
   drawTree();
-  if (keep) scrollBy(0, keep.getBoundingClientRect().top - was);
 }
 // a tap elsewhere (or on the same "+" again) only closes the buttons
 document.addEventListener('click', (e) => {

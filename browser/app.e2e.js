@@ -238,6 +238,21 @@ test('advice: a new one goes to the top and can be dragged', async () => {
   assert.equal((await texts())[1], 'My rule');
 });
 
+test('the task in the middle of the screen stays while places for a new one are shown', async () => {
+  for (let i = 1; i <= 25; i++) await page.evaluate((name) => send('add', { name }), `Item ${i}`);
+  await page.evaluate(() => scrollTo(0, 300));
+  const middle = row('Item 12');
+  await middle.evaluate((li) => scrollBy(0, li.getBoundingClientRect().top - innerHeight / 2 + 20));
+  const top = async () => (await middle.boundingBox()).y;
+  const was = await top();
+  await page.locator('#add').tap();
+  await page.locator('#list li.slot').first().waitFor({ state: 'attached' });
+  assert.ok(Math.abs(await top() - was) < 3, 'the task has moved when the places appeared');
+  await page.locator('#add').tap();
+  await until(async () => !(await page.locator('#list li.slot').count()), 'the places are not closed');
+  assert.ok(Math.abs(await top() - was) < 3, 'the task has moved when the places disappeared');
+});
+
 test('no errors on the page', async () => {
   assert.equal(await page.locator('#error').textContent(), '');
   assert.deepEqual(errors, []);
