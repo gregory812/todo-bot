@@ -2,6 +2,8 @@
 (function (root) {
   const LANGS = ['ru', 'uk', 'en']; // order of the translations in every entry
   const DEFAULT = 'en';
+  const TIP_COUNT = 24; // built-in advice: keys tip1..tip24
+  const TIP_LIMIT = 50; // the longest list of advice and notes of a user
   const T = {
     locale: ['ru-RU', 'uk-UA', 'en-GB'],
     appName: ['Мои дела', 'Мої справи', 'My tasks'],
@@ -31,6 +33,10 @@
     backupTitle: ['Бэкап в чат', 'Резервна копія в чат', 'Backup to the chat'],
     zonesTitle: ['Ширина зон перетаскивания, % экрана', 'Ширина зон перетягування, % екрана', 'Drag zone width, % of screen'],
     zone: ['Зона', 'Зона', 'Zone'],
+    tipEveryTitle: ['Советы в чат', 'Поради в чат', 'Advice in the chat'],
+    tipIdleTitle: ['Совет, если вас долго нет', 'Порада, якщо вас довго немає', 'Advice when you are away'],
+    weeks2: ['2 недели', '2 тижні', '2 weeks'],
+    tipsFull: ['Список полон: удалите лишний совет', 'Список повний: видаліть зайву пораду', 'The list is full: delete a tip first'],
     reminders: ['Напоминания в чат', 'Нагадування в чат', 'Reminders in the chat'],
     on: ['Вкл', 'Увімк', 'On'],
     foldOption: ['Сворачивать подзадачи', 'Згортати підзавдання', 'Collapse subtasks'],
@@ -61,6 +67,18 @@
     tip10: ['Вечером потратьте пять минут на план на завтра, и утром будет проще начать.', 'Увечері приділіть п’ять хвилин плану на завтра, і вранці буде легше почати.', 'Spend five minutes in the evening planning tomorrow to make the morning easier.'],
     tip11: ['Раз в неделю просматривайте список: лишнее удалите, важному назначьте дату.', 'Раз на тиждень переглядайте список: зайве видаліть, важливому призначте дату.', 'Review the list once a week: delete what is not needed and date what matters.'],
     tip12: ['Задача откладывается уже который день? Разбейте её, перенесите на дату или честно удалите.', 'Завдання відкладається вже котрий день? Розбийте його, перенесіть на дату або чесно видаліть.', 'Has a task been put off for days? Split it, give it a date or delete it.'],
+    tip13: ['Сначала сделайте неприятное дело: после него остальное кажется легче.', 'Спершу зробіть неприємну справу: після неї решта здається легшою.', 'Do the unpleasant task first: everything else feels easier after it.'],
+    tip14: ['Не хочется начинать? Договоритесь с собой всего на пять минут. Часто дальше идёт само.', 'Не хочеться починати? Домовтеся із собою лише на п’ять хвилин. Часто далі йде саме.', 'Do not feel like starting? Promise yourself just five minutes. Often you will keep going.'],
+    tip15: ['Уберите телефон в другую комнату, пока заняты важным делом.', 'Приберіть телефон в іншу кімнату, поки зайняті важливою справою.', 'Leave your phone in another room while you do important work.'],
+    tip16: ['Одно дело за раз: переключение между задачами отнимает время и внимание.', 'Одна справа за раз: перемикання між завданнями забирає час і увагу.', 'One thing at a time: switching between tasks costs time and attention.'],
+    tip17: ['Заранее решите, что значит «готово», чтобы не доделывать бесконечно.', 'Заздалегідь вирішіть, що означає «готово», щоб не доробляти безкінечно.', 'Decide in advance what “done” means, so you do not polish forever.'],
+    tip18: ['Записывайте идеи и поручения сразу: голова нужна, чтобы думать, а не помнить.', 'Записуйте ідеї та доручення одразу: голова потрібна, щоб думати, а не пам’ятати.', 'Write ideas and requests down at once: your head is for thinking, not for remembering.'],
+    tip19: ['Сложные задачи ставьте на то время дня, когда у вас больше всего сил.', 'Складні завдання ставте на той час дня, коли у вас найбільше сил.', 'Put hard tasks at the time of day when you have the most energy.'],
+    tip20: ['Умейте отказываться: новое дело отнимает время у тех, что уже в списке.', 'Умійте відмовлятися: нова справа забирає час у тих, що вже в списку.', 'Learn to say no: a new task takes time from those already on the list.'],
+    tip21: ['Отдых тоже дело. Запланируйте его так же, как работу.', 'Відпочинок теж справа. Заплануйте його так само, як роботу.', 'Rest is a task too. Plan it just like work.'],
+    tip22: ['В конце дня отметьте, что получилось. Это мотивирует лучше, чем список несделанного.', 'Наприкінці дня відзначте, що вдалося. Це мотивує краще, ніж список незробленого.', 'At the end of the day note what worked out. It motivates more than a list of what did not.'],
+    tip23: ['Если ждёте чьего-то ответа, назначьте дату, когда напомнить о себе.', 'Якщо чекаєте на чиюсь відповідь, призначте дату, коли нагадати про себе.', 'Waiting for someone’s reply? Set a date to follow up.'],
+    tip24: ['Приготовьте всё нужное заранее: так начать намного проще.', 'Приготуйте все потрібне заздалегідь: так почати набагато простіше.', 'Get everything ready in advance: it makes starting much easier.'],
     music: ['Музыка к делам', 'Музика до справ', 'Music for tasks'],
     musicButton: ['Кнопка 🎵 в окне задачи', 'Кнопка 🎵 у вікні завдання', '🎵 button in the task window'],
     musicStyles: ['Стили (добавляются в поиск)', 'Стилі (додаються в пошук)', 'Styles (added to the search)'],
@@ -280,7 +298,7 @@
 • Кнопка настроек дела — пауза, удаление, повтор через 1–7 дней или по дням недели, дата и время, отключение расписания, дублирование.
 • ▾ у дела — свернуть подзадачи. ⊟ у даты сворачивает или разворачивает все. Ещё одна кнопка там же скрывает дела на паузе. Обе функции отключаются в ⚙.
 • + у дела — дело того же уровня или подзадача в начало или конец. Если поле пустое, кнопка открывает строку ввода прямо в дереве.
-• 💡 у даты — советы и ваши заметки.
+• 💡 у даты — советы и ваши заметки. Новые встают в начало, порядок меняется перетаскиванием за ≡. Бот присылает их в чат по очереди сверху (частота настраивается в ⚙).
 • В прошлом дне нажатие на название копирует текст, ⧉ копирует дело в сегодня.
 
 <b>Нижняя панель</b>
@@ -322,7 +340,7 @@ Ctrl+Enter — подзадача в начало (внизу: в начало)
 • Кнопка налаштувань справи — пауза, видалення, повтор через 1–7 днів або за днями тижня, дата й час, вимкнення розкладу, дублювання.
 • ▾ біля справи — згорнути підзавдання. ⊟ біля дати згортає або розгортає все. Ще одна кнопка там само ховає справи на паузі. Обидві функції вимикаються в ⚙.
 • + біля справи — справа того ж рівня або підзавдання на початок чи в кінець. Якщо поле порожнє, кнопка відкриває рядок введення прямо в дереві.
-• 💡 біля дати — поради та ваші нотатки.
+• 💡 біля дати — поради та ваші нотатки. Нові стають на початок, порядок змінюється перетягуванням за ≡. Бот надсилає їх у чат по черзі згори (частота налаштовується в ⚙).
 • У минулому дні натискання на назву копіює текст, ⧉ копіює справу в сьогодні.
 
 <b>Нижня панель</b>
@@ -364,7 +382,7 @@ In the list: ✅ done today, 👉 next task, time in brackets.
 • Task settings button — pause, delete, repeat every 1–7 days or on weekdays, date and time, turn the schedule off, duplicate.
 • ▾ next to a task — collapse subtasks. ⊟ by the date collapses or expands all. Another button there hides paused tasks. Both can be turned off in ⚙.
 • + next to a task — a task on the same level, or a subtask at the start or end. If the field is empty, the button opens a typing row right in the tree.
-• 💡 by the date — advice and your own notes.
+• 💡 by the date — advice and your own notes. New ones go to the top, drag ≡ to reorder. The bot sends them to the chat in turn from the top (set how often in ⚙).
 • On a past day a tap on a name copies its text, ⧉ copies the task to today.
 
 <b>Bottom bar</b>
@@ -389,7 +407,7 @@ The time zone comes from the device where the app is open. After moving, open th
     const i = LANGS.indexOf(LANGS.includes(lang) ? lang : DEFAULT);
     return (key, vars = {}) => T[key][i].replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m);
   };
-  const api = { LANGS, DEFAULT, translator };
+  const api = { LANGS, DEFAULT, TIP_COUNT, TIP_LIMIT, translator };
   if (typeof module !== 'undefined') module.exports = api;
   else root.I18N = api;
 })(this);

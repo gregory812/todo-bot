@@ -47,9 +47,11 @@
     <button class="add" id="defer"></button>
     <button class="add" id="fullMusic" data-tl="musicFind">🎵</button>
     <button class="add danger" id="remove" data-tl="remove" title="Удалить" aria-label="Удалить"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 3h4M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
-    <button class="add" id="saveDays" data-tl="done">✓</button>
     <button class="add" id="noRepeat" data-tl="disable">⊘</button>
-    <button id="repeatClose" data-tl="cancel">✕</button>
+  </div>
+  <div class="row confirm">
+    <button class="add" id="saveDays" data-t="done">Готово</button>
+    <button id="repeatClose" data-t="cancel">Отмена</button>
   </div>
 </dialog>
 <script src="/i18n.js"></script>
@@ -63,6 +65,8 @@
 <dialog id="options">
   <label class="opt"><span data-t="language"></span><select id="lang"></select></label>
   <label class="opt"><span data-t="reminders"></span><input type="checkbox" id="notify"></label>
+  <label class="opt"><span data-t="tipEveryTitle"></span><select id="tipEvery"></select></label>
+  <label class="opt"><span data-t="tipIdleTitle"></span><select id="tipIdle"></select></label>
   <label class="opt"><span data-t="foldOption"></span><input type="checkbox" id="fold"></label>
   <label class="opt"><span data-t="pausedOption"></span><input type="checkbox" id="pausedButton"></label>
   <label class="opt"><span data-t="gripOption"></span><input type="checkbox" id="grip"></label>

@@ -2,7 +2,7 @@
 const crypto = require('crypto');
 const openStorage = require('../storage');
 const { formatter } = require('../dates');
-const { DEFAULT, translator } = require('../public/i18n');
+const { DEFAULT, TIP_COUNT, TIP_LIMIT, translator } = require('../public/i18n');
 const { cfg, BUILD, file, TZ, ADMIN_ID } = require('./config');
 const storage = openStorage(file('tasks.db'), process.env.DATA_KEY || cfg.DATA_KEY);
 const db = {}; // users loaded from the database since the start
@@ -54,12 +54,26 @@ const tr = (user) => translator(db[user].lang);
 // how often the backup is sent to the chat, in days (0 = never)
 const backupEvery = (u) => u.backupEvery ?? 1;
 
+// how often advice is sent to the chat, in days (0 = never): on schedule and when the user is away
+const tipEvery = (u) => u.tipEvery ?? 7;
+const tipIdle = (u) => u.tipIdle ?? 3;
+
+// The saved list of advice, or null while the built-in one is in use. Built-in advice
+// that appeared after the list was saved goes to its end. Lists saved earlier knew 12.
+function tipsOf(u) {
+  if (!u.tips) return null;
+  const t = translator(u.lang || DEFAULT);
+  const seen = u.tipsSeen ?? 12;
+  const added = Array.from({ length: Math.max(TIP_COUNT - seen, 0) }, (x, i) => t(`tip${seen + i + 1}`));
+  return [...u.tips, ...added].slice(0, TIP_LIMIT);
+}
+
 // daily snapshot: the last state of the list; keep = days to store (0 = whole history)
 const keepDays = (u) => u.keep ?? 90;
-const prefs = (u) => ({ keep: keepDays(u), backup: backupEvery(u), build: BUILD, toured: !!u.toured, tips: u.tips || null, music: u.music || { on: true, styles: [], custom: '' }, zoneTint: u.zoneTint ?? 5, checkStyle: u.checkStyle || 'classic', notify: u.notify !== false, fold: u.fold !== false, pausedButton: u.pausedButton !== false, grip: u.grip !== false, mascot: u.mascot === true, lang: u.lang || DEFAULT, feedback: !!ADMIN_ID });
+const prefs = (u) => ({ keep: keepDays(u), backup: backupEvery(u), build: BUILD, toured: !!u.toured, tips: tipsOf(u), tipEvery: tipEvery(u), tipIdle: tipIdle(u), music: u.music || { on: true, styles: [], custom: '' }, zoneTint: u.zoneTint ?? 5, checkStyle: u.checkStyle || 'classic', notify: u.notify !== false, fold: u.fold !== false, pausedButton: u.pausedButton !== false, grip: u.grip !== false, mascot: u.mascot === true, lang: u.lang || DEFAULT, feedback: !!ADMIN_ID });
 
 // Other days are computed on a copy, nothing is changed.
 // The future is built from the current list, the past from the latest snapshot for that day.
 const dayAt = (days) => { shift = days; const d = today(); shift = 0; return d; };
 
-module.exports = { storage, db, save, useZone, currentZone, setShift, greet, today, tr, backupEvery, keepDays, prefs, dayAt, shifted };
+module.exports = { storage, db, save, useZone, currentZone, setShift, greet, today, tr, backupEvery, keepDays, prefs, dayAt, shifted, tipEvery, tipIdle, tipsOf };

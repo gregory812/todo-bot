@@ -22,7 +22,8 @@ A personal to-do list in Telegram: a Mini App plus chat commands. Plain Node.js,
 - Repeating tasks (every 1–7 days or on weekdays), dates, times and chat reminders, pause
 - History of past days and planning of future days
 - Music search for a task in YouTube Music
-- 36 checkbox styles, notes and advice, an optional dancing mascot
+- 36 checkbox styles, an optional dancing mascot
+- Advice and your own notes: drag to reorder; the bot also sends them to the chat on schedule or after you have been away (can be turned off)
 - Automatic and manual backups sent to the chat, restore from a file
 - Encrypted database, sync between devices
 
@@ -116,7 +117,8 @@ The database is encrypted with AES-256-GCM, but whoever runs the server can read
 - Повторы (каждые 1–7 дней или по дням недели), даты, время и напоминания в чат, пауза
 - История прошлых дней и планирование будущих
 - Поиск музыки к делу в YouTube Music
-- 36 стилей галочки, заметки и советы, танцующий маскот (по желанию)
+- 36 стилей галочки, танцующий маскот (по желанию)
+- Советы и свои заметки: порядок меняется перетаскиванием; бот присылает их в чат по расписанию или после долгого отсутствия (отключается)
 - Автоматический и ручной бэкап в чат, восстановление из файла
 - Зашифрованная база, синхронизация между устройствами
 

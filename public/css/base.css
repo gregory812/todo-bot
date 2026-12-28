@@ -84,7 +84,6 @@ li.deferred>.name{font-style:italic}
 .choices button{min-width:0;padding:0;border:1px solid var(--line);border-radius:8px;color:var(--text)}
 .choices button.active{background:#1f9d55;border-color:#1f9d55;color:#fff}
 #repeat p{margin:12px 0 6px}
-#repeatClose{flex-basis:100%}
 .repeat text.small{font-size:8px}
 #saveDays:disabled{opacity:.35}
 .repeat text.day{font-size:15px}
@@ -142,12 +141,14 @@ footer .add:disabled{opacity:.3}
 #repeat .dateRow{flex-wrap:nowrap;gap:6px}
 #repeat .dateRow input{flex:1 1 0;width:auto;min-width:0;height:34px;padding:4px 6px}
 #repeat .dateRow .add{flex:0 0 40px;padding:0;font-size:18px}
-#repeat #repeatClose{flex:1;height:34px}
+/* "Done" and "Cancel" stand apart, below the tools */
+#repeat .row.confirm>button{flex:1;height:42px;border-radius:10px;font-size:15px}
+#repeat .row.confirm>#repeatClose{border:1px solid var(--line)}
 /* all the buttons of the window are icons in one line, like those of the editor */
 #repeat .row.bar{gap:5px}
 #repeat .row.bar>button{flex:1 1 0;min-width:0;height:38px;margin:0;padding:0;border-radius:8px;font-size:18px}
 #repeat .row.bar>button[hidden]{display:none}
-#repeat .row.bar>#duplicate,#repeat .row.bar>#fullMusic,#repeat .row.bar>#repeatClose{border:1px solid var(--line);background:none;color:var(--accent)}
+#repeat .row.bar>#duplicate,#repeat .row.bar>#fullMusic{border:1px solid var(--line);background:none;color:var(--accent)}
 /* repeat, date and time info is always muted */
 .repeat.on{opacity:.45}
 li.done>.repeat.on{opacity:.3}
@@ -194,6 +195,9 @@ footer .history{width:36px;min-width:0}
 #tipList li{display:flex;align-items:flex-start;gap:8px;padding:6px 0}
 #tipList span{flex:1;white-space:pre-wrap;overflow-wrap:anywhere}
 #tipList button{flex:none;color:var(--mute)}
+/* the handle does not scroll the list: a finger on it drags the tip */
+#tipList button.handle{touch-action:none;cursor:grab;font-size:18px;min-width:30px;user-select:none;-webkit-user-select:none}
+#tipList li.moving{background:color-mix(in srgb,var(--accent) 18%,var(--bg));border-radius:8px}
 #tipNew{box-sizing:border-box;width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);resize:vertical}
 .opt{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px}
 .opt select{flex:none;max-width:55%;font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text)}

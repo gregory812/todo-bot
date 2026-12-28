@@ -63,7 +63,7 @@ const startWeb = () => http.createServer((req, res) => {
   }
   if (req.method === 'POST' && req.url === '/api') {
     let body = '';
-    req.on('data', (c) => { body += c; if (body.length > 20000) req.destroy(); });
+    req.on('data', (c) => { body += c; if (body.length > 50000) req.destroy(); }); // a full list of advice fits
     req.on('end', async () => {
       try {
         const data = JSON.parse(body);

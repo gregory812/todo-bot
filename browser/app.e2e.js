@@ -219,6 +219,25 @@ test('statistics dialog', async () => {
   assert.equal(await page.locator('#statsDialog[open]').count(), 0);
 });
 
+test('advice: a new one goes to the top and can be dragged', async () => {
+  const texts = () => page.locator('#tipList span').allTextContents();
+  await page.locator('#tipsOpen').tap();
+  await page.locator('#tipNew').fill('My rule');
+  await page.locator('#tipAdd').tap();
+  await until(async () => (await texts())[0] === 'My rule', 'the new tip is not first');
+  const from = await page.locator('#tipList .handle').nth(0).boundingBox();
+  const to = await page.locator('#tipList li').nth(1).boundingBox();
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + from.width / 2, to.y + to.height - 4, { steps: 8 });
+  await page.mouse.up();
+  await until(async () => (await texts())[1] === 'My rule', 'the tip has not moved');
+  await page.reload();
+  await row('Home').waitFor();
+  await page.locator('#tipsOpen').tap();
+  assert.equal((await texts())[1], 'My rule');
+});
+
 test('no errors on the page', async () => {
   assert.equal(await page.locator('#error').textContent(), '');
   assert.deepEqual(errors, []);

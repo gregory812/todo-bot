@@ -5,8 +5,9 @@ const $ = (id) => document.getElementById(id);
 let dragging = false;
 let keep = 90; // how long history is kept, 0 = forever
 let tips = null; // the user's notes; null until changed, then the built-in advice is not used
-const BUILT_IN_TIPS = 12; // keys tip1..tip12 in i18n.js
-const shownTips = () => tips ?? Array.from({ length: BUILT_IN_TIPS }, (x, i) => t(`tip${i + 1}`));
+let tipEvery = 7; // days between tips in the chat, 0 = off
+let tipIdle = 3; // days away after which a tip is sent, 0 = off
+const shownTips = () => tips ?? Array.from({ length: I18N.TIP_COUNT }, (x, i) => t(`tip${i + 1}`));
 function fillTips() {
   $('tipList').replaceChildren(...shownTips().map((text, i) => {
     const remove = el('button', { textContent: '✕', ariaLabel: t('remove') });
@@ -16,9 +17,41 @@ function fillTips() {
       else saveTips(shownTips().filter((x, j) => j !== i));
     };
     const li = el('li');
-    li.append(el('span', { textContent: text }), remove);
+    const handle = el('button', { type: 'button', className: 'handle', textContent: '≡', title: t('holdToDrag'), ariaLabel: t('holdToDrag') });
+    handle.onpointerdown = (e) => dragTip(e, li);
+    li.dataset.index = i;
+    li.append(handle, el('span', { textContent: text }), remove);
     return li;
   }));
+}
+// a tip follows the pointer up and down the list; the new order is saved when it is released
+function dragTip(e, li) {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  const list = $('tipList');
+  li.classList.add('moving');
+  const move = (ev) => {
+    const box = list.getBoundingClientRect();
+    if (ev.clientY < box.top + 30) list.scrollTop -= 10;
+    if (ev.clientY > box.bottom - 30) list.scrollTop += 10;
+    const next = [...list.children].find((x) => {
+      const r = x.getBoundingClientRect();
+      return x !== li && ev.clientY < r.top + r.height / 2;
+    }) || null;
+    if (li.nextElementSibling !== next) list.insertBefore(li, next);
+  };
+  const end = () => {
+    removeEventListener('pointermove', move);
+    removeEventListener('pointerup', end);
+    removeEventListener('pointercancel', end);
+    li.classList.remove('moving');
+    const old = shownTips();
+    const order = [...list.children].map((x) => +x.dataset.index);
+    if (order.some((from, to) => from !== to)) saveTips(order.map((from) => old[from]));
+  };
+  addEventListener('pointermove', move);
+  addEventListener('pointerup', end);
+  addEventListener('pointercancel', end);
 }
 async function saveTips(list) {
   await send('settings', { tips: list });

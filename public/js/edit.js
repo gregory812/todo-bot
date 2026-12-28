@@ -67,9 +67,11 @@ $('tipsOpen').onclick = () => { fillTips(); $('tips').showModal(); };
 $('tipsClose').onclick = () => $('tips').close();
 $('tipAdd').onclick = async () => {
   const text = $('tipNew').value.trim();
-  if (!text || shownTips().length >= 30) return;
-  await saveTips([...shownTips(), text]);
+  if (!text) return;
+  if (shownTips().length >= I18N.TIP_LIMIT) return toast(t('tipsFull'));
+  await saveTips([text, ...shownTips()]);
   $('tipNew').value = '';
+  $('tipList').scrollTop = 0;
 };
 $('editCancel').onclick = () => closeEdit();
 // deletes at once, like the button in the repeat dialog: undo brings the task back

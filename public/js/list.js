@@ -135,6 +135,8 @@ function render(data) {
   if (data.build) $('build').textContent = 'build ' + data.build;
   if (data.music !== undefined) music = data.music;
   if (data.tips !== undefined) tips = data.tips;
+  if (data.tipEvery !== undefined) tipEvery = data.tipEvery;
+  if (data.tipIdle !== undefined) tipIdle = data.tipIdle;
   if (data.zoneTint !== undefined) zoneTint = data.zoneTint;
   if (data.checkStyle !== undefined) setCheckStyle(data.checkStyle);
   for (const name of ['fold', 'pausedButton', 'grip', 'mascot']) if (data[name] !== undefined) features[name] = data[name];

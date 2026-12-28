@@ -23,6 +23,8 @@ function fillOptions() {
   fill('lang', [['en', 'English'], ['ru', 'Русский'], ['uk', 'Українська']], lang);
   fill('keep', [7, 30, 90, 365, 0].map((n) => [n, n || t('all')]), keep);
   fill('backup', [[0, t('off')], [1, t('day')], [3, t('days3')], [7, t('week')], [30, t('month')]], backup);
+  fill('tipEvery', [[0, t('off')], [1, t('day')], [3, t('days3')], [7, t('week')], [30, t('month')]], tipEvery);
+  fill('tipIdle', [[0, t('off')], [3, t('days3')], [7, t('week')], [14, t('weeks2')]], tipIdle);
   $('checkStyles').replaceChildren(...CHECK_STYLES.map((name) => {
     const button = el('button', { type: 'button' });
     button.dataset.check = name;
@@ -43,7 +45,7 @@ function fillOptions() {
   $('mascot').checked = features.mascot;
 }
 $('lang').onchange = () => send('settings', { lang: $('lang').value });
-for (const id of ['keep', 'backup']) $(id).onchange = () => send('settings', { [id]: +$(id).value });
+for (const id of ['keep', 'backup', 'tipEvery', 'tipIdle']) $(id).onchange = () => send('settings', { [id]: +$(id).value });
 $('zoneTint').oninput = () => { $('zoneTint').nextElementSibling.textContent = $('zoneTint').value; };
 $('zoneTint').onchange = () => {
   zoneTint = +$('zoneTint').value;

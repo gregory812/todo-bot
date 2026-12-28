@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parseTask, due, prune, isDone, planned, pausedIds, applyChange } = require('../tasks');
+const { parseTask, due, prune, isDone, planned, pausedIds, applyChange, tipDue } = require('../tasks');
 
 const DAY = '2026-12-25'; // Friday
 const YESTERDAY = '2026-12-24';
@@ -171,7 +171,7 @@ test('duplicate copies a task with its subtasks right below, unfinished', () => 
 test('tips are trimmed, filtered and limited', () => {
   const { cleanTips } = require('../tasks');
   assert.deepStrictEqual(cleanTips([' a ', '', '  ', 5, null, 'b']), ['a', 'b']);
-  assert.strictEqual(cleanTips(Array(40).fill('x')).length, 30);
+  assert.strictEqual(cleanTips(Array(60).fill('x')).length, 50);
   assert.strictEqual(cleanTips(['x'.repeat(400)])[0].length, 300);
 });
 
@@ -203,4 +203,17 @@ test('planned moves still fit after the list has changed', () => {
   assert.strictEqual(show(applyMoves(list('a >x d >c'), [move])), 'a >x >c d'); // b is gone
   assert.strictEqual(show(applyMoves(list('b c d'), [move])), 'b c d'); // the parent is gone
   assert.strictEqual(show(applyMoves(list('a d'), [move])), 'a d'); // the task is gone
+});
+
+test('advice in the chat: on schedule, when away, at most once a day', () => {
+  const state = { every: 7, idle: 3, sentAt: '2026-01-10', lastSeen: '2026-01-10' };
+  const due = (extra, day, hour = 12) => tipDue({ ...state, ...extra }, day, hour);
+  assert.equal(due({ lastSeen: '2026-01-17' }, '2026-01-17'), true); // the schedule
+  assert.equal(due({ lastSeen: '2026-01-12' }, '2026-01-12'), false); // too early
+  assert.equal(due({}, '2026-01-13'), true); // away for three days
+  assert.equal(due({ idle: 0 }, '2026-01-13'), false);
+  assert.equal(due({ every: 0, idle: 0 }, '2026-02-01'), false);
+  assert.equal(due({ every: 1, sentAt: '2026-01-13' }, '2026-01-13'), false); // already sent today
+  assert.equal(due({}, '2026-01-20', 3), false); // night
+  assert.equal(due({}, '2026-03-01'), false); // gone for more than a month
 });

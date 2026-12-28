@@ -3,7 +3,8 @@ const crypto = require('crypto');
 const { formatter } = require('../dates');
 const { cleanTips, cleanSettings, cleanPlans } = require('../tasks');
 const { TOKEN } = require('./config');
-const { storage, db, save, useZone, currentZone, today, backupEvery, keepDays, prefs } = require('./users');
+const { TIP_COUNT } = require('../public/i18n');
+const { storage, db, save, useZone, currentZone, today, backupEvery, keepDays, prefs, tipsOf } = require('./users');
 const { list, historyOf } = require('./list');
 const { tg } = require('./telegram');
 
@@ -28,10 +29,11 @@ function makeBackup(user, manual) {
   const settings = {
     backup: p.backup, lang: u.lang, checkStyle: p.checkStyle, notify: p.notify, fold: p.fold,
     zoneTint: p.zoneTint, pausedButton: p.pausedButton, grip: p.grip, mascot: p.mascot, music: p.music,
+    tipEvery: u.tipEvery, tipIdle: u.tipIdle, // only when chosen by the user
   };
   const hash = crypto.createHash('sha256').update(JSON.stringify([tasks, u.tips, settings, u.plans])).digest('hex');
   if (!manual && hash === u.backupHash) return null; // nothing changed since the last one
-  const json = JSON.stringify({ version: 1, date: day, timezone: currentZone(), keep: keepDays(u), settings, tips: u.tips, plans: u.plans, tasks, log }, null, 1);
+  const json = JSON.stringify({ version: 1, date: day, timezone: currentZone(), keep: keepDays(u), settings, tips: tipsOf(u) || undefined, tipsSeen: u.tips && TIP_COUNT, plans: u.plans, tasks, log }, null, 1);
   return { day, hash, json };
 }
 
@@ -103,6 +105,7 @@ function parseBackup(text) {
     settings: cleanSettings({ ...data.settings, keep: data.keep }),
     // missing in old backups and while the built-in tips are in use
     tips: Array.isArray(data.tips) ? cleanTips(data.tips) : undefined,
+    tipsSeen: Number.isInteger(data.tipsSeen) ? data.tipsSeen : undefined,
     tasks: cleanTasks(data.tasks),
     plans: cleanPlans(data.plans),
     log: Object.fromEntries(log.map(([day, tasks]) => [day, cleanTasks(tasks)])),
@@ -125,7 +128,11 @@ function restore(user, backup) {
   u.log = backup.log;
   u.plans = backup.plans; // the old plans belong to the old list
   Object.assign(u, backup.settings);
-  if (backup.tips !== undefined) u.tips = backup.tips; // otherwise the current ones stay
+  if (backup.tips !== undefined) { // otherwise the current ones stay
+    u.tips = backup.tips;
+    u.tipsSeen = backup.tipsSeen;
+    u.tipNext = 0;
+  }
   storage.replaceLog(user, u.log);
   save(user);
   const h = historyOf(user);

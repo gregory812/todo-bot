@@ -1,5 +1,6 @@
 // An action from the Mini App or the chat
 const { applyChange, cleanTips, cleanSettings, copyBlock, moveOf } = require('../tasks');
+const { TIP_COUNT } = require('../public/i18n');
 const { storage, db, save, useZone, today, prefs, dayAt } = require('./users');
 const { list, movesUntil, futureTasks, change, remember, view, historyOf } = require('./list');
 const { firstDay, editableIds, pastTasks, findStep, otherDay } = require('./days');
@@ -13,6 +14,8 @@ function apply(user, data) {
     // own notes and advice; until the first change the built-in ones are shown
     if (Array.isArray(data.tips)) {
       db[user].tips = cleanTips(data.tips);
+      db[user].tipsSeen = TIP_COUNT;
+      db[user].tipNext = 0; // the chat starts again from the top of the new order
     }
     if (data.toured === true) db[user].toured = true; // the tour has been offered
     remember(user);

@@ -64,10 +64,21 @@ function parseTask(text) {
 // looks of the task checkbox, drawn in public/index.html
 const CHECK_STYLES = ['classic', 'square', 'blue', 'purple', 'gold', 'outline', 'cross', 'star', 'heart', 'dot', 'diamond', 'fire', 'red', 'pink', 'teal', 'indigo', 'graphite', 'sunset', 'ocean', 'rainbow', 'leaf', 'drop', 'dashed', 'double', 'minus', 'plus', 'exclaim', 'sparkle', 'flower', 'clover', 'note', 'sun', 'snow', 'lightning', 'rocket', 'party'];
 
-// own notes and advice: at most 30 non-empty strings of up to 300 characters
-const cleanTips = (tips) => tips.filter((x) => typeof x === 'string' && x.trim()).slice(0, 30).map((x) => x.trim().slice(0, 300));
+// own notes and advice: at most TIP_LIMIT non-empty strings of up to 300 characters
+const cleanTips = (tips) => tips.filter((x) => typeof x === 'string' && x.trim()).slice(0, TIP_LIMIT).map((x) => x.trim().slice(0, 300));
 
-const { LANGS } = require('./public/i18n');
+const { LANGS, TIP_LIMIT } = require('./public/i18n');
+
+// Advice in the chat: every "every" days, and when the app and the bot have not been used
+// for "idle" days (0 = off). At most one a day, in the daytime, and none after a month away.
+function tipDue({ every, idle, sentAt, lastSeen }, today, hour) {
+  if (hour < 10 || hour >= 21 || !sentAt) return false;
+  const since = (day) => (Date.parse(today) - Date.parse(day)) / 86400000;
+  const waited = since(sentAt);
+  const away = since(lastSeen || today);
+  if (waited < 1 || away > 30) return false;
+  return (every > 0 && waited >= every) || (idle > 0 && away >= idle && waited >= idle);
+}
 
 const MOODS = ['energetic', 'calm', 'focus', 'happy', 'motivational', 'workout', 'relaxing', 'sleep', 'morning', 'epic'];
 // Valid settings of a request or of a backup file, under the names they are stored with;
@@ -76,6 +87,8 @@ function cleanSettings(data) {
   const out = {};
   if ([0, 7, 30, 90, 365].includes(data.keep)) out.keep = data.keep;
   if ([0, 1, 3, 7, 30].includes(data.backup)) out.backupEvery = data.backup;
+  if ([0, 1, 3, 7, 30].includes(data.tipEvery)) out.tipEvery = data.tipEvery;
+  if ([0, 3, 7, 14].includes(data.tipIdle)) out.tipIdle = data.tipIdle;
   if (LANGS.includes(data.lang)) out.lang = data.lang;
   if (CHECK_STYLES.includes(data.checkStyle)) out.checkStyle = data.checkStyle;
   if (Number.isInteger(data.zoneTint) && data.zoneTint >= 0 && data.zoneTint <= 30) out.zoneTint = data.zoneTint;
@@ -257,4 +270,4 @@ function copyBlock(source, id) {
     ({ ...t, id: crypto.randomUUID(), level: t.level - source[i].level, done_on: null }));
 }
 
-module.exports = { moveOf, applyMoves, cleanPlans, cleanSettings, copyBlock, CHECK_STYLES, cleanTips, parseTask, due, prune, size, isDone, planned, pausedIds, applyChange };
+module.exports = { moveOf, applyMoves, cleanPlans, cleanSettings, copyBlock, CHECK_STYLES, cleanTips, tipDue, parseTask, due, prune, size, isDone, planned, pausedIds, applyChange };
