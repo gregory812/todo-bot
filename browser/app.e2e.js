@@ -295,6 +295,33 @@ test('the first task stays when places are shown at the start of the list', asyn
   }
 });
 
+test('the header does not move while the list scrolls', async () => {
+  const top = () => page.locator('.head').evaluate((x) => x.getBoundingClientRect().top);
+  await page.evaluate(() => scrollTo(0, 0));
+  const was = await top();
+  await page.evaluate(() => scrollTo(0, 100));
+  assert.equal(await top(), was);
+});
+
+test('tree lines: the chosen corners are drawn and remembered', async () => {
+  await row('Home').waitFor();
+  const home = await row('Home').getAttribute('data-id');
+  for (const name of ['Branch A', 'Branch B']) await page.evaluate((d) => send('add', d), { name, sub: true, id: home });
+  const curves = () => page.locator('#list').evaluate((x) => x.innerHTML.split('radial-gradient').length - 1);
+  const counts = {};
+  for (const style of ['square', 'corner', 'round']) {
+    await page.evaluate((treeStyle) => send('settings', { treeStyle }), style);
+    counts[style] = await curves();
+  }
+  assert.equal(counts.square, 0);
+  assert.ok(counts.corner > 0 && counts.corner < counts.round, JSON.stringify(counts));
+  await page.evaluate(() => send('settings', { treeStyle: 'square' }));
+  await page.reload();
+  await row('Home').waitFor();
+  assert.equal(await curves(), 0);
+  await page.evaluate(() => send('settings', { treeStyle: 'round' }));
+});
+
 test('no errors on the page', async () => {
   assert.equal(await page.locator('#error').textContent(), '');
   assert.deepEqual(errors, []);

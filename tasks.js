@@ -109,6 +109,7 @@ function cleanSettings(data) {
   if ([0, 0.125, 0.25, 0.5, 1, 3, 7, 14].includes(data.tipIdle)) out.tipIdle = data.tipIdle;
   if (LANGS.includes(data.lang)) out.lang = data.lang;
   if (CHECK_STYLES.includes(data.checkStyle)) out.checkStyle = data.checkStyle;
+  if (['square', 'corner', 'round'].includes(data.treeStyle)) out.treeStyle = data.treeStyle;
   if (Number.isInteger(data.zoneTint) && data.zoneTint >= 0 && data.zoneTint <= 30) out.zoneTint = data.zoneTint;
   for (const flag of ['notify', 'fold', 'pausedButton', 'grip', 'mascot', 'tipSound']) if (typeof data[flag] === 'boolean') out[flag] = data[flag];
   // music search: is the button shown, and which styles are added to the query

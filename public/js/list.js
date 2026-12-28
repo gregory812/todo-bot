@@ -17,15 +17,18 @@ function drawTree(list = $('list')) {
     for (let n = 1; n < level; n++) if (open[n]) line((n - 1) * 22 + 10, '0', width, '100%');
     if (level > 0) {
       const x = (level - 1) * 22 + 10;
-      // the vertical line ends where the curve begins, unless more tasks follow below
+      // "round" bends every branch, "corner" only the last one of its group
+      const radius = treeStyle === 'round' || (treeStyle === 'corner' && !open[level]) ? RADIUS : 0;
       const w = parseFloat(width);
-      const end = tall ? `${33 + w - RADIUS}px` : `calc(50% + ${w / 2 - RADIUS}px)`;
+      // the vertical line ends where the turn begins, unless more tasks follow below
+      const end = !radius ? mid : tall ? `${33 + w - radius}px` : `calc(50% + ${w / 2 - radius}px)`;
       line(x, '0', width, open[level] ? '100%' : end); // line down from the parent
-      // a rounded turn towards the checkbox: a quarter of a ring
-      const top = tall ? end : `calc(50% + ${(w - RADIUS) / 2}px)`;
-      layers.push(`radial-gradient(circle at 100% 0, transparent ${RADIUS - w - 0.5}px, var(--tree) ${RADIUS - w}px, `
-        + `var(--tree) ${RADIUS - 0.5}px, transparent ${RADIUS}px) ${x}px ${top}/${RADIUS}px ${RADIUS}px no-repeat`);
-      line(x + RADIUS, mid, `${11 - RADIUS}px`, width);
+      if (radius) { // a rounded turn towards the checkbox: a quarter of a ring
+        const top = tall ? `${33 + w - radius}px` : `calc(50% + ${(w - radius) / 2}px)`;
+        layers.push(`radial-gradient(circle at 100% 0, transparent ${radius - w - 0.5}px, var(--tree) ${radius - w}px, `
+          + `var(--tree) ${radius - 0.5}px, transparent ${radius}px) ${x}px ${top}/${radius}px ${radius}px no-repeat`);
+      }
+      line(x + radius, mid, `${11 - radius}px`, width); // turn towards the checkbox
     }
     if (below > level) line(level * 22 + 10, '100%', width, 'calc(50% - 12px)');
     rows[i].style.background = layers.join(',');
@@ -150,6 +153,10 @@ function render(data) {
   if (data.tipSound !== undefined) tipSound = data.tipSound;
   if (data.zoneTint !== undefined) zoneTint = data.zoneTint;
   if (data.checkStyle !== undefined) setCheckStyle(data.checkStyle);
+  if (data.treeStyle !== undefined && data.treeStyle !== treeStyle) {
+    treeStyle = data.treeStyle;
+    drawTree();
+  }
   for (const name of ['fold', 'pausedButton', 'grip', 'mascot']) if (data[name] !== undefined) features[name] = data[name];
   if (data.mascot && !calm()) Dancer.load(); // ready before the first checkbox
   if (data.feedback !== undefined) $('feedbackOpen').hidden = !data.feedback;

@@ -37,6 +37,7 @@ function fillOptions() {
     return li;
   }));
   setCheckStyle(checkStyle);
+  fill('treeStyle', ['square', 'corner', 'round'].map((v) => [v, t(`tree_${v}`)]), treeStyle);
   $('zoneTint').value = zoneTint;
   $('zoneTint').nextElementSibling.textContent = zoneTint;
   $('notify').checked = notify;
@@ -57,6 +58,7 @@ $('zoneTint').onchange = () => {
   send('settings', { zoneTint });
 };
 for (const id of ['notify', 'fold', 'pausedButton', 'grip', 'mascot']) $(id).onchange = () => send('settings', { [id]: $(id).checked });
+$('treeStyle').onchange = () => send('settings', { treeStyle: $('treeStyle').value });
 $('tipSound').onclick = async () => {
   await send('settings', { tipSound: !tipSound });
   $('tipSound').textContent = tipSound ? '🔊' : '🔇';

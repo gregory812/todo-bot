@@ -27,7 +27,7 @@ function makeBackup(user, manual) {
   if (!manual && !tasks.length && !Object.keys(log).length && !u.tips?.length) return null;
   const p = prefs(u);
   const settings = {
-    backup: p.backup, lang: u.lang, checkStyle: p.checkStyle, notify: p.notify, fold: p.fold,
+    backup: p.backup, lang: u.lang, checkStyle: p.checkStyle, treeStyle: u.treeStyle, notify: p.notify, fold: p.fold,
     zoneTint: p.zoneTint, pausedButton: p.pausedButton, grip: p.grip, mascot: p.mascot, music: p.music,
     tipEvery: u.tipEvery, tipIdle: u.tipIdle, tipSound: u.tipSound, // only when chosen by the user
   };

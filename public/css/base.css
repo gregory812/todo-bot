@@ -36,7 +36,7 @@ footer{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1p
 .row{display:flex;gap:8px}
 #text{flex:1;min-width:0;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}
 .add{background:var(--accent);color:var(--tg-theme-button-text-color,#fff);border-radius:10px;padding:0 16px}
-#error{color:#d33}
+#error{color:#d33;margin:0} /* while empty it must not push the sticky header down */
 li button{min-width:30px;padding:0 4px}
 .plus{font-size:24px;color:var(--accent)}
 dialog{width:min(92vw,420px);border:1px solid var(--line);border-radius:14px;padding:16px;
