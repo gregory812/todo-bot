@@ -25,7 +25,7 @@ function fillOptions() {
   fill('backup', [[0, t('off')], [1, t('day')], [3, t('days3')], [7, t('week')], [30, t('month')]], backup);
   const hours = [[0.125, t('hours3')], [0.25, t('hours6')], [0.5, t('hours12')]];
   fill('tipEvery', [[0, t('off')], ...hours, [1, t('day')], [3, t('days3')], [7, t('week')], [30, t('month')]], tipEvery);
-  fill('tipIdle', [[0, t('off')], ...hours, [3, t('days3')], [7, t('week')], [14, t('weeks2')]], tipIdle);
+  fill('tipIdle', [[0, t('off')], ...hours, [1, t('day')], [3, t('days3')], [7, t('week')], [14, t('weeks2')]], tipIdle);
   $('checkStyles').replaceChildren(...CHECK_STYLES.map((name) => {
     const button = el('button', { type: 'button' });
     button.dataset.check = name;
@@ -40,6 +40,7 @@ function fillOptions() {
   $('zoneTint').value = zoneTint;
   $('zoneTint').nextElementSibling.textContent = zoneTint;
   $('notify').checked = notify;
+  $('tipSound').checked = tipSound;
   $('fold').checked = features.fold;
   $('pausedButton').checked = features.pausedButton;
   $('grip').checked = features.grip;
@@ -52,7 +53,7 @@ $('zoneTint').onchange = () => {
   zoneTint = +$('zoneTint').value;
   send('settings', { zoneTint });
 };
-for (const id of ['notify', 'fold', 'pausedButton', 'grip', 'mascot']) $(id).onchange = () => send('settings', { [id]: $(id).checked });
+for (const id of ['notify', 'tipSound', 'fold', 'pausedButton', 'grip', 'mascot']) $(id).onchange = () => send('settings', { [id]: $(id).checked });
 $('settings').onclick = () => { fillOptions(); $('options').showModal(); };
 $('foldAll').onclick = () => {
   const parents = parentIds();

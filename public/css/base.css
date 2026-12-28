@@ -65,10 +65,11 @@ li .grip{font-size:18px}
 li .plus{font-size:22px}
 footer{padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
 #text{font-size:16px;padding:8px 10px}
-footer .add{width:44px;flex:none;padding:0;font-size:26px;line-height:1}
+footer .add{width:52px;height:46px;flex:none;padding:0;font-size:26px;line-height:1}
 footer .history{width:40px;flex:none;font-size:22px;border:1px solid var(--line);border-radius:10px;color:var(--text)}
 footer .history:disabled{opacity:.3;cursor:default}
 :root{--tree:color-mix(in srgb,var(--mute) 45%,transparent)}
+#list.picking{--tree:color-mix(in srgb,var(--mute) 45%,var(--text))}
 li.target{background-color:color-mix(in srgb,var(--accent) 22%,var(--bg))!important}
 li .grip{touch-action:auto;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 dialog .add[hidden]{display:none}
@@ -155,7 +156,8 @@ li.done>.repeat.on{opacity:.3}
 #keep,#backup{grid-template-columns:repeat(5,1fr);margin:8px 0}
 #optionsClose{flex:1}
 footer .row{gap:6px}
-footer .history{width:36px;min-width:0}
+footer .history{width:40px;height:46px;min-width:0}
+footer #statsOpen,footer #settings{width:52px;font-size:25px}
 /* the checkbox wrapper takes no extra space */
 .guard{align-self:stretch;display:flex;align-items:center;flex:none}
 .zones{position:fixed;top:0;bottom:0;z-index:8;display:flex;pointer-events:none}

@@ -4,6 +4,7 @@ function drawTree(list = $('list')) {
   const rows = [...list.children].filter((x) => x.dataset.level !== undefined && !x.matches('.folded, .editing'));
   const open = []; // open[n]: there is another level-n task below in the same group
   let below = 0;
+  const width = list.classList.contains('picking') ? '3px' : '1.5px';
   for (let i = rows.length - 1; i >= 0; i--) {
     const level = +rows[i].dataset.level;
     const layers = [];
@@ -11,13 +12,13 @@ function drawTree(list = $('list')) {
     const mid = rows[i].classList.contains('editor') ? '33px' : '50%';
     const line = (x, y, w, h) =>
       layers.push(`linear-gradient(var(--tree),var(--tree)) ${x}px ${y}/${w} ${h} no-repeat`);
-    for (let n = 1; n < level; n++) if (open[n]) line((n - 1) * 22 + 10, '0', '1.5px', '100%');
+    for (let n = 1; n < level; n++) if (open[n]) line((n - 1) * 22 + 10, '0', width, '100%');
     if (level > 0) {
       const x = (level - 1) * 22 + 10;
-      line(x, '0', '1.5px', open[level] ? '100%' : mid); // line down from the parent
-      line(x, mid, '11px', '1.5px');                       // turn towards the checkbox
+      line(x, '0', width, open[level] ? '100%' : mid); // line down from the parent
+      line(x, mid, '11px', width);                       // turn towards the checkbox
     }
-    if (below > level) line(level * 22 + 10, '100%', '1.5px', 'calc(50% - 12px)');
+    if (below > level) line(level * 22 + 10, '100%', width, 'calc(50% - 12px)');
     rows[i].style.background = layers.join(',');
     open[level] = true;
     open.length = level + 1;
@@ -137,6 +138,7 @@ function render(data) {
   if (data.tips !== undefined) tips = data.tips;
   if (data.tipEvery !== undefined) tipEvery = data.tipEvery;
   if (data.tipIdle !== undefined) tipIdle = data.tipIdle;
+  if (data.tipSound !== undefined) tipSound = data.tipSound;
   if (data.zoneTint !== undefined) zoneTint = data.zoneTint;
   if (data.checkStyle !== undefined) setCheckStyle(data.checkStyle);
   for (const name of ['fold', 'pausedButton', 'grip', 'mascot']) if (data[name] !== undefined) features[name] = data[name];

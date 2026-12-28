@@ -20,6 +20,7 @@ function closePick() {
   if (!pick) return;
   const { nodes } = pick;
   pick = null;
+  $('list').classList.remove('picking');
   for (const node of nodes) node.remove();
   drawTree(); // the tree lines went through the places
 }
@@ -66,6 +67,7 @@ function openSlots(task, anchor) {
     end = stop;
   }
   pick = { nodes: [...nodes, ...below], anchor };
+  $('list').classList.add('picking');
   drawTree();
   next.scrollIntoView({ block: 'nearest' });
 }
@@ -104,6 +106,7 @@ function openAllSlots(anchor) {
     nodes.push(...places);
   });
   pick = { nodes, anchor };
+  $('list').classList.add('picking');
   drawTree();
   if (keep) scrollBy(0, keep.getBoundingClientRect().top - was);
 }

@@ -7,6 +7,7 @@ let keep = 90; // how long history is kept, 0 = forever
 let tips = null; // the user's notes; null until changed, then the built-in advice is not used
 let tipEvery = 7; // days between tips in the chat (hours are parts of a day), 0 = off
 let tipIdle = 3; // the same for tips sent while the user is away
+let tipSound = false; // tips arrive silently unless the sound is turned on
 const shownTips = () => tips ?? Array.from({ length: I18N.TIP_COUNT }, (x, i) => t(`tip${i + 1}`));
 function fillTips() {
   $('tipList').replaceChildren(...shownTips().map((text, i) => {

@@ -36,7 +36,7 @@ function sendTips() {
   for (const user of storage.userIds()) {
     try {
       const tip = takeTip(user);
-      if (tip) enqueue(user, () => tg('sendMessage', { chat_id: user, text: `💡 ${tip}`, disable_notification: true }));
+      if (tip) enqueue(user, () => tg('sendMessage', { chat_id: user, text: `💡 ${tip}`, disable_notification: db[user].tipSound !== true }));
     } catch (e) { console.error('Advice failed: ' + e.message); }
   }
 }

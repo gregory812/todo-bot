@@ -106,11 +106,11 @@ function cleanSettings(data) {
   if ([0, 1, 3, 7, 30].includes(data.backup)) out.backupEvery = data.backup;
   // 0.125, 0.25 and 0.5 of a day are 3, 6 and 12 hours
   if ([0, 0.125, 0.25, 0.5, 1, 3, 7, 30].includes(data.tipEvery)) out.tipEvery = data.tipEvery;
-  if ([0, 0.125, 0.25, 0.5, 3, 7, 14].includes(data.tipIdle)) out.tipIdle = data.tipIdle;
+  if ([0, 0.125, 0.25, 0.5, 1, 3, 7, 14].includes(data.tipIdle)) out.tipIdle = data.tipIdle;
   if (LANGS.includes(data.lang)) out.lang = data.lang;
   if (CHECK_STYLES.includes(data.checkStyle)) out.checkStyle = data.checkStyle;
   if (Number.isInteger(data.zoneTint) && data.zoneTint >= 0 && data.zoneTint <= 30) out.zoneTint = data.zoneTint;
-  for (const flag of ['notify', 'fold', 'pausedButton', 'grip', 'mascot']) if (typeof data[flag] === 'boolean') out[flag] = data[flag];
+  for (const flag of ['notify', 'fold', 'pausedButton', 'grip', 'mascot', 'tipSound']) if (typeof data[flag] === 'boolean') out[flag] = data[flag];
   // music search: is the button shown, and which styles are added to the query
   if (data.music) {
     const { on, styles, custom, western, useName, instrumental, mood, ask } = data.music;
