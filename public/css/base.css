@@ -195,7 +195,7 @@ footer .row{gap:8px}
 #aiCustom{box-sizing:border-box;width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);resize:vertical}
 #musicDialog .add[hidden]{display:none}
 #musicStyleList .choices{grid-template-columns:repeat(3,1fr);margin:4px 0 8px}
-#musicDialog{margin:auto;max-height:min(88dvh,calc(var(--tg-viewport-stable-height,100dvh) - 32px));overflow-y:auto;padding-bottom:0}
+#musicDialog{margin:auto;max-height:min(88dvh,max(60dvh,calc(var(--tg-viewport-stable-height,100dvh) - 32px)));overflow-y:auto;padding-bottom:0}
 #musicDialog .row{position:sticky;bottom:0;margin-top:8px;padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));background:inherit}
 #musicDialog .add{height:44px}
 #musicDialog .row{align-items:center}
@@ -261,7 +261,8 @@ li.folded{display:none}
 #repeat input[id=fullName],#repeat textarea{box-sizing:border-box;width:100%;font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}
 #repeat textarea{margin-top:6px;resize:vertical}
 li button.fold{min-width:28px;white-space:nowrap}
-#options{margin:auto;max-height:min(96dvh,calc(var(--tg-viewport-stable-height,100dvh) - 16px));overflow-y:auto;padding-bottom:0}
+/* Telegram sometimes reports a zero or tiny viewport height: the windows must not shrink to a strip */
+#options{margin:auto;max-height:min(96dvh,max(60dvh,calc(var(--tg-viewport-stable-height,100dvh) - 16px)));overflow-y:auto;padding-bottom:0}
 /* the buttons stay at the bottom while the settings scroll */
 #options .row{position:sticky;bottom:0;z-index:1;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));background:inherit}
 
@@ -286,7 +287,7 @@ li button.fold{min-width:28px;white-space:nowrap}
 
 /* statistics dialog */
 #statsOpen{font-size:18px}
-#statsDialog{margin:auto;width:min(94vw,430px);max-height:min(92dvh,calc(var(--tg-viewport-stable-height,100dvh) - 16px));overflow-y:auto;padding-bottom:0}
+#statsDialog{margin:auto;width:min(94vw,430px);max-height:min(92dvh,max(60dvh,calc(var(--tg-viewport-stable-height,100dvh) - 16px)));overflow-y:auto;padding-bottom:0}
 #statsDialog:focus{outline:none}
 #statsDialog>.title{font-weight:700;color:var(--text);font-size:17px;margin-bottom:10px}
 #statsDialog .row{position:sticky;bottom:0;z-index:2;margin-top:12px;padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));background:inherit}

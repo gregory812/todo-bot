@@ -456,6 +456,15 @@ test('places: a collapsed task stays collapsed; a tap on a name shows them; desc
   await shows('Home');
 });
 
+test('settings keep their height when Telegram reports a zero viewport height', async () => {
+  await page.evaluate(() => document.documentElement.style.setProperty('--tg-viewport-stable-height', '0px'));
+  await page.locator('#settings').tap();
+  const { height, screen } = await page.locator('#options').evaluate((x) => ({ height: x.offsetHeight, screen: innerHeight }));
+  assert.ok(height > screen / 2, `the window is only ${height}px high`);
+  await page.locator('#optionsClose').tap();
+  await page.evaluate(() => document.documentElement.style.removeProperty('--tg-viewport-stable-height'));
+});
+
 test('no errors on the page', async () => {
   assert.equal(await page.locator('#error').textContent(), '');
   assert.deepEqual(errors, []);
