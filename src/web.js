@@ -64,7 +64,7 @@ const startWeb = () => http.createServer((req, res) => {
   if (req.method === 'POST' && req.url === '/api') {
     let body = '';
     req.setEncoding('utf8'); // a letter must not be split between two chunks
-    req.on('data', (c) => { body += c; if (body.length > 200000) req.destroy(); }); // a full list of advice fits
+    req.on('data', (c) => { body += c; if (body.length > 500000) req.destroy(); }); // a full list of advice fits
     req.on('end', async () => {
       try {
         const data = JSON.parse(body);

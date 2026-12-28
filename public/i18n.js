@@ -4,7 +4,7 @@
   const DEFAULT = 'en';
   const TIPS = typeof module !== 'undefined' ? require('./js/tips') : root.TIPS;
   const TIP_COUNT = TIPS.length; // built-in advice: keys tip1, tip2, ...
-  const TIP_LIMIT = 200; // the longest list of advice and notes of a user
+  const TIP_LIMIT = 500; // the longest list of advice and notes of a user
   const T = {
     locale: ['ru-RU', 'uk-UA', 'en-GB'],
     appName: ['Мои дела', 'Мої справи', 'My tasks'],

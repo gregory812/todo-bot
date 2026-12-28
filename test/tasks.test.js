@@ -171,7 +171,7 @@ test('duplicate copies a task with its subtasks right below, unfinished', () => 
 test('tips are trimmed, filtered and limited', () => {
   const { cleanTips } = require('../tasks');
   assert.deepStrictEqual(cleanTips([' a ', '', '  ', 5, null, 'b']), ['a', 'b']);
-  assert.strictEqual(cleanTips(Array(250).fill('x')).length, 200);
+  assert.strictEqual(cleanTips(Array(600).fill('x')).length, 500);
   assert.strictEqual(cleanTips(['x'.repeat(400)])[0].length, 300);
 });
 
