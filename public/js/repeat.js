@@ -50,6 +50,8 @@ async function saveFields() {
   const name = $('fullName').value.trim();
   const note = $('fullNote').value;
   if (name && (name !== repeated.name || note !== (repeated.note || ''))) await send('rename', { id: repeated.id, name, note });
+  const early = +$('early').value;
+  if (early !== (repeated.early || 0)) await send('early', { id: repeated.id, early });
 }
 async function setRepeat(value) {
   $('repeat').close();
@@ -120,6 +122,8 @@ function openRepeat(task) {
   $('date').min = new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   $('date').value = task.date || '';
   $('time').value = task.time || '';
+  $('early').replaceChildren(...[0, 10, 60, 1440].map((n) => el('option', {
+    value: n, textContent: t(n ? `before${n}` : 'off'), selected: n === (task.early || 0) })));
   $('saveDate').onclick = async () => {
     const date = $('date').value;
     const time = $('time').value;

@@ -1,7 +1,7 @@
 // Backups sent to the chat and restoring from them
 const crypto = require('crypto');
 const { formatter } = require('../dates');
-const { cleanTips, cleanSettings, cleanPlans, cleanMonthdays } = require('../tasks');
+const { cleanTips, cleanSettings, cleanPlans, cleanMonthdays, EARLY } = require('../tasks');
 const { TOKEN } = require('./config');
 const { TIP_COUNT } = require('../public/i18n');
 const { storage, db, save, useZone, currentZone, today, backupEvery, keepDays, prefs, tipsOf } = require('./users');
@@ -28,7 +28,7 @@ function makeBackup(user, manual) {
   const p = prefs(u);
   const settings = {
     backup: p.backup, lang: u.lang, checkStyle: p.checkStyle, treeStyle: u.treeStyle, notify: p.notify, fold: p.fold,
-    zoneTint: p.zoneTint, pausedButton: p.pausedButton, grip: p.grip, mascot: p.mascot, music: p.music,
+    zoneTint: p.zoneTint, digest: u.digest, pausedButton: p.pausedButton, grip: p.grip, mascot: p.mascot, music: p.music,
     tipEvery: u.tipEvery, tipIdle: u.tipIdle, tipSound: u.tipSound, // only when chosen by the user
   };
   const hash = crypto.createHash('sha256').update(JSON.stringify([tasks, u.tips, settings, u.plans])).digest('hex');
@@ -89,6 +89,7 @@ function cleanTasks(tasks) {
       resumed: day(t.resumed),
       date: day(t.date),
       time: match(t.time, /^\d{2}:\d{2}$/),
+      early: EARLY.includes(t.early) ? t.early : undefined,
       every: Number.isInteger(t.every) && t.every >= 1 && t.every <= 7 ? t.every : undefined,
       weekdays: weekdays.length ? weekdays : undefined,
       monthdays: cleanMonthdays(t.monthdays).length ? cleanMonthdays(t.monthdays) : undefined,

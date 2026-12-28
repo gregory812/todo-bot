@@ -10,6 +10,7 @@ const { sendFeedback } = require('./feedback');
 const { PHONE_WIDTH, PC_WIDTH, textList } = require('./chatlist');
 const { sendBackup, pending, readBackup, restore } = require('./backup');
 const { pressReminder } = require('./reminders');
+const { searchTasks } = require('./search');
 const { formatter } = require('../dates');
 
 const taken = new Set(); // "Make it a task" buttons already pressed
@@ -116,6 +117,17 @@ async function handleUpdate(user, q, m) {
     else {
       apply(user, { action: 'add', ...task }); // the same path as in the Mini App, so it can be undone there
       await send(added(task), { reply_markup: buttons(t) });
+    }
+  } else if (/^\/find(\s|$)/.test(m.text)) {
+    const text = m.text.slice('/find'.length).trim();
+    if (text.length < 2) await send(t('findHow'));
+    else {
+      const date = (day) => formatter(t('locale'), { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(day));
+      const marks = { open: '▫️', planned: '📅', done: '✅' };
+      // names are at most 100 characters, so 30 lines fit into one message
+      const lines = searchTasks(user, undefined, text).slice(0, 30)
+        .map((x) => `${marks[x.status]} ${x.name}${x.date ? ` — ${date(x.date)}` : ''}`);
+      await send(lines.join('\n') || t('findNone'), { reply_markup: buttons(t) });
     }
   } else if (m.text === '/help') {
     await sendHelp();

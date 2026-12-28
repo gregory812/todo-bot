@@ -48,6 +48,10 @@ const today = () => formatter('en-CA', { timeZone: zone }).format(new Date(Date.
 
 storage.importJson(file('tasks.json'), today());
 
+// the time of day in the zone of the user, "HH:MM"
+const localTime = () => formatter('en-GB', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+  .format(new Date());
+
 // translator for the user's language; the user must already be loaded by useZone()
 const tr = (user) => translator(db[user].lang);
 
@@ -70,10 +74,10 @@ function tipsOf(u) {
 
 // daily snapshot: the last state of the list; keep = days to store (0 = whole history)
 const keepDays = (u) => u.keep ?? 90;
-const prefs = (u) => ({ keep: keepDays(u), backup: backupEvery(u), build: BUILD, toured: !!u.toured, tips: tipsOf(u), tipEvery: tipEvery(u), tipIdle: tipIdle(u), tipSound: u.tipSound === true, music: u.music || { styles: [], custom: '' }, zoneTint: u.zoneTint ?? 5, checkStyle: u.checkStyle || 'classic', treeStyle: u.treeStyle || 'round', notify: u.notify !== false, fold: u.fold !== false, pausedButton: u.pausedButton !== false, grip: u.grip !== false, mascot: u.mascot === true, lang: u.lang || DEFAULT, feedback: !!ADMIN_ID });
+const prefs = (u) => ({ keep: keepDays(u), backup: backupEvery(u), build: BUILD, toured: !!u.toured, digest: u.digest || '', tips: tipsOf(u), tipEvery: tipEvery(u), tipIdle: tipIdle(u), tipSound: u.tipSound === true, music: u.music || { styles: [], custom: '' }, zoneTint: u.zoneTint ?? 5, checkStyle: u.checkStyle || 'classic', treeStyle: u.treeStyle || 'round', notify: u.notify !== false, fold: u.fold !== false, pausedButton: u.pausedButton !== false, grip: u.grip !== false, mascot: u.mascot === true, lang: u.lang || DEFAULT, feedback: !!ADMIN_ID });
 
 // Other days are computed on a copy, nothing is changed.
 // The future is built from the current list, the past from the latest snapshot for that day.
 const dayAt = (days) => { shift = days; const d = today(); shift = 0; return d; };
 
-module.exports = { storage, db, save, useZone, currentZone, setShift, greet, today, tr, backupEvery, keepDays, prefs, dayAt, shifted, tipEvery, tipIdle, tipsOf };
+module.exports = { storage, db, save, useZone, currentZone, setShift, greet, today, localTime, tr, backupEvery, keepDays, prefs, dayAt, shifted, tipEvery, tipIdle, tipsOf };

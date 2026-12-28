@@ -189,6 +189,8 @@ function cleanSettings(data) {
   if (CHECK_STYLES.includes(data.checkStyle)) out.checkStyle = data.checkStyle;
   if (['square', 'corner', 'round'].includes(data.treeStyle)) out.treeStyle = data.treeStyle;
   if (Number.isInteger(data.zoneTint) && data.zoneTint >= 0 && data.zoneTint <= 30) out.zoneTint = data.zoneTint;
+  // the time of the morning summary, '' = off
+  if (data.digest === '' || /^(0[6-9]|1[0-2]):(00|30)$/.test(data.digest)) out.digest = data.digest;
   for (const flag of ['notify', 'fold', 'pausedButton', 'grip', 'mascot', 'tipSound']) if (typeof data[flag] === 'boolean') out[flag] = data[flag];
   // music search: which styles are added to the query, and what the AI is asked
   if (data.music) {
@@ -255,7 +257,7 @@ function cleanPlans(plans) {
       .map((m) => ({ id: m.id, parents: ids(m.parents), after: ids(m.after), before: ids(m.before) }))]));
 }
 
-function applyChange(tasks, { action, id, name, daily, sub, beforeId, parentId, level: wanted, atStart, every, weekdays, monthdays, date, time, note }, day, planDate) {
+function applyChange(tasks, { action, id, name, daily, sub, beforeId, parentId, level: wanted, atStart, every, weekdays, monthdays, date, time, note, early }, day, planDate) {
   const clean = String(name || '').trim().slice(0, 100);
   const i = tasks.findIndex((t) => t.id === id);
   const task = tasks[i];
@@ -293,6 +295,7 @@ function applyChange(tasks, { action, id, name, daily, sub, beforeId, parentId, 
       task.name = clean;
       if (typeof note === 'string') task.note = note.trim().slice(0, 2000) || undefined;
     }
+    if (action === 'early') task.early = EARLY.includes(early) ? early : undefined;
     if (action === 'delete') tasks.splice(i, size(tasks, i));
     if (action === 'defer') { // postpone or resume together with subtasks
       const deferred = !pausedIds(tasks, day).has(task.id);
@@ -365,6 +368,24 @@ function due(tasks, day, minutes, late = 10) {
   });
 }
 
+// minutes before the time of a task when an extra reminder can be asked for
+const EARLY = [10, 60, 1440];
+
+// Extra reminders that have come: [{ task, day }], where day is the day of the task itself.
+// It can be tomorrow, so the task has to be active and not done on that day.
+function dueEarly(tasks, day, minutes, late = 10) {
+  return [0, 1].flatMap((ahead) => {
+    const target = shiftDay(day, ahead);
+    const paused = pausedIds(tasks, target);
+    return tasks.filter((t) => {
+      if (!t.time || !t.early || isDone(t, target) || paused.has(t.id)) return false;
+      const [h, m] = t.time.split(':').map(Number);
+      const passed = t.early - (ahead * 1440 + h * 60 + m - minutes);
+      return passed >= 0 && passed < late;
+    }).map((task) => ({ task, day: target }));
+  });
+}
+
 // a task with its subtasks, taken from a past day, ready to be appended to today's list
 function copyBlock(source, id) {
   const i = source.findIndex((t) => t.id === id);
@@ -373,4 +394,4 @@ function copyBlock(source, id) {
     ({ ...t, id: crypto.randomUUID(), level: t.level - source[i].level, done_on: null }));
 }
 
-module.exports = { moveOf, applyMoves, cleanPlans, cleanSettings, copyBlock, CHECK_STYLES, cleanTips, tipDue, pickTip, parseTask, due, prune, size, isDone, planned, pausedIds, applyChange, cooldown, cleanMonthdays };
+module.exports = { moveOf, applyMoves, cleanPlans, cleanSettings, copyBlock, CHECK_STYLES, cleanTips, tipDue, pickTip, parseTask, due, dueEarly, EARLY, prune, size, isDone, planned, pausedIds, applyChange, cooldown, cleanMonthdays };

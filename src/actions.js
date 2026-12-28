@@ -1,7 +1,7 @@
 // An action from the Mini App or the chat
 const { applyChange, cleanTips, cleanSettings, copyBlock, moveOf } = require('../tasks');
 const { TIP_COUNT } = require('../public/i18n');
-const { storage, db, save, useZone, today, prefs, dayAt } = require('./users');
+const { storage, db, save, useZone, today, localTime, prefs, dayAt } = require('./users');
 const { list, movesUntil, futureTasks, change, remember, view, historyOf } = require('./list');
 const { firstDay, editableIds, pastTasks, findStep, otherDay } = require('./days');
 
@@ -11,6 +11,8 @@ function apply(user, data) {
   if (data.action === 'settings') {
     list(user);
     const chosen = cleanSettings(data);
+    // a newly chosen time of the summary that has passed today starts from tomorrow
+    if (chosen.digest && chosen.digest !== db[user].digest && chosen.digest <= localTime()) db[user].digestDay = today();
     Object.assign(db[user], chosen);
     // a newly chosen frequency is counted from this moment
     if (chosen.tipEvery !== undefined || chosen.tipIdle !== undefined) db[user].tipSentAt = Date.now();
@@ -40,7 +42,7 @@ function apply(user, data) {
     return otherDay(user, offset);
   }
   // other days are read-only, except for planning a future one
-  const planning = offset > 0 && ['add', 'rename', 'schedule', 'duplicate', 'delete', 'place', 'undo', 'redo'].includes(data.action);
+  const planning = offset > 0 && ['add', 'rename', 'schedule', 'early', 'duplicate', 'delete', 'place', 'undo', 'redo'].includes(data.action);
   if (offset && !planning) return otherDay(user, offset);
   const h = historyOf(user);
   list(user);

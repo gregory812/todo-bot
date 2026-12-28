@@ -21,6 +21,7 @@ A personal to-do list in Telegram: a Mini App plus chat commands. Plain Node.js,
 - Tasks with subtasks (up to three nested levels), descriptions, drag and drop, undo and redo
 - Repeating tasks (every 1–7 days, on weekdays or days of the month) with a countdown to the next turn, dates, times and chat reminders, pause
 - History of past days and planning of future days
+- Search over tasks and history, advance reminders (10 minutes, an hour or a day) and an optional morning summary
 - Music search for a task in YouTube Music and AI help in Google search
 - 36 checkbox styles, an optional dancing mascot
 - Advice and your own notes: drag to reorder; the bot also sends them to the chat on schedule or after you have been away (can be turned off)
@@ -76,6 +77,7 @@ Send `/start`, then open the app with the button next to the message field.
 |---|---|
 | `/add Buy bread tomorrow 18:00` | Add a task. Date and time are optional: `today`, `tomorrow`, `on friday`, `25.01` |
 | `/list`, `/listpc` | Today’s list for a phone or a PC |
+| `/find bread` | Search the list and the history |
 | `/backup` | Get a backup file |
 | `/feedback text` | Message the bot author (they see your name) |
 | `/help` | Full help |
@@ -118,6 +120,7 @@ The database is encrypted with AES-256-GCM, but whoever runs the server can read
 - Дела с подзадачами (до трёх уровней вложенности), описаниями, перетаскиванием, отменой и повтором действий
 - Повторы (каждые 1–7 дней, по дням недели или месяца) с отсчётом до следующего раза, даты, время и напоминания в чат, пауза
 - История прошлых дней и планирование будущих
+- Поиск по делам и истории, напоминания заранее (за 10 минут, час или день) и утренняя сводка по желанию
 - Поиск музыки к делу в YouTube Music и помощь ИИ в поиске Google
 - 36 стилей галочки, танцующий маскот (по желанию)
 - Советы и свои заметки: порядок меняется перетаскиванием; бот присылает их в чат по расписанию или после долгого отсутствия (отключается)
@@ -173,6 +176,7 @@ The database is encrypted with AES-256-GCM, but whoever runs the server can read
 |---|---|
 | `/add Купить хлеб завтра 18:00` | Добавить дело. Дата и время необязательны: `сегодня`, `завтра`, `в пятницу`, `25.01` |
 | `/list`, `/listpc` | Список на сегодня для телефона или ПК |
+| `/find хлеб` | Поиск в списке и истории |
 | `/backup` | Получить файл бэкапа |
 | `/feedback текст` | Написать автору бота (он увидит ваше имя) |
 | `/help` | Полная справка |

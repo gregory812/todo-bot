@@ -1,7 +1,6 @@
 // Reminders about tasks with a time
-const { formatter } = require('../dates');
-const { due, isDone } = require('../tasks');
-const { storage, db, save, useZone, currentZone, today, tr, dayAt } = require('./users');
+const { due, dueEarly, isDone } = require('../tasks');
+const { storage, db, save, useZone, today, localTime, tr, dayAt } = require('./users');
 const { list } = require('./list');
 const { apply } = require('./actions');
 const { tg, enqueue } = require('./telegram');
@@ -28,35 +27,43 @@ function takeReminders(user) {
   useZone(user);
   const u = db[user];
   if (u.notify === false) return [];
-  const time = formatter('en-GB', { timeZone: currentZone(), hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
-    .format(new Date());
+  const time = localTime();
   const [h, m] = time.split(':').map(Number);
   const day = today();
-  const sent = u.reminded?.day === day ? u.reminded.keys : [];
+  // the key of an extra reminder ends with the day of its task and lives until that day is over,
+  // so it is not repeated after midnight
+  const sent = u.reminded?.day === day ? u.reminded.keys
+    : (u.reminded?.keys || []).filter((k) => k.endsWith(`@${day}`));
   const key = (t) => `${t.id}@${t.time}`; // a changed time reminds again
   const current = list(user);
   const { ready, changed } = takeSnoozed(u, current, day, time);
   // a snoozed reminder that has come replaces the regular one
   const skip = new Set([...sent, ...ready.map(key)]);
   const tasks = [...ready, ...due(current, day, h * 60 + m).filter((t) => !skip.has(key(t)))];
-  if (tasks.length || changed) {
+  const early = dueEarly(current, day, h * 60 + m)
+    .map((x) => ({ ...x, key: `${x.task.id}@${x.task.time}-${x.task.early}@${x.day}` }))
+    .filter((x) => !sent.includes(x.key));
+  if (tasks.length || early.length || changed) {
     // marked before sending: a failed message is not repeated on every check
-    u.reminded = { day, keys: [...sent, ...tasks.map(key)] };
+    u.reminded = { day, keys: [...sent, ...tasks.map(key), ...early.map((x) => x.key)] };
     save(user);
   }
-  return tasks;
+  return [...tasks.map((task) => ({ task })), ...early.map((x) => ({ task: x.task, ahead: x.day }))];
 }
 
 // The buttons under a reminder: "rem:<action>:<day of the reminder>:<task id>"
-function reminderMessage(user, task) {
+function reminderMessage(user, { task, ahead }) {
   const t = tr(user);
   const button = (action, label) => ({ text: t(label), callback_data: `rem:${action}:${today()}:${task.id}` });
   const rows = [[button('done', 'remDone'), button('hour', 'remHour'), button('day', 'remDay')]];
+  // an extra reminder says how long is left; it can only complete a task of today
+  const left = ahead ? `${t(`early${task.early}`)}: ` : '';
+  if (ahead) rows[0] = ahead === today() ? rows[0].slice(0, 1) : [];
   // Telegram takes at most 64 bytes of button data; only an id from an edited backup can be that long
-  const fits = Buffer.byteLength(rows[0][0].callback_data) <= 64;
+  const fits = rows[0].length && Buffer.byteLength(rows[0][0].callback_data) <= 64;
   return {
     chat_id: user,
-    text: `⏰ ${task.time ? `${task.time} — ` : ''}${task.name}`,
+    text: `⏰ ${left}${task.time ? `${task.time} — ` : ''}${task.name}`,
     ...(fits && { reply_markup: { inline_keyboard: rows } }),
   };
 }
@@ -95,8 +102,8 @@ function pressReminder(user, data) {
 function remind() {
   for (const user of storage.userIds()) {
     try {
-      for (const task of takeReminders(user)) {
-        const message = reminderMessage(user, task);
+      for (const reminder of takeReminders(user)) {
+        const message = reminderMessage(user, reminder);
         enqueue(user, () => tg('sendMessage', message));
       }
     } catch (e) { console.error('Reminder failed: ' + e.message); }

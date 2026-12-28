@@ -150,6 +150,7 @@ function render(data) {
   if (data.keep !== undefined) keep = data.keep;
   if (data.backup !== undefined) backup = data.backup;
   if (data.notify !== undefined) notify = data.notify;
+  if (data.digest !== undefined) digest = data.digest;
   if (data.build) $('build').textContent = 'build ' + data.build;
   if (data.music !== undefined) music = data.music;
   if (data.tips !== undefined) tips = data.tips;

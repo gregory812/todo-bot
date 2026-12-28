@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parseTask, due, prune, isDone, planned, pausedIds, applyChange, tipDue, pickTip } = require('../tasks');
+const { parseTask, due, dueEarly, prune, isDone, planned, pausedIds, applyChange, tipDue, pickTip } = require('../tasks');
 
 const DAY = '2026-12-25'; // Friday
 const YESTERDAY = '2026-12-24';
@@ -267,4 +267,15 @@ test('a date at the end of a chat command: words, weekdays and numbers', () => {
   for (const name of ['tomorrow', 'Отчет за пятницу', 'Check 31.02', 'Version 2.5', 'Old 01.01.2020']) {
     assert.deepStrictEqual(parse(name), { name });
   }
+});
+
+test('an extra reminder: before the time, also over midnight', () => {
+  const at = (time, early, extra) => [task('a', 0, { time, early, ...extra })];
+  const ids = (list, minutes) => dueEarly(list, DAY, minutes).map((x) => x.day);
+  assert.deepStrictEqual(ids(at('14:00', 60), 13 * 60), [DAY]);
+  assert.deepStrictEqual(ids(at('14:00', 60), 12 * 60 + 59), []);
+  assert.deepStrictEqual(ids(at('00:05', 10), 23 * 60 + 55), [TOMORROW]);
+  assert.deepStrictEqual(ids(at('09:00', 1440, { date: TOMORROW }), 9 * 60), [TOMORROW]);
+  assert.deepStrictEqual(ids(at('09:00', 1440, { done_on: DAY }), 9 * 60), []);
+  assert.deepStrictEqual(ids(at('09:00', undefined), 8 * 60), []);
 });

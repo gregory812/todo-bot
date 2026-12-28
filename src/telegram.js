@@ -15,7 +15,7 @@ const LIST_BTN = '📋 Список';
 const hasApp = URL_APP.startsWith('https://') && !URL_APP.includes('ваш');
 const menuButton = (t) => ({ type: 'web_app', text: t('appName'), web_app: { url: URL_APP } });
 
-const commands = (t) => [['add', 'cmdAdd'], ['list', 'cmdList'], ['listpc', 'cmdListPc'], ['backup', 'cmdBackup'], ['stats', 'cmdStats'], ['help', 'cmdHelp']]
+const commands = (t) => [['add', 'cmdAdd'], ['list', 'cmdList'], ['listpc', 'cmdListPc'], ['find', 'cmdFind'], ['backup', 'cmdBackup'], ['stats', 'cmdStats'], ['help', 'cmdHelp']]
   .map(([command, key]) => ({ command, description: t(key) }));
 
 // the command menu and the app button of one chat follow the chosen language

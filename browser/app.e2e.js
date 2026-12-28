@@ -417,6 +417,17 @@ test('AI mode can be turned off on this device: the same question goes to a regu
   await page.locator('#musicClose').tap();
 });
 
+test('search finds a task, and an advance reminder is chosen in the task window', async () => {
+  await page.locator('#searchOpen').tap();
+  await page.locator('#searchText').fill('dish');
+  await page.locator('#searchList button', { hasText: 'Dishes' }).waitFor();
+  await page.locator('#searchClose').tap();
+  await row('Home').locator('.repeat').tap();
+  await page.locator('#early').selectOption('60');
+  await page.locator('#saveDays').tap();
+  await until(() => page.evaluate(() => shownTasks.find((x) => x.name === 'Home').early === 60), 'not saved');
+});
+
 test('no errors on the page', async () => {
   assert.equal(await page.locator('#error').textContent(), '');
   assert.deepEqual(errors, []);

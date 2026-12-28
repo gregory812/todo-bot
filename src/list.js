@@ -64,7 +64,7 @@ function view(user) {
   if (!shifted() && db[user].tasks === current && !('copy' in db[user])) remember(user);
   const day = today();
   const paused = pausedIds(current, day);
-  return { tasks: current.map((t) => ({ id: t.id, name: t.name, daily: t.daily, every: t.every, weekdays: t.weekdays, monthdays: t.monthdays, cooldown: shifted() ? undefined : cooldown(t, day), level: t.level, deferred: paused.has(t.id), date: t.date, time: t.time, note: t.note, done: isDone(t, day) })) };
+  return { tasks: current.map((t) => ({ id: t.id, name: t.name, daily: t.daily, every: t.every, weekdays: t.weekdays, monthdays: t.monthdays, cooldown: shifted() ? undefined : cooldown(t, day), level: t.level, deferred: paused.has(t.id), date: t.date, time: t.time, early: t.early, note: t.note, done: isDone(t, day) })) };
 }
 
 // Undo/redo history, stored in the database so that it survives a restart

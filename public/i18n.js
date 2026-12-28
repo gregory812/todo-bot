@@ -204,6 +204,19 @@
     forwardAsk: ['Добавить это в список дел?', 'Додати це до списку справ?', 'Add this to your tasks?'],
     forwardAdd: ['➕ Сделать делом', '➕ Зробити справою', '➕ Make it a task'],
     forwardGone: ['Исходное сообщение недоступно.', 'Початкове повідомлення недоступне.', 'The original message is not available.'],
+    earlyTitle: ['Напомнить заранее (нужно время)', 'Нагадати заздалегідь (потрібен час)', 'Remind in advance (needs a time)'],
+    before10: ['За 10 минут', 'За 10 хвилин', '10 minutes before'],
+    before60: ['За час', 'За годину', '1 hour before'],
+    before1440: ['За день', 'За день', '1 day before'],
+    early10: ['Через 10 минут', 'Через 10 хвилин', 'In 10 minutes'],
+    early60: ['Через час', 'Через годину', 'In an hour'],
+    early1440: ['Завтра', 'Завтра', 'Tomorrow'],
+    digestTitle: ['Утренняя сводка в чат', 'Ранкове зведення в чат', 'Morning summary in the chat'],
+    search: ['Поиск дел', 'Пошук справ', 'Search tasks'],
+    searchPlaceholder: ['Название или описание', 'Назва або опис', 'Name or description'],
+    findNone: ['Ничего не найдено.', 'Нічого не знайдено.', 'Nothing found.'],
+    findHow: ['Напишите хотя бы две буквы после команды, например: /find хлеб', 'Напишіть принаймні дві літери після команди, наприклад: /find хліб', 'Write at least two letters after the command, for example: /find bread'],
+    cmdFind: ['Найти дело', 'Знайти справу', 'Find a task'],
     cmdList: ['Список для телефона', 'Список для телефона', 'List for phone'],
     cmdListPc: ['Список для ПК', 'Список для ПК', 'List for PC'],
     cmdBackup: ['Прислать бэкап', 'Надіслати резервну копію', 'Send a backup'],
@@ -298,6 +311,7 @@
 <b>Чат</b>
 /add Купить хлеб завтра 18:00 — добавить дело в конец списка. Дата и время необязательны: сегодня, завтра, послезавтра, в пятницу, 25.01
 Перешлите боту сообщение — он предложит сделать его делом. Под напоминанием есть кнопки «Готово», «Через час» и «Завтра»
+/find хлеб — найти дело в списке и в истории (в приложении — кнопка 🔍). Напоминание заранее задаётся в настройках дела, утренняя сводка — в настройках ⚙
 /list или «📱 Список» — дела на сегодня для телефона
 /listpc или «💻 Список» — то же для ПК
 /backup — прислать бэкап (файл JSON без шифрования)
@@ -341,6 +355,7 @@ Ctrl+Enter — подзадача в начало (внизу: в начало)
 <b>Чат</b>
 /add Купити хліб завтра 18:00 — додати справу в кінець списку. Дата й час необовʼязкові: сьогодні, завтра, післязавтра, у пʼятницю, 25.01
 Перешліть боту повідомлення — він запропонує зробити його справою. Під нагадуванням є кнопки «Готово», «Через годину» та «Завтра»
+/find хліб — знайти справу в списку та в історії (у застосунку — кнопка 🔍). Нагадування заздалегідь задається в налаштуваннях справи, ранкове зведення — в налаштуваннях ⚙
 /list або «📱 Список» — справи на сьогодні для телефона
 /listpc або «💻 Список» — те саме для ПК
 /backup — надіслати резервну копію (файл JSON без шифрування)
@@ -384,6 +399,7 @@ Ctrl+Enter — підзавдання на початок (внизу: на по
 <b>Chat</b>
 /add Buy bread tomorrow 18:00 — add a task to the end of the list. The date and time are optional: today, tomorrow, on friday, 25.01
 Forward a message to the bot to make it a task. A reminder has the buttons “Done”, “In an hour” and “Tomorrow”
+/find bread — search the list and the history (the 🔍 button in the app). An advance reminder is set in the task settings, the morning summary in ⚙
 /list or “📱 List” — today’s tasks for a phone
 /listpc or “💻 List” — the same for a PC
 /backup — get a backup (unencrypted JSON file)

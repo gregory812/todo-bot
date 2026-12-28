@@ -153,6 +153,14 @@ test('new user, undo, versions and restore from a backup', async (t) => {
   await chat({ callback_query: { id: '4', from, data: 'forward', message: { message_id: 9, chat: room, reply_to_message: forwarded } } });
   assert.equal(names(await api('list')).filter((x) => x === 'Call the bank').length, 1);
 
+  const found = (await api('search', { text: 'bank', tz: 'UTC' })).found;
+  assert.deepEqual(found.map((x) => [x.name, x.status]), [['Call the bank', 'open']]);
+  await chat({ message: { chat: room, from, text: '/find pill' } });
+  assert.ok(sent.some((m) => m.text?.includes('Pill')));
+  await api('early', { id: pill.id, early: 60 });
+  assert.equal((await task('Pill')).early, 60);
+  assert.equal((await api('settings', { digest: '08:30' })).digest, '08:30');
+
   await chat('backup');
   await api('delete', { id: added.tasks.at(-1).id });
   await chat('file');

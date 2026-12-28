@@ -41,6 +41,8 @@ function fillOptions() {
   $('zoneTint').value = zoneTint;
   $('zoneTint').nextElementSibling.textContent = zoneTint;
   $('notify').checked = notify;
+  const mornings = Array.from({ length: 13 }, (x, i) => `${String(6 + (i >> 1)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`);
+  fill('digest', [['', t('off')], ...mornings.map((time) => [time, time])], digest);
   // the speaker shows whether tips arrive with a sound
   $('tipSound').textContent = tipSound ? '🔊' : '🔇';
   $('tipSound').setAttribute('aria-pressed', tipSound);
@@ -51,6 +53,7 @@ function fillOptions() {
   $('mascot').checked = features.mascot;
 }
 $('lang').onchange = () => send('settings', { lang: $('lang').value });
+$('digest').onchange = () => send('settings', { digest: $('digest').value });
 for (const id of ['keep', 'backup', 'tipEvery', 'tipIdle']) $(id).onchange = () => send('settings', { [id]: +$(id).value });
 $('zoneTint').oninput = () => { $('zoneTint').nextElementSibling.textContent = $('zoneTint').value; };
 $('zoneTint').onchange = () => {
