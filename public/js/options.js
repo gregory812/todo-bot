@@ -51,6 +51,7 @@ function fillOptions() {
   $('pausedButton').checked = features.pausedButton;
   $('grip').checked = features.grip;
   $('mascot').checked = features.mascot;
+  $('tapPlaces').checked = features.tapPlaces;
 }
 $('lang').onchange = () => send('settings', { lang: $('lang').value });
 $('digest').onchange = () => send('settings', { digest: $('digest').value });
@@ -60,7 +61,7 @@ $('zoneTint').onchange = () => {
   zoneTint = +$('zoneTint').value;
   send('settings', { zoneTint });
 };
-for (const id of ['notify', 'fold', 'pausedButton', 'grip', 'mascot']) $(id).onchange = () => send('settings', { [id]: $(id).checked });
+for (const id of ['notify', 'fold', 'pausedButton', 'grip', 'mascot', 'tapPlaces']) $(id).onchange = () => send('settings', { [id]: $(id).checked });
 $('treeStyle').onchange = () => send('settings', { treeStyle: $('treeStyle').value });
 $('tipSound').onclick = async () => {
   await send('settings', { tipSound: !tipSound });

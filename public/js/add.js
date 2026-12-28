@@ -83,7 +83,7 @@ function startDraft(task, sub, atStart) {
 }
 // a tap elsewhere only closes the row, keeping the text if there is any
 document.addEventListener('click', (e) => {
-  if (!draft || draft.li.contains(e.target) || e.target.closest('dialog')) return;
+  if (!draft || draft.li.contains(e.target) || e.target.closest('dialog, li.slot')) return;
   e.preventDefault();
   e.stopPropagation();
   // a "+" must not move, though the row above it goes away; a typed task takes that row's place

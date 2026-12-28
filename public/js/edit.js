@@ -4,8 +4,11 @@ function openEdit(task) {
   $('editFirst').disabled = $('editSub').disabled = task.level >= 3;
   $('editName').value = task.name;
   $('editNote').value = task.note || '';
-  showNote('editNote', task);
+  $('editNote').parentElement.hidden = !task.note; // added in the task settings
   openRow(task);
+  if (!draft?.editor) return;
+  fitNote($('editNote')); // only now is the field on the screen and can be measured
+  if (features.tapPlaces) keepStill(draft.li, () => openSlots(task, null));
 }
 // The fields and buttons of #edit are shown right in the tree, in place of the task's row.
 const PAUSE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>';
@@ -34,6 +37,7 @@ function openRow(task) {
 }
 function closeEdit() {
   if (!draft?.editor) return $('edit').close();
+  closePick(); // the places shown around the editor go with it
   const { li } = draft;
   draft = null;
   $('edit').close();

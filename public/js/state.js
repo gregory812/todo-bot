@@ -119,7 +119,7 @@ function setCheckStyle(name) {
 let notify = true; // reminders in the chat
 let digest = ''; // the time of the morning summary, '' = off
 let music = { styles: [], custom: '' };
-const features = { fold: true, pausedButton: true, grip: true, mascot: false }; // optional functions, switched in the settings
+const features = { fold: true, pausedButton: true, grip: true, mascot: false, tapPlaces: true }; // optional functions, switched in the settings
 let shownTasks = []; // tasks of the last drawn list
 // what is collapsed and whether paused tasks are hidden is remembered on this device
 // Past days, today and future days are folded independently.

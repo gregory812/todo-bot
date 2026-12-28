@@ -207,7 +207,7 @@ function cleanSettings(data) {
   if (Number.isInteger(data.zoneTint) && data.zoneTint >= 0 && data.zoneTint <= 30) out.zoneTint = data.zoneTint;
   // the time of the morning summary, '' = off
   if (data.digest === '' || /^(0[6-9]|1[0-2]):(00|30)$/.test(data.digest)) out.digest = data.digest;
-  for (const flag of ['notify', 'fold', 'pausedButton', 'grip', 'mascot', 'tipSound']) if (typeof data[flag] === 'boolean') out[flag] = data[flag];
+  for (const flag of ['notify', 'fold', 'pausedButton', 'grip', 'mascot', 'tapPlaces', 'tipSound']) if (typeof data[flag] === 'boolean') out[flag] = data[flag];
   // music search: which styles are added to the query, and what the AI is asked
   if (data.music) {
     const { styles, custom, western, useName, instrumental, mood, tab, aiPrompt, aiLength, aiCustom } = data.music;

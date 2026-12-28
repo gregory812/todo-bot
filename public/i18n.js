@@ -54,6 +54,7 @@
     tipsFull: ['Список полон: удалите лишний совет', 'Список повний: видаліть зайву пораду', 'The list is full: delete a tip first'],
     reminders: ['Напоминания в чат', 'Нагадування в чат', 'Reminders in the chat'],
     on: ['Вкл', 'Увімк', 'On'],
+    tapPlacesOption: ['Места новых задач по тапу', 'Місця нових справ за тапом', 'New task places on tap'],
     foldOption: ['Сворачивать подзадачи', 'Згортати підзавдання', 'Collapse subtasks'],
     pausedOption: ['Кнопка скрытия пауз', 'Кнопка приховування пауз', 'Button to hide paused'],
     collapse: ['Свернуть', 'Згорнути', 'Collapse'],

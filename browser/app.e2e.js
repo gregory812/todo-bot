@@ -428,6 +428,34 @@ test('search finds a task, and an advance reminder is chosen in the task window'
   await until(() => page.evaluate(() => shownTasks.find((x) => x.name === 'Home').early === 60), 'not saved');
 });
 
+test('places: a collapsed task stays collapsed; a tap on a name shows them; description only when written', async () => {
+  await page.evaluate(() => send('add', { name: 'Step', sub: true, id: shownTasks.find((x) => x.name === 'Home').id }));
+  await row('Home').locator('.fold').tap();
+  const slots = page.locator('#list li.slot button');
+  await row('Home').locator('.plus').tap();
+  assert.equal(await slots.count(), 3);
+  assert.equal(await row('Home').locator('.fold').getAttribute('aria-expanded'), 'false');
+  await page.keyboard.press('Escape');
+
+  await openEditor('Home');
+  assert.equal(await slots.count(), 3);
+  assert.equal(await page.locator('#editNote').isVisible(), false);
+  await page.locator('#editName').fill('House');
+  await slots.last().tap(); // the editor is saved, the new task is typed
+  await typeTask('Garden');
+  await shows('House');
+
+  await page.evaluate(() => send('rename', { id: shownTasks.find((x) => x.name === 'House').id, name: 'House', note: 'one\ntwo\nthree\nfour\nfive' }));
+  await openEditor('House');
+  assert.ok(await page.locator('#editNote').evaluate((x) => x.scrollHeight <= x.clientHeight && x.clientHeight > 70));
+  await page.locator('#editCancel').tap();
+  assert.equal(await slots.count(), 0);
+  await row('House').locator('.fold').tap();
+  // the following tests expect the old name
+  await page.evaluate(() => send('rename', { id: shownTasks.find((x) => x.name === 'House').id, name: 'Home', note: '' }));
+  await shows('Home');
+});
+
 test('no errors on the page', async () => {
   assert.equal(await page.locator('#error').textContent(), '');
   assert.deepEqual(errors, []);

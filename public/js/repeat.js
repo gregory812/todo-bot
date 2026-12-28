@@ -76,7 +76,6 @@ function openRepeat(task) {
   $('remove').onclick = () => { $('repeat').close(); send('delete', { id: task.id }); };
   $('fullName').value = task.name;
   $('fullNote').value = task.note || '';
-  showNote('fullNote', task);
   $('every').replaceChildren(...[1, 2, 3, 4, 5, 6, 7].map((n) => el('button', {
     textContent: n, onclick: () => setRepeat({ every: n }),
     className: task.daily && !task.weekdays && !task.monthdays && (task.every || 1) === n ? 'active' : '',
@@ -145,6 +144,7 @@ function openRepeat(task) {
   $('dateTitle').textContent = t(offset > 0 ? 'time' : 'dateTime'); // a future day has only the time
   $('repeat').classList.toggle('onlyDelete', offset > 0);
   $('repeat').showModal();
+  fitNote($('fullNote'));
   $('repeat').focus(); // not the name field: the keyboard would cover the settings
 }
 $('noRepeat').onclick = () => setRepeat({});

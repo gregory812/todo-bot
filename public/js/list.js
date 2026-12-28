@@ -97,30 +97,19 @@ for (const id of ['editNote', 'fullNote']) {
         field.style.height = size + 'px';
         field.parentElement.classList.toggle('low', size < 60); // the copy button makes way for the corner
       };
-      handle.onlostpointercapture = () => {
-        handle.onpointermove = null;
-        try { if (field.style.height) localStorage.setItem(`noteHeight:${field.dataset.task}`, parseInt(field.style.height, 10)); } catch {}
-      };
+      handle.onlostpointercapture = () => { handle.onpointermove = null; };
     };
     field.parentElement.append(handle);
   }
-  // an empty description is only a grey plus, which opens the field
-  const add = el('button', { type: 'button', className: 'addNote', textContent: '+', title: t('notePlaceholder') });
-  add.onclick = () => {
-    field.parentElement.classList.remove('empty');
-    field.focus();
-  };
-  field.parentElement.append(add);
+  field.addEventListener('input', () => fitNote(field));
 }
-// shows the description field of a task at the height it was left at on this device
-function showNote(id, task) {
-  const field = $(id);
-  let height = 0;
-  try { height = +localStorage.getItem(`noteHeight:${task.id}`); } catch {}
-  field.dataset.task = task.id;
-  field.style.height = height ? `${height}px` : '';
-  field.parentElement.classList.toggle('low', !!height && height < 60);
-  field.parentElement.classList.toggle('empty', !task.note);
+// the description field is as tall as its text
+function fitNote(field) {
+  if (!field.offsetParent) return;
+  field.style.height = 'auto';
+  const size = Math.min(field.scrollHeight + field.offsetHeight - field.clientHeight, innerHeight * 0.7);
+  field.style.height = size + 'px';
+  field.parentElement.classList.toggle('low', size < 60); // the copy button makes way for the corner
 }
 function toast(text) {
   const note = el('div', { className: 'toast', textContent: text, role: 'status' });
@@ -183,7 +172,7 @@ function render(data) {
     treeStyle = data.treeStyle;
     drawTree();
   }
-  for (const name of ['fold', 'pausedButton', 'grip', 'mascot']) if (data[name] !== undefined) features[name] = data[name];
+  for (const name of ['fold', 'pausedButton', 'grip', 'mascot', 'tapPlaces']) if (data[name] !== undefined) features[name] = data[name];
   if (data.mascot && !calm()) Dancer.load(); // ready before the first checkbox
   if (data.feedback !== undefined) $('feedbackOpen').hidden = !data.feedback;
   if (data.toured === false && !offered) { // first opening: offer the tour once, after the list is drawn

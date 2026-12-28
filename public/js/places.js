@@ -64,15 +64,24 @@ function slot(base, id, sub, atStart, level = base.level + (sub ? 1 : 0)) {
   li.dataset.level = level;
   li.style.paddingLeft = level * 22 + 'px';
   // the same words in every place; a screen reader also names the place
-  const button = el('button', { type: 'button', ariaLabel: `${t('newItem')}: ${t(id)}`, onclick: () => { closePick(); startDraft(base, sub, atStart); } });
+  const button = el('button', { type: 'button', ariaLabel: `${t('newItem')}: ${t(id)}`, onclick: () => choose(li, base, sub, atStart) });
   button.append($(id).querySelector('svg').cloneNode(true), el('span', { textContent: t('newItem') }));
   li.append(button);
   return li;
 }
-// Shows where the new task can go, right in the tree. Without subtasks the start and
+// A place was tapped. An editor that is open at the same time is saved first.
+function choose(place, base, sub, atStart) {
+  if (draft?.editor) {
+    let near = place.previousElementSibling; // the visible task above stays where it is
+    while (near && (!near.dataset.id || near.matches('.editing, .folded'))) near = near.previousElementSibling;
+    keepStill(near, () => { removeSlots(); draft.close(true); });
+  } else closePick();
+  startDraft(base, sub, atStart);
+}
+// Shows where the new task can go, right in the tree. A collapsed task stays collapsed, so
+// all its places stand right under it; the branch opens when a place inside it is chosen. Without subtasks the start and
 // the end are the same place; on the last level only a task next to this one is possible.
 function openSlots(task, anchor) {
-  if (collapsed.delete(task.id)) { saveView(); applyView(); }
   const rows = [...$('list').children].filter((x) => x.dataset.id);
   const i = rows.findIndex((x) => x.dataset.id === task.id);
   if (i < 0) return;
@@ -85,19 +94,17 @@ function openSlots(task, anchor) {
   }
   const below = [...(task.level < 3 ? [slot(task, 'asSub', true, false)] : []), slot(task, 'asTask', false, false)];
   rows[last].after(...below);
-  // then a place next to every task above it, after that task's whole branch
+  // Then a place next to every task above it, but only for those whose branch ends here too.
+  // Inside a list such places would be far below and only confuse.
   let tail = below.at(-1); // the place right after the task
-  let end = last;
   for (let j = i - 1, level = task.level; j >= 0 && level > 0; j--) {
     if (+rows[j].dataset.level >= level) continue;
     level = +rows[j].dataset.level;
-    let stop = end;
-    while (+rows[stop + 1]?.dataset.level > level) stop++;
+    if (+rows[last + 1]?.dataset.level > level) break; // more tasks follow inside this one
     const place = slot(shownTasks.find((x) => x.id === rows[j].dataset.id), 'asTask', false, false);
-    (stop === end ? tail : rows[stop]).after(place); // the same end: the deeper one stays above
+    tail.after(place);
     below.push(place);
     tail = place;
-    end = stop;
   }
   pick = { nodes: [...nodes, ...below], anchor };
   $('list').classList.add('picking');
@@ -144,6 +151,8 @@ function openAllSlots(anchor) {
 // a tap elsewhere (or on the same "+" again) only closes the buttons
 document.addEventListener('click', (e) => {
   if (!pick || pick.nodes.some((node) => node.contains(e.target))) return;
+  // the places around an open editor stay while it is being used
+  if (draft?.editor && (draft.li.contains(e.target) || e.target.closest('dialog'))) return;
   const same = e.target.closest('button') === pick.anchor;
   const otherPlus = !same && e.target.closest('.plus, #add');
   if (otherPlus) return; // another "+" replaces the places with its own at once
