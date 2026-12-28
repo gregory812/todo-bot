@@ -88,7 +88,7 @@ Send `/start`, then open the app with the button next to the message field.
 
 In the app:
 
-- Tap a checkbox to complete a task. Tap a name to edit the name and description or copy their text, pause or delete the task, or find music. The same tap shows where a new task can go around it (can be turned off in `⚙`). A description is added in the task settings; a task without one has no field for it in the editor.
+- Tap a checkbox to complete a task. Tap a name to edit the name and description or copy their text, pause or delete the task, or find music. The same tap shows where a new task can go around it (can be turned off in `⚙`). The `+` next to each task can be hidden there too; one of the two always stays on, and on future days tasks that cannot be edited keep their `+`. A description is added in the task settings; a task without one has no field for it in the editor.
 - The task settings button sets pause, repeat, date and time, and duplicates the task.
 - Drag a task (on a phone, hold first). Zone 1 is the top level, zone 2 the second, the right part places freely; hover over a task to make a subtask.
 - `+` adds a task, `↶ ↷` undo and redo, a swipe on the top panel switches days, a tap on the date opens the calendar, `⚙` opens the settings.
@@ -189,7 +189,7 @@ The database is encrypted with AES-256-GCM, but whoever runs the server can read
 
 В приложении:
 
-- Галочка отмечает дело выполненным. Тап по названию позволяет изменить название и описание или скопировать их текст, поставить дело на паузу, удалить его и найти музыку. Тот же тап показывает, куда рядом можно добавить новое дело (отключается в `⚙`). Описание добавляется в настройках дела; если его нет, поля описания в редакторе тоже нет.
+- Галочка отмечает дело выполненным. Тап по названию позволяет изменить название и описание или скопировать их текст, поставить дело на паузу, удалить его и найти музыку. Тот же тап показывает, куда рядом можно добавить новое дело (отключается в `⚙`). Кнопки `+` у дел там тоже можно скрыть; один из двух способов всегда остаётся включённым, а на будущих днях у нередактируемых дел `+` сохраняется. Описание добавляется в настройках дела; если его нет, поля описания в редакторе тоже нет.
 - Кнопка настроек дела задаёт паузу, повтор, дату и время, а также дублирует дело.
 - Дело можно перетащить (на телефоне сначала удержите). Зона 1 — верхний уровень, зона 2 — второй, правая часть — по месту; наведите на дело, чтобы сделать подзадачу.
 - `+` добавляет дело, `↶ ↷` отменяют и возвращают действие, свайп по верхней панели листает дни, нажатие на дату открывает календарь, `⚙` открывает настройки.

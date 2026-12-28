@@ -15,6 +15,7 @@ const TOUR = [
   [() => $('settings'), 'settings', 'tourOptionsText'],
 ];
 let step = 0;
+let steps = TOUR; // without the steps about what is switched off
 // an empty list gets an example row that exists only on screen
 function demoRow() {
   if (row()()) return;
@@ -28,16 +29,16 @@ function demoRow() {
 }
 function showStep() {
   demoRow();
-  const [target, title, text] = TOUR[step];
+  const [target, title, text] = steps[step];
   const node = target();
   node.scrollIntoView({ block: 'nearest' });
   const r = node.getBoundingClientRect();
   Object.assign($('spot').style, { left: r.left - 4 + 'px', top: r.top - 4 + 'px', width: r.width + 8 + 'px', height: r.height + 8 + 'px' });
   $('tipTitle').textContent = t(title);
   $('tipText').textContent = t(text);
-  $('tipCount').textContent = step + 1 + ' / ' + TOUR.length;
+  $('tipCount').textContent = step + 1 + ' / ' + steps.length;
   $('tourBack').disabled = !step;
-  $('tourNext').textContent = t(step === TOUR.length - 1 ? 'done' : 'next');
+  $('tourNext').textContent = t(step === steps.length - 1 ? 'done' : 'next');
   // the tip goes to the half of the screen away from the element
   const below = r.top + r.height / 2 < innerHeight / 2;
   Object.assign($('tip').style, { top: below ? r.bottom + 14 + 'px' : 'auto', bottom: below ? 'auto' : innerHeight - r.top + 14 + 'px' });
@@ -45,6 +46,7 @@ function showStep() {
 async function startTour() {
   $('options').close();
   if (offset) { offset = 0; await send('list'); } // the tour describes today's view
+  steps = TOUR.filter(([, title]) => features.plus || title !== 'tourPlus');
   step = 0;
   $('tour').showModal();
   showStep();
@@ -77,7 +79,7 @@ $('welcomeYes').onclick = () => { $('welcome').close(); startTour(); };
 // any way of closing the offer (also Esc) means it has been seen
 $('welcome').addEventListener('close', () => send('settings', { toured: true }));
 $('tourNext').onclick = () => {
-  if (step === TOUR.length - 1) return $('tour').close();
+  if (step === steps.length - 1) return $('tour').close();
   step++;
   showStep();
 };

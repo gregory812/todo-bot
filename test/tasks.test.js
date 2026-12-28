@@ -195,6 +195,7 @@ test('only valid settings are taken, under their stored names', () => {
   assert.deepStrictEqual(cleanSettings({ backup: 7, lang: 'en', mascot: true, notify: 'no', checkStyle: 'x' }),
     { backupEvery: 7, lang: 'en', mascot: true });
   assert.deepStrictEqual(cleanSettings({}), {});
+  assert.deepStrictEqual(cleanSettings({ plus: false }), { plus: false });
   assert.strictEqual(cleanSettings({ music: { mood: 'x' } }).music.mood, '');
 });
 

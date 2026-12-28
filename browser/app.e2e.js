@@ -465,6 +465,20 @@ test('settings keep their height when Telegram reports a zero viewport height', 
   await page.evaluate(() => document.documentElement.style.removeProperty('--tg-viewport-stable-height'));
 });
 
+test('the "+" of tasks can be hidden, but never together with the places on tap', async () => {
+  await page.locator('#settings').tap();
+  await page.locator('#plus').tap();
+  await page.locator('#list.noplus').waitFor({ state: 'attached' });
+  await page.locator('#tapPlaces').tap(); // the "+" comes back
+  await page.locator('#list:not(.noplus)').waitFor({ state: 'attached' });
+  assert.equal(await page.locator('#plus').isChecked(), true);
+  await page.locator('#plus').tap(); // and now the places do
+  await page.locator('#list.noplus').waitFor({ state: 'attached' });
+  assert.equal(await page.locator('#tapPlaces').isChecked(), true);
+  await page.locator('#optionsClose').tap();
+  assert.equal(await page.locator('#list .plus:visible').count(), 0);
+});
+
 test('no errors on the page', async () => {
   assert.equal(await page.locator('#error').textContent(), '');
   assert.deepEqual(errors, []);

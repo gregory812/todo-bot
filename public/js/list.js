@@ -111,9 +111,9 @@ function fitNote(field) {
   field.style.height = size + 'px';
   field.parentElement.classList.toggle('low', size < 60); // the copy button makes way for the corner
 }
-function toast(text) {
+function toast(text, parent = document.body) { // inside an open dialog it is not covered by it
   const note = el('div', { className: 'toast', textContent: text, role: 'status' });
-  document.body.append(note);
+  parent.append(note);
   setTimeout(() => note.remove(), 1800);
 }
 // one row of the list of the day "day" (0 = today)
@@ -178,7 +178,7 @@ function render(data) {
     treeStyle = data.treeStyle;
     drawTree();
   }
-  for (const name of ['fold', 'pausedButton', 'grip', 'mascot', 'tapPlaces']) if (data[name] !== undefined) features[name] = data[name];
+  for (const name of ['fold', 'pausedButton', 'grip', 'mascot', 'tapPlaces', 'plus']) if (data[name] !== undefined) features[name] = data[name];
   if (data.mascot && !calm()) Dancer.load(); // ready before the first checkbox
   if (data.feedback !== undefined) $('feedbackOpen').hidden = !data.feedback;
   if (data.toured === false && !offered) { // first opening: offer the tour once, after the list is drawn

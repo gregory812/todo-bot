@@ -14,6 +14,8 @@ function apply(user, data) {
     // a newly chosen time of the summary that has passed today starts from tomorrow
     if (chosen.digest && chosen.digest !== db[user].digest && chosen.digest <= localTime()) db[user].digestDay = today();
     Object.assign(db[user], chosen);
+    // the "+" of a task and the places on tap are never both off: switching one off brings back the other
+    if (db[user].plus === false && db[user].tapPlaces === false) db[user][chosen.plus === false ? 'tapPlaces' : 'plus'] = true;
     // a newly chosen frequency is counted from this moment
     if (chosen.tipEvery !== undefined || chosen.tipIdle !== undefined) db[user].tipSentAt = Date.now();
     // own notes and advice; until the first change the built-in ones are shown

@@ -161,6 +161,13 @@ test('new user, undo, versions and restore from a backup', async (t) => {
   assert.equal((await task('Pill')).early, 60);
   assert.equal((await api('settings', { digest: '08:30' })).digest, '08:30');
 
+  // the "+" of a task and the places on tap cannot both be off
+  const ways = async (data) => { const r = await api('settings', data); return [r.plus, r.tapPlaces]; };
+  assert.deepEqual(await ways({ plus: false }), [false, true]);
+  assert.deepEqual(await ways({ tapPlaces: false }), [true, false]);
+  assert.deepEqual(await ways({ plus: false }), [false, true]);
+  assert.deepEqual(await ways({ plus: true }), [true, true]);
+
   await chat('backup');
   await api('delete', { id: added.tasks.at(-1).id });
   await chat('file');

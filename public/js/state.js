@@ -121,7 +121,7 @@ let digest = ''; // the time of the morning summary, '' = off
 let chatList = 'full'; // the list in the chat: 'full', or 'app' with collapsed tasks
 let sentFolded = '[]'; // the collapsed tasks of today that the server knows
 let music = { styles: [], custom: '' };
-const features = { fold: true, pausedButton: true, grip: true, mascot: false, tapPlaces: true }; // optional functions, switched in the settings
+const features = { fold: true, pausedButton: true, grip: true, mascot: false, tapPlaces: true, plus: true }; // optional functions, switched in the settings
 let shownTasks = []; // tasks of the last drawn list
 // what is collapsed and whether paused tasks are hidden is remembered on this device
 // Past days, today and future days are folded independently.
@@ -162,6 +162,7 @@ const visibleRows = () => [...$('list').children].filter((x) => x.dataset.id && 
 // arranges the rows of a list element; "folded" is the set of collapsed tasks of its day
 function arrange(list, tasks, folded) {
   list.classList.toggle('nogrip', !features.grip);
+  list.classList.toggle('noplus', !features.plus);
   list.classList.toggle('times', showTimes);
   const rows = new Map([...list.children].filter((x) => x.dataset.id).map((x) => [x.dataset.id, x]));
   // the next task blinks only today: past and future days are not for checking off

@@ -53,6 +53,7 @@ function fillOptions() {
   $('grip').checked = features.grip;
   $('mascot').checked = features.mascot;
   $('tapPlaces').checked = features.tapPlaces;
+  $('plus').checked = features.plus;
 }
 $('lang').onchange = () => send('settings', { lang: $('lang').value });
 $('digest').onchange = () => send('settings', { digest: $('digest').value });
@@ -62,7 +63,16 @@ $('zoneTint').onchange = () => {
   zoneTint = +$('zoneTint').value;
   send('settings', { zoneTint });
 };
-for (const id of ['notify', 'fold', 'pausedButton', 'grip', 'mascot', 'tapPlaces']) $(id).onchange = () => send('settings', { [id]: $(id).checked });
+for (const id of ['notify', 'fold', 'pausedButton', 'grip', 'mascot']) $(id).onchange = () => send('settings', { [id]: $(id).checked });
+// one of the two ways to add a task next to another stays on: the server turns on the second one
+for (const [id, other] of [['plus', 'tapPlaces'], ['tapPlaces', 'plus']]) {
+  $(id).onchange = async () => {
+    const forced = !$(id).checked && !features[other];
+    if (!(await send('settings', { [id]: $(id).checked }))) return;
+    $(other).checked = features[other];
+    if (forced) toast(t(`${other}On`), $('options'));
+  };
+}
 $('treeStyle').onchange = () => send('settings', { treeStyle: $('treeStyle').value });
 $('chatList').onchange = () => {
   sentFolded = JSON.stringify([...folds.now]);
