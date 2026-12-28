@@ -14,10 +14,11 @@ function repeatIcon(task) {
     const near = ['dayToday', 'dayTomorrow'][(Date.parse(task.date) - Date.parse(today)) / 86400000];
     if (near) {
       const word = t(near);
-      // a long word is squeezed to the width of the icon
-      const fit = word.length > 5 ? ' textLength="31" lengthAdjust="spacingAndGlyphs"' : '';
-      return svg(`<text class="small" x="16" y="20"${fit}>${word}</text>`
-        + (task.time ? text(task.time, 36, 'time') : ''), task.time ? 40 : 32);
+      // the icon is wider than the others, so that the word stays large
+      const height = task.time ? 40 : 32;
+      return `<svg viewBox="0 0 56 ${height}" style="width:56px;height:${height - 4}px" aria-hidden="true">`
+        + `<text class="near" x="28" y="20">${word}</text>`
+        + (task.time ? `<text class="time" x="28" y="36">${task.time}</text>` : '') + '</svg>';
     }
     const [, month, day] = task.date.split('-').map(Number);
     return svg(text(day, 14, 'day') + text(t('months').split(' ')[month - 1], 24, 'month')
