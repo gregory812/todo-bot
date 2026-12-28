@@ -1,7 +1,7 @@
 // The task list as a chat message
 const { formatter } = require('../dates');
 const { isDone, pausedIds } = require('../tasks');
-const { useZone, currentZone, today, tr } = require('./users');
+const { db, useZone, currentZone, today, tr } = require('./users');
 const { list } = require('./list');
 
 // characters per line in the chat list; lower a value if lines still wrap on that device
@@ -46,26 +46,46 @@ function textList(user, width = PHONE_WIDTH) {
     if (open(tasks[j])) n = j;
   }
 
+  // "as in the app": the subtasks of collapsed tasks are left out, their number stands next to the task
+  const u = db[user];
+  const folded = new Set(u.chatList === 'app' && u.fold !== false ? u.folded : []);
+  let closed; // the row of the collapsed task whose branch we are inside
   const shown = []; // for each level: whether the task on it made it into the list
   const rows = [];
   tasks.forEach((t, i) => {
     const visible = t.done_on >= day ? isDone(t, day) || open(t) : open(t);
     shown.length = t.level;
     shown[t.level] = visible;
+    if (closed && t.level <= closed.level) closed = undefined;
     if (!visible) return;
+    if (closed) {
+      closed.hidden++;
+      if (i === n) closed.next = true; // the collapsed task stands for the next one
+      return;
+    }
     const depth = shown.slice(0, t.level).filter(Boolean).length;
     const done = isDone(t, day);
     // wrap the name by hand, because Telegram has no hanging indent
     const stamp = t.time ? t.time.length + 3 : 0;
     const pieces = wrap(t.name, width - depth * 5, stamp).map((piece) => {
       const text = escape(piece);
-      if (done) return `<s>${text}</s>`;
-      return i === n ? `<b><u>${text}</u></b>` : text;
+      return done ? `<s>${text}</s>` : text;
     });
     // a done task is fully struck through; Telegram cannot strike monospace text, so it is not used
     if (t.time) pieces[0] = done ? `<s>[${t.time}] </s>${pieces[0]}` : `[<code>${t.time}</code>] ${pieces[0]}`;
-    rows.push({ depth, mark: done ? '✅' : i === n ? '👉' : '▫️', pieces });
+    const row = { depth, level: t.level, done, next: i === n, hidden: 0, pieces };
+    rows.push(row);
+    if (folded.has(t.id)) closed = row;
   });
+  for (const row of rows) {
+    const { done, next, hidden, pieces } = row;
+    row.mark = done ? '✅' : next ? '👉' : '▫️';
+    if (next && !done) {
+      // the time in brackets stays as it is, the name is bold
+      row.pieces = pieces.map((x) => x.replace(/^(\[<code>[^<]*<\/code>\] )?(.+)$/, '$1<b><u>$2</u></b>'));
+    }
+    if (hidden) row.pieces[row.pieces.length - 1] += ` ▸${hidden}`;
+  }
   // tree lines: go bottom-up to know whether there are siblings below on each level
   const below = [];
   for (let i = rows.length - 1; i >= 0; i--) {

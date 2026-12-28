@@ -208,6 +208,9 @@ function cleanSettings(data) {
   // the time of the morning summary, '' = off
   if (data.digest === '' || /^(0[6-9]|1[0-2]):(00|30)$/.test(data.digest)) out.digest = data.digest;
   for (const flag of ['notify', 'fold', 'pausedButton', 'grip', 'mascot', 'tapPlaces', 'tipSound']) if (typeof data[flag] === 'boolean') out[flag] = data[flag];
+  if (['full', 'app'].includes(data.chatList)) out.chatList = data.chatList;
+  // the collapsed tasks of today, for the list in the chat
+  if (Array.isArray(data.folded)) out.folded = data.folded.filter((x) => typeof x === 'string' && x.length <= 64).slice(0, 500);
   // music search: which styles are added to the query, and what the AI is asked
   if (data.music) {
     const { styles, custom, western, useName, instrumental, mood, tab, aiPrompt, aiLength, aiCustom } = data.music;
@@ -273,7 +276,7 @@ function cleanPlans(plans) {
       .map((m) => ({ id: m.id, parents: ids(m.parents), after: ids(m.after), before: ids(m.before) }))]));
 }
 
-function applyChange(tasks, { action, id, name, daily, sub, beforeId, parentId, level: wanted, atStart, every, weekdays, monthdays, date, time, note, early }, day, planDate) {
+function applyChange(tasks, { action, id, name, daily, sub, beforeId, parentId, level: wanted, atStart, every, weekdays, monthdays, date, time, note, early }, day, planDate, now) {
   const clean = String(name || '').trim().slice(0, 100);
   const i = tasks.findIndex((t) => t.id === id);
   const task = tasks[i];
@@ -302,11 +305,15 @@ function applyChange(tasks, { action, id, name, daily, sub, beforeId, parentId, 
     if (clean) task.name = clean;
     if (typeof note === 'string') task.note = note.trim().slice(0, 2000);
     const end = i + size(tasks, i);
-    tasks.splice(end, 0, ...tasks.slice(i, end).map((t) => ({ ...t, id: crypto.randomUUID(), done_on: null })));
+    tasks.splice(end, 0, ...tasks.slice(i, end).map((t) => ({ ...t, id: crypto.randomUUID(), done_on: null, done_at: undefined })));
     return;
   }
   if (task) {
-    if (action === 'toggle') task.done_on = isDone(task, day) ? null : day;
+    if (action === 'toggle') {
+      const done = !isDone(task, day);
+      task.done_on = done ? day : null;
+      task.done_at = done ? now : undefined; // the time of day of the check mark
+    }
     if (action === 'rename' && clean) {
       task.name = clean;
       if (typeof note === 'string') task.note = note.trim().slice(0, 2000) || undefined;
@@ -414,7 +421,7 @@ function dueEarly(tasks, day, minutes, late = 10) {
 function copyBlock(source, id) {
   const i = source.findIndex((t) => t.id === id);
   if (i < 0) return [];
-  return source.slice(i, i + size(source, i)).map(({ date, deferred, resumed, since, ...t }) =>
+  return source.slice(i, i + size(source, i)).map(({ date, deferred, resumed, since, done_at, ...t }) =>
     ({ ...t, id: crypto.randomUUID(), level: t.level - source[i].level, done_on: null }));
 }
 

@@ -1,6 +1,6 @@
 // The task list of a user: changes, daily snapshots and the undo history
 const { prune, isDone, pausedIds, applyChange, applyMoves, cooldown } = require('../tasks');
-const { storage, db, save, today, keepDays, dayAt, shifted } = require('./users');
+const { storage, db, save, today, localTime, keepDays, dayAt, shifted } = require('./users');
 
 function list(user) {
   const u = db[user]; // loaded by useZone()
@@ -34,7 +34,7 @@ function mergePlans(user) {
 const futureTasks = (u, day) => applyMoves(prune(structuredClone(u.tasks), day), movesUntil(u, day));
 
 function change(user, data, planDate) {
-  applyChange(list(user), data, today(), planDate);
+  applyChange(list(user), data, today(), planDate, localTime());
   save(user);
   return view(user);
 }
@@ -64,7 +64,7 @@ function view(user) {
   if (!shifted() && db[user].tasks === current && !('copy' in db[user])) remember(user);
   const day = today();
   const paused = pausedIds(current, day);
-  return { tasks: current.map((t) => ({ id: t.id, name: t.name, daily: t.daily, every: t.every, weekdays: t.weekdays, monthdays: t.monthdays, cooldown: shifted() ? undefined : cooldown(t, day), level: t.level, deferred: paused.has(t.id), date: t.date, time: t.time, early: t.early, note: t.note, done: isDone(t, day) })) };
+  return { tasks: current.map((t) => ({ id: t.id, name: t.name, daily: t.daily, every: t.every, weekdays: t.weekdays, monthdays: t.monthdays, cooldown: shifted() ? undefined : cooldown(t, day), level: t.level, deferred: paused.has(t.id), date: t.date, time: t.time, early: t.early, note: t.note, done: isDone(t, day), done_at: isDone(t, day) ? t.done_at : undefined })) };
 }
 
 // Undo/redo history, stored in the database so that it survives a restart

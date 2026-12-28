@@ -37,6 +37,7 @@ function fillOptions() {
     return li;
   }));
   setCheckStyle(checkStyle);
+  fill('chatList', ['full', 'app'].map((v) => [v, t(`chatList_${v}`)]), chatList);
   fill('treeStyle', ['square', 'corner', 'round'].map((v) => [v, t(`tree_${v}`)]), treeStyle);
   $('zoneTint').value = zoneTint;
   $('zoneTint').nextElementSibling.textContent = zoneTint;
@@ -63,6 +64,11 @@ $('zoneTint').onchange = () => {
 };
 for (const id of ['notify', 'fold', 'pausedButton', 'grip', 'mascot', 'tapPlaces']) $(id).onchange = () => send('settings', { [id]: $(id).checked });
 $('treeStyle').onchange = () => send('settings', { treeStyle: $('treeStyle').value });
+$('chatList').onchange = () => {
+  sentFolded = JSON.stringify([...folds.now]);
+  send('settings', { chatList: $('chatList').value, folded: [...folds.now] });
+};
+$('timesToggle').onclick = () => { showTimes = !showTimes; saveView(); applyView(); };
 $('tipSound').onclick = async () => {
   await send('settings', { tipSound: !tipSound });
   $('tipSound').textContent = tipSound ? '🔊' : '🔇';

@@ -118,6 +118,8 @@ function setCheckStyle(name) {
 }
 let notify = true; // reminders in the chat
 let digest = ''; // the time of the morning summary, '' = off
+let chatList = 'full'; // the list in the chat: 'full', or 'app' with collapsed tasks
+let sentFolded = '[]'; // the collapsed tasks of today that the server knows
 let music = { styles: [], custom: '' };
 const features = { fold: true, pausedButton: true, grip: true, mascot: false, tapPlaces: true }; // optional functions, switched in the settings
 let shownTasks = []; // tasks of the last drawn list
@@ -128,6 +130,7 @@ const folds = { past: new Set(), now: new Set(), future: new Set() };
 let collapsed = folds.now; // the set of the day on the screen
 let hidePaused = false;
 let hideUndone = false; // past days only
+let showTimes = false; // done tasks show when they were checked
 try {
   for (const [when, key] of Object.entries(FOLD_KEYS)) {
     // the first time the other days start the same as today
@@ -137,13 +140,21 @@ try {
   collapsed = folds.now;
   hidePaused = localStorage.getItem('hidePaused') === '1';
   hideUndone = localStorage.getItem('hideUndone') === '1';
+  showTimes = localStorage.getItem('showTimes') === '1';
 } catch {}
 function saveView() {
   try {
     for (const [when, key] of Object.entries(FOLD_KEYS)) localStorage.setItem(key, JSON.stringify([...folds[when]]));
     localStorage.setItem('hidePaused', hidePaused ? '1' : '0');
     localStorage.setItem('hideUndone', hideUndone ? '1' : '0');
+    localStorage.setItem('showTimes', showTimes ? '1' : '0');
   } catch {}
+  // the chat list follows what is collapsed in today's list
+  const folded = JSON.stringify([...folds.now]);
+  if (chatList === 'app' && folded !== sentFolded) {
+    sentFolded = folded;
+    send('settings', { folded: [...folds.now] });
+  }
 }
 const visibleRows = () => [...$('list').children].filter((x) => x.dataset.id && !x.classList.contains('folded'));
 
@@ -151,6 +162,7 @@ const visibleRows = () => [...$('list').children].filter((x) => x.dataset.id && 
 // arranges the rows of a list element; "folded" is the set of collapsed tasks of its day
 function arrange(list, tasks, folded) {
   list.classList.toggle('nogrip', !features.grip);
+  list.classList.toggle('times', showTimes);
   const rows = new Map([...list.children].filter((x) => x.dataset.id).map((x) => [x.dataset.id, x]));
   // the next task blinks only today: past and future days are not for checking off
   const next = list.classList.contains('view') ? null : nextTask(tasks);
@@ -211,6 +223,10 @@ function applyView() {
   // only the count is visible, the pause sign is drawn in CSS
   Object.assign($('pausedToggle'), { textContent: paused, title: pausedLabel, ariaLabel: pausedLabel });
   $('pausedToggle').setAttribute('aria-pressed', hidePaused);
+  // the clock swaps the icons of done tasks for the time of their check marks
+  const timesLabel = t(showTimes ? 'hideTimes' : 'showTimes');
+  Object.assign($('timesToggle'), { hidden: !tasks.some((task) => task.done_at), title: timesLabel, ariaLabel: timesLabel });
+  $('timesToggle').setAttribute('aria-pressed', showTimes);
   // one button collapses every branch, or expands all when everything is already collapsed
   const parents = parentIds();
   const allClosed = parents.every((id) => collapsed.has(id));

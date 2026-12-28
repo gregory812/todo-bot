@@ -29,6 +29,7 @@ function makeBackup(user, manual) {
   const settings = {
     backup: p.backup, lang: u.lang, checkStyle: p.checkStyle, treeStyle: u.treeStyle, notify: p.notify, fold: p.fold,
     zoneTint: p.zoneTint, digest: u.digest, pausedButton: p.pausedButton, grip: p.grip, mascot: p.mascot, tapPlaces: p.tapPlaces, music: p.music,
+    chatList: p.chatList,
     tipEvery: u.tipEvery, tipIdle: u.tipIdle, tipSound: u.tipSound, // only when chosen by the user
   };
   const hash = crypto.createHash('sha256').update(JSON.stringify([tasks, u.tips, settings, u.plans])).digest('hex');
@@ -85,6 +86,7 @@ function cleanTasks(tasks) {
       level: [1, 2, 3].includes(t.level) ? t.level : 0,
       daily: t.daily === true,
       done_on: day(t.done_on) || null,
+      done_at: match(t.done_at, /^\d{2}:\d{2}$/),
       deferred: t.deferred === true || undefined,
       resumed: day(t.resumed),
       since: day(t.since),

@@ -348,3 +348,13 @@ li button.fold{min-width:28px;white-space:nowrap}
 .statsLine span{color:var(--mute)}
 .statsLine b{color:var(--text)}
 @media (prefers-reduced-motion:reduce){.statsBarFill{transition:none}}
+/* buttons of different heights in one line of a window: their labels stand level */
+dialog .row{align-items:center}
+/* the time of the check mark takes the place of the icon of a done task */
+.repeat .doneAt{display:none;font:600 12px system-ui,sans-serif;color:var(--text)}
+#list.times li.done>.repeat.timed{opacity:1;filter:none}
+#list.times li.done>.repeat.timed>svg{display:none}
+#list.times li.done>.repeat.timed>.doneAt{display:inline}
+#timesToggle{min-width:34px;height:30px;padding:0;border:1px solid var(--line);border-radius:8px;font-size:14px}
+#timesToggle[hidden]{display:none}
+#timesToggle[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}

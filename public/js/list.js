@@ -148,6 +148,10 @@ function buildRow(task, day, list) {
   // a past day is read-only, but its tasks can be copied to today
   const copy = day < 0 && el('button', { className: 'copy', textContent: '⧉', title: t('copyToday'), ariaLabel: t('copyToday'),
     onclick: async () => { await send('copy', { id: task.id }); toast(t('copied')); } });
+  if (task.done_at) {
+    kind.classList.add('timed');
+    kind.append(el('span', { className: 'doneAt', textContent: task.done_at }));
+  }
   li.append(guard, name, grip, kind, copy || plus);
   return li;
 }
@@ -160,6 +164,8 @@ function render(data) {
   if (data.backup !== undefined) backup = data.backup;
   if (data.notify !== undefined) notify = data.notify;
   if (data.digest !== undefined) digest = data.digest;
+  if (data.chatList !== undefined) chatList = data.chatList;
+  if (data.folded !== undefined) sentFolded = JSON.stringify(data.folded);
   if (data.build) $('build').textContent = 'build ' + data.build;
   if (data.music !== undefined) music = data.music;
   if (data.tips !== undefined) tips = data.tips;
