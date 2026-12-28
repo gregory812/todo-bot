@@ -86,9 +86,9 @@ li.deferred>.name{font-style:italic}
 .choices button.active{background:#1f9d55;border-color:#1f9d55;color:#fff}
 #monthBox{margin-top:12px}
 #monthBox small{display:block;margin-top:6px;color:var(--mute)}
-/* the wait of a repeating task: it stays visible on a done or waiting row */
-.repeat svg .cool{fill:#1f9d55;fill-opacity:.4;stroke:none}
-li.done>.repeat.on.cooling,li.deferred>.repeat.cooling{opacity:.85;filter:none}
+/* the wait of a repeating task: the icon is as dim as on a paused one, so the sector is denser */
+.repeat svg .cool{fill:#1f9d55;fill-opacity:.7;stroke:none}
+li.done>.repeat.on.cooling{opacity:.45}
 #repeat p{margin:12px 0 6px}
 .repeat text.small{font-size:8px}
 #saveDays:disabled{opacity:.35}
