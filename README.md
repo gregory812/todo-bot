@@ -63,7 +63,7 @@ A personal to-do list in Telegram: a Mini App plus chat commands. Plain Node.js,
 - **Update:** stop the bot, replace the code, start it again. Keep `config.json` and `tasks.db*`.
 - **Server backup:** stop the bot and copy `tasks.db*`. Keep a copy of `DATA_KEY` somewhere else: without it the database cannot be read.
 - **Lost key:** stop the bot, move `tasks.db*` aside (do not delete), set a new key and start. Users restore their data by sending the bot their last backup file.
-- **Mascot:** the model is `public/mascot.glb` (animations from [Mixamo](https://www.mixamo.com/)). Without it a built-in figure dances. The server downloads the three.js files into `public/vendor/` on its first start and serves them itself.
+- **Mascot:** the model is `public/mascot.glb` (animations from [Mixamo](https://www.mixamo.com/)). Without it a built-in figure dances. The three.js files are kept in `public/vendor/`.
 - **Deployed version:** after an update restart the server and compare the build number in the settings (⚙) with `git log -1 --oneline`.
 - **Code:** `server.js` starts the bot; the server modules are in `src/`, the Mini App is in `public/`.
 - **Tests:** `npm test`
@@ -164,7 +164,7 @@ The database is encrypted with AES-256-GCM, but whoever runs the server can read
 - **Обновление:** остановите бота, замените код и запустите снова. `config.json` и `tasks.db*` не трогайте.
 - **Копия на сервере:** остановите бота и скопируйте `tasks.db*`. Копию `DATA_KEY` храните отдельно: без него базу не прочитать.
 - **Потерян ключ:** остановите бота, перенесите `tasks.db*` в другое место (не удаляйте), задайте новый ключ и запустите. Пользователи восстанавливают данные, отправив боту последний файл бэкапа.
-- **Маскот:** модель лежит в `public/mascot.glb` (анимации из [Mixamo](https://www.mixamo.com/)). Без неё танцует встроенная фигурка. Файлы three.js сервер скачивает в `public/vendor/` при первом запуске и дальше раздаёт сам.
+- **Маскот:** модель лежит в `public/mascot.glb` (анимации из [Mixamo](https://www.mixamo.com/)). Без неё танцует встроенная фигурка. Файлы three.js лежат в `public/vendor/`.
 - **Запущенная версия:** после обновления перезапустите сервер и сравните номер сборки в настройках (⚙) с `git log -1 --oneline`.
 - **Код:** `server.js` запускает бота; модули сервера лежат в `src/`, Mini App — в `public/`.
 - **Тесты:** `npm test`

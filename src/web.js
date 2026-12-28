@@ -13,7 +13,6 @@ const { setChatLang, enqueue } = require('./telegram');
 const { seen, reportNewUser, userStatsData } = require('./stats');
 const { sendFeedback } = require('./feedback');
 const { searchTasks } = require('./search');
-const { VENDOR, serveVendor, downloadVendor } = require('./vendor');
 
 // Make sure the request really comes from Telegram
 function userFrom(initData) {
@@ -35,16 +34,17 @@ function userFrom(initData) {
 const TYPES = { css: 'text/css', js: 'text/javascript' };
 
 const ASSETS = new Set(['/i18n.js', '/dancer.js',
-  ...Object.keys(TYPES).flatMap((dir) => fs.readdirSync(file('public/' + dir)).map((name) => `/${dir}/${name}`))]);
+  ...['css', 'js', 'vendor'].flatMap((dir) => fs.readdirSync(file('public/' + dir)).map((name) => `/${dir}/${name}`))]);
 
-const server = () => http.createServer((req, res) => {
+const startWeb = () => http.createServer((req, res) => {
   const asset = req.url.split('?')[0];
   if (req.method === 'GET' && ASSETS.has(asset)) {
-    // no-cache: after an update the page must not run with files of the previous version
-    res.writeHead(200, { 'Content-Type': `${TYPES[asset.split('.').pop()]}; charset=utf-8`, 'Cache-Control': 'no-cache' });
+    // no-cache: after an update the page must not run with files of the previous version;
+    // a library has its version in the name, so the browser may keep it
+    const cache = asset.startsWith('/vendor/') ? 'max-age=31536000, immutable' : 'no-cache';
+    res.writeHead(200, { 'Content-Type': `${TYPES[asset.split('.').pop()]}; charset=utf-8`, 'Cache-Control': cache });
     return fs.createReadStream(file('public' + asset)).pipe(res);
   }
-  if (req.method === 'GET' && Object.hasOwn(VENDOR, asset)) return serveVendor(asset, res);
   // the optional mascot model is a local file that is not kept in the repository
   if (req.method === 'GET' && req.url.split('?')[0] === '/mascot.glb') {
     const model = file('public/mascot.glb');
@@ -105,10 +105,5 @@ const server = () => http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   fs.createReadStream(file('public/index.html')).pipe(res);
 }).listen(PORT, () => console.log(`Сервер запущен, порт ${PORT}, сборка ${BUILD}`));
-
-function startWeb() {
-  downloadVendor(); // in the background: the server does not wait for it
-  return server();
-}
 
 module.exports = { startWeb };

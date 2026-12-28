@@ -63,6 +63,7 @@ test('new user, undo, versions and restore from a backup', async (t) => {
   const page = await (await fetch(`http://localhost:${PORT}/`)).text();
   const assets = [...page.matchAll(/(?:src|href)="(\/[^"]+)"/g)].map((m) => m[1]);
   assert.ok(assets.length > 2);
+  assets.push('/vendor/three-r128.min.js', '/vendor/GLTFLoader-r128.js'); // loaded later, by the mascot
   for (const asset of assets) {
     const r = await fetch(`http://localhost:${PORT}${asset}`);
     const type = asset.endsWith('.css') ? 'text/css' : 'text/javascript';
