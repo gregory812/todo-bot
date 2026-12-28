@@ -40,7 +40,10 @@ function fillOptions() {
   $('zoneTint').value = zoneTint;
   $('zoneTint').nextElementSibling.textContent = zoneTint;
   $('notify').checked = notify;
-  $('tipSound').checked = tipSound;
+  // the speaker shows whether tips arrive with a sound
+  $('tipSound').textContent = tipSound ? '🔊' : '🔇';
+  $('tipSound').setAttribute('aria-pressed', tipSound);
+  $('tipSound').ariaLabel = $('tipSound').title = t('tipSoundOption');
   $('fold').checked = features.fold;
   $('pausedButton').checked = features.pausedButton;
   $('grip').checked = features.grip;
@@ -53,7 +56,12 @@ $('zoneTint').onchange = () => {
   zoneTint = +$('zoneTint').value;
   send('settings', { zoneTint });
 };
-for (const id of ['notify', 'tipSound', 'fold', 'pausedButton', 'grip', 'mascot']) $(id).onchange = () => send('settings', { [id]: $(id).checked });
+for (const id of ['notify', 'fold', 'pausedButton', 'grip', 'mascot']) $(id).onchange = () => send('settings', { [id]: $(id).checked });
+$('tipSound').onclick = async () => {
+  await send('settings', { tipSound: !tipSound });
+  $('tipSound').textContent = tipSound ? '🔊' : '🔇';
+  $('tipSound').setAttribute('aria-pressed', tipSound);
+};
 $('settings').onclick = () => { fillOptions(); $('options').showModal(); };
 $('foldAll').onclick = () => {
   const parents = parentIds();

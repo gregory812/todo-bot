@@ -196,23 +196,28 @@ footer .row{gap:8px}
 #edit #editRemove{height:36px;border-radius:8px}
 #tipsOpen{min-width:34px;height:30px;border:1px solid var(--line);border-radius:8px}
 #tipList{max-height:45dvh;overflow-y:auto;margin:0 0 8px;padding:0;list-style:none}
-#tipList li{display:flex;align-items:flex-start;gap:8px;padding:6px 0}
+/* the buttons sit near the edges of the window, leaving more room for the text */
+#tipList{margin-left:-10px;margin-right:-10px}
+#tipList li{display:flex;align-items:flex-start;gap:2px;padding:6px 0}
 #tipList span{flex:1;white-space:pre-wrap;overflow-wrap:anywhere}
-#tipList button{flex:none;color:var(--mute)}
+#tipList button{flex:none;min-width:26px;padding:0;color:var(--mute)}
 /* the handle does not scroll the list: a finger on it drags the tip */
-#tipList button.handle{touch-action:none;cursor:grab;font-size:18px;min-width:30px;user-select:none;-webkit-user-select:none}
+#tipList button.handle{touch-action:none;cursor:grab;font-size:18px;user-select:none;-webkit-user-select:none}
 /* the place where the carried tip will land */
 #tipList li.moving{border:2px dashed #2eb667;border-radius:10px;background:rgba(46,182,103,.12)}
 #tipList li.moving>*{visibility:hidden}
-li.tipGhost{position:fixed;z-index:10;margin:0;padding:6px 0;align-items:flex-start;pointer-events:none;border-radius:10px;
+li.tipGhost{position:fixed;z-index:10;margin:0;gap:2px;padding:6px 0;align-items:flex-start;pointer-events:none;border-radius:10px;
   transform:rotate(2deg) scale(1.03);box-shadow:0 14px 32px rgba(0,0,0,.3)}
 li.tipGhost>span{flex:1;white-space:pre-wrap;overflow-wrap:anywhere}
-li.tipGhost>button{flex:none;color:var(--mute)}
-li.tipGhost>.handle{min-width:30px;font-size:18px}
+li.tipGhost>button{flex:none;min-width:26px;padding:0;color:var(--mute)}
+li.tipGhost>.handle{font-size:18px}
 #tipNew{box-sizing:border-box;width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);resize:vertical}
 .opt{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px}
 .opt select{flex:none;max-width:55%;font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text)}
 dialog .opt input[type=checkbox]{padding:0;flex:none}
+/* the sound switch of the chat advice stands next to its frequency */
+#tipSound{flex:none;margin-left:auto;min-width:36px;height:32px;padding:0;border:1px solid var(--line);border-radius:8px}
+#tipSound[aria-pressed=true]{border-color:#2eb667;background:rgba(46,182,103,.12)}
 .hint{margin:0;color:var(--mute);font-size:12px}
 #options details{margin-top:6px}
 #options summary{cursor:pointer;min-height:28px}

@@ -25,7 +25,11 @@ function keepStill(row, change) {
   change();
   // the list may have been drawn anew meanwhile
   const now = row.isConnected ? row : [...$('list').children].find((x) => x.dataset.id === row.dataset.id);
-  if (now) scrollBy(0, now.getBoundingClientRect().top - was);
+  if (!now) return;
+  const moved = now.getBoundingClientRect().top - was;
+  // a short list gets the room it needs to scroll that far
+  if (moved > 0) document.body.style.minHeight = scrollY + moved + innerHeight + 'px';
+  scrollBy(0, moved);
 }
 // the task in the middle of the screen, where the tree is usually worked on
 function middleRow() {
@@ -33,6 +37,15 @@ function middleRow() {
   const middle = (top + document.querySelector('footer').getBoundingClientRect().top) / 2;
   const away = (row) => { const r = row.getBoundingClientRect(); return Math.abs((r.top + r.bottom) / 2 - middle); };
   return visibleRows().sort((a, b) => away(a) - away(b))[0];
+}
+// The row that the "+" of the bottom panel keeps in place: the first task while the start
+// of the list is on the screen, otherwise the one in the middle.
+function anchorRow() {
+  const top = Math.max(document.querySelector('.head').getBoundingClientRect().bottom, 0);
+  const first = visibleRows()[0];
+  if (!first) return first;
+  const r = first.getBoundingClientRect();
+  return (r.top + r.bottom) / 2 > top ? first : middleRow();
 }
 function removeSlots() {
   if (!pick) return;
@@ -43,7 +56,7 @@ function removeSlots() {
   drawTree(); // the tree lines went through the places
 }
 function closePick(row) {
-  if (pick) keepStill(row || middleRow(), removeSlots);
+  if (pick) keepStill(row || anchorRow(), removeSlots);
 }
 // a row of the given task's place: next to it (sub = false) or inside it
 function slot(base, id, sub, atStart, level = base.level + (sub ? 1 : 0)) {
@@ -92,8 +105,8 @@ function openSlots(task, anchor) {
 }
 function openPick(task, anchor) {
   // one step from the old places to the new ones: the row of the tapped "+" does not move,
-  // and after the "+" of the bottom panel the middle one
-  keepStill(task ? anchor.closest('li') : middleRow(), () => {
+  // and after the "+" of the bottom panel the anchor row
+  keepStill(task ? anchor.closest('li') : anchorRow(), () => {
     removeSlots();
     if (task) openSlots(task, anchor);
     else openAllSlots(anchor);

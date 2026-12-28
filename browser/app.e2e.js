@@ -284,6 +284,17 @@ test('a task never moves when its "+" is tapped', async () => {
   assert.equal(await page.locator('#list li.editor').count(), 0);
 });
 
+test('the first task stays when places are shown at the start of the list', async () => {
+  await page.evaluate(() => scrollTo(0, 0));
+  const first = page.locator('#list li[data-id]').first();
+  const was = (await first.boundingBox()).y;
+  for (let i = 0; i < 2; i++) { // shows the places, then closes them
+    await page.locator('#add').tap();
+    await page.waitForTimeout(100);
+    assert.ok(Math.abs((await first.boundingBox()).y - was) < 3, 'the first task has moved');
+  }
+});
+
 test('no errors on the page', async () => {
   assert.equal(await page.locator('#error').textContent(), '');
   assert.deepEqual(errors, []);

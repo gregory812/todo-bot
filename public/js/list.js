@@ -1,5 +1,6 @@
 // Drawing the task list
 // Lines showing the group structure
+const RADIUS = 8; // of the lower corners of the tree lines
 function drawTree(list = $('list')) {
   const rows = [...list.children].filter((x) => x.dataset.level !== undefined && !x.matches('.folded, .editing'));
   const open = []; // open[n]: there is another level-n task below in the same group
@@ -9,14 +10,22 @@ function drawTree(list = $('list')) {
     const level = +rows[i].dataset.level;
     const layers = [];
     // the lines meet a row in its middle, and the tall editor at its name field
-    const mid = rows[i].classList.contains('editor') ? '33px' : '50%';
+    const tall = rows[i].classList.contains('editor');
+    const mid = tall ? '33px' : '50%';
     const line = (x, y, w, h) =>
       layers.push(`linear-gradient(var(--tree),var(--tree)) ${x}px ${y}/${w} ${h} no-repeat`);
     for (let n = 1; n < level; n++) if (open[n]) line((n - 1) * 22 + 10, '0', width, '100%');
     if (level > 0) {
       const x = (level - 1) * 22 + 10;
-      line(x, '0', width, open[level] ? '100%' : mid); // line down from the parent
-      line(x, mid, '11px', width);                       // turn towards the checkbox
+      // the vertical line ends where the curve begins, unless more tasks follow below
+      const w = parseFloat(width);
+      const end = tall ? `${33 + w - RADIUS}px` : `calc(50% + ${w / 2 - RADIUS}px)`;
+      line(x, '0', width, open[level] ? '100%' : end); // line down from the parent
+      // a rounded turn towards the checkbox: a quarter of a ring
+      const top = tall ? end : `calc(50% + ${(w - RADIUS) / 2}px)`;
+      layers.push(`radial-gradient(circle at 100% 0, transparent ${RADIUS - w - 0.5}px, var(--tree) ${RADIUS - w}px, `
+        + `var(--tree) ${RADIUS - 0.5}px, transparent ${RADIUS}px) ${x}px ${top}/${RADIUS}px ${RADIUS}px no-repeat`);
+      line(x + RADIUS, mid, `${11 - RADIUS}px`, width);
     }
     if (below > level) line(level * 22 + 10, '100%', width, 'calc(50% - 12px)');
     rows[i].style.background = layers.join(',');
