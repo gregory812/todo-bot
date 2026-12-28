@@ -317,7 +317,8 @@ function applyChange(tasks, { action, id, name, daily, sub, beforeId, parentId, 
       const deferred = !pausedIds(tasks, day).has(task.id);
       for (const t of tasks.slice(i, i + size(tasks, i))) {
         t.deferred = deferred;
-        if (!deferred && t.date > day) delete t.date; // "play" cancels waiting for the date
+        // "play" cancels waiting for the date of the tapped task only: subtasks may be planned ahead
+        if (!deferred && t === task && t.date > day) delete t.date;
         if (!deferred) t.resumed = day; // and wakes a weekday task for today
         else delete t.resumed;
       }

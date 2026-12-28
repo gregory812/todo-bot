@@ -116,9 +116,13 @@ test('defer pauses a group and the second call resumes it', () => {
   run(tasks, { action: 'defer', id: 'a' });
   assert.deepEqual(tasks.map((t) => !!t.deferred), [true, true, true, false]);
   run(tasks, { action: 'defer', id: 'a' });
-  assert.equal(pausedIds(tasks, DAY).size, 0);
-  assert.equal(tasks[2].date, undefined);
+  // the planned subtask keeps its date and goes on waiting
+  assert.deepEqual([...pausedIds(tasks, DAY)], ['c']);
+  assert.equal(tasks[2].date, TOMORROW);
   assert.equal(tasks[0].resumed, DAY);
+  run(tasks, { action: 'defer', id: 'c' }); // "play" on the task itself starts it now
+  assert.equal(tasks[2].date, undefined);
+  assert.equal(pausedIds(tasks, DAY).size, 0);
 });
 
 test('schedule: a date replaces repetition, bad values are dropped', () => {
