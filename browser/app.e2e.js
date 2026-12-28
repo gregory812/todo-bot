@@ -384,6 +384,18 @@ test('monthly repeat: chosen in the task window, the wait is drawn after complet
   await until(async () => !!(await task.locator('.repeat.cooling .cool').getAttribute('d').catch(() => '')), 'no sector');
 });
 
+test('AI help: the task and the question go to the AI mode of Google', async () => {
+  await page.evaluate(() => { Telegram.WebApp.openLink = (url) => { window.opened = url; }; });
+  await openEditor('Home');
+  await page.locator('#aiFind').tap();
+  await page.locator('#aiPrompt').selectOption('aiSteps');
+  await page.locator('#aiGo').tap();
+  const url = new URL(await page.evaluate(() => window.opened));
+  assert.equal(url.host, 'www.google.com');
+  assert.equal(url.searchParams.get('udm'), '50');
+  assert.match(url.searchParams.get('q'), /«Home»/);
+});
+
 test('no errors on the page', async () => {
   assert.equal(await page.locator('#error').textContent(), '');
   assert.deepEqual(errors, []);

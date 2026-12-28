@@ -154,7 +154,7 @@ footer .add:disabled{opacity:.3}
 #repeat .row.bar{gap:5px}
 #repeat .row.bar>button{flex:1 1 0;min-width:0;height:38px;margin:0;padding:0;border-radius:8px;font-size:18px}
 #repeat .row.bar>button[hidden]{display:none}
-#repeat .row.bar>#duplicate,#repeat .row.bar>#fullMusic{border:1px solid var(--line);background:none;color:var(--accent)}
+#repeat .row.bar>#duplicate,#repeat .row.bar>#fullMusic,#repeat .row.bar>#fullAi{border:1px solid var(--line);background:none;color:var(--accent)}
 /* repeat, date and time info is always muted */
 .repeat.on{opacity:.45}
 li.done>.repeat.on{opacity:.3}
@@ -185,8 +185,13 @@ footer .row{gap:8px}
   border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}
 #editCancel{flex:1}
 #edit .tools{display:flex;gap:8px;margin:4px 0}
-#musicFind{min-width:44px;border:1px solid var(--line);border-radius:8px}
-#musicFind[hidden]{display:none}
+#musicFind,#aiFind{min-width:44px;border:1px solid var(--line);border-radius:8px}
+#musicFind[hidden],#aiFind[hidden]{display:none}
+.tabs{display:flex;gap:8px;margin-bottom:8px}
+.tabs button{flex:1;border:1px solid var(--line);border-radius:10px}
+.tabs button[aria-pressed=true]{border-color:#2eb667;background:rgba(46,182,103,.12);color:var(--text)}
+#aiCustom{box-sizing:border-box;width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);resize:vertical}
+#musicDialog .add[hidden]{display:none}
 #musicStyleList .choices{grid-template-columns:repeat(3,1fr);margin:4px 0 8px}
 #musicDialog{margin:auto;max-height:min(88dvh,calc(var(--tg-viewport-stable-height,100dvh) - 32px));overflow-y:auto;padding-bottom:0}
 #musicDialog .row{position:sticky;bottom:0;margin-top:8px;padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));background:inherit}
@@ -248,7 +253,7 @@ li.folded{display:none}
 #repeat{overflow-y:auto}
 #repeat input[id=fullName],#repeat textarea{box-sizing:border-box;width:100%;font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}
 #repeat textarea{margin-top:6px;resize:vertical}
-#fullMusic[hidden]{display:none}
+#fullMusic[hidden],#fullAi[hidden]{display:none}
 li button.fold{min-width:28px;white-space:nowrap}
 #options{margin:auto;max-height:min(96dvh,calc(var(--tg-viewport-stable-height,100dvh) - 16px));overflow-y:auto;padding-bottom:0}
 /* the buttons stay at the bottom while the settings scroll */

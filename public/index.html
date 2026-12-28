@@ -50,6 +50,7 @@
     <button class="add" id="duplicate" data-tl="duplicate">⧉</button>
     <button class="add" id="defer"></button>
     <button class="add" id="fullMusic" data-tl="musicFind">🎵</button>
+    <button class="add" id="fullAi" data-tl="aiFind">✨</button>
     <button class="add danger" id="remove" data-tl="remove" title="Удалить" aria-label="Удалить"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 3h4M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
     <button class="add" id="noRepeat" data-tl="disable">⊘</button>
   </div>
@@ -121,6 +122,8 @@
 </dialog>
 
 <dialog id="musicDialog">
+  <div class="tabs"><button type="button" id="tabMusic">🎵 <span data-t="tabMusic"></span></button><button type="button" id="tabAi">✨ <span data-t="tabAi"></span></button></div>
+  <div id="musicPanel">
   <label class="opt"><span data-t="musicButton"></span><input type="checkbox" id="musicOn"></label>
   <label class="opt"><span data-t="musicAsk"></span><input type="checkbox" id="musicAsk"></label>
   <label class="opt"><span data-t="musicUseName"></span><input type="checkbox" id="musicUseName"></label>
@@ -131,7 +134,14 @@
   <div id="musicStyleList"></div>
   <input id="musicCustom" data-tp="musicCustom" maxlength="60">
   <p class="hint" data-t="musicHint"></p>
-  <div class="row"><button class="add" id="musicGo" data-t="musicSearch" hidden></button><button id="musicClose" data-t="close"></button></div>
+  </div>
+  <div id="aiPanel" hidden>
+  <label class="opt"><span data-t="aiButton"></span><input type="checkbox" id="aiOn"></label>
+  <label class="opt"><span data-t="aiAsk"></span><select id="aiPrompt"></select></label>
+  <textarea id="aiCustom" data-tp="aiCustom" maxlength="200" rows="2"></textarea>
+  <p class="hint" data-t="aiHint"></p>
+  </div>
+  <div class="row"><button class="add" id="musicGo" data-t="musicSearch" hidden></button><button class="add" id="aiGo" data-t="aiGo" hidden></button><button id="musicClose" data-t="close"></button></div>
 </dialog>
 <dialog id="edit">
   <span class="field"><input id="editName" data-tp="title" placeholder="Название" maxlength="100"><button type="button" class="copyText" data-for="editName" data-tl="copyText">⧉</button></span>
@@ -144,6 +154,7 @@
   <div class="tools">
     <button class="add" id="editPause"></button>
     <button id="musicFind" data-tl="musicFind">🎵</button>
+    <button id="aiFind" data-tl="aiFind">✨</button>
     <button class="add danger" id="editRemove" data-tl="remove" title="Удалить" aria-label="Удалить"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 3h4M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
   </div>
   <div class="row">

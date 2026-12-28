@@ -1,11 +1,8 @@
-// Music search for a task
+// Music search and AI help for a task
 // music for a task: a search in YouTube Music by the task name and the chosen styles
-const MUSIC_STYLES = {
-  groupFocus: ['Lo-fi', 'Chillhop', 'Classical', 'Piano', 'Jazz', 'Ambient', 'Post-rock', 'Soundtrack'],
-  groupActive: ['Rock', 'Pop', 'Electronic', 'Hip-hop', 'House', 'Drum and Bass', 'Funk', 'Disco', 'Metal'],
-  groupRest: ['Chillout', 'Bossa Nova', 'Acoustic', 'New Age'],
-  groupMood: ['Indie', 'Soul', 'Blues', 'Synthwave', 'Reggae', '80s'],
-};
+const MUSIC_STYLES = ['Pop', 'Rock', 'Hip-hop', 'Electronic', 'Lo-fi', 'Classical', 'Jazz', 'Chillout', 'Soundtrack'];
+// what the AI is asked about a task; the texts are in i18n.js
+const AI_PROMPTS = ['aiAdvice', 'aiSteps', 'aiIdeas'];
 const MUSIC_MOODS = ['energetic', 'calm', 'focus', 'happy', 'motivational', 'workout', 'relaxing', 'sleep', 'morning', 'epic'];
 const MUSIC_FLAGS = [['musicAsk', 'ask'], ['musicUseName', 'useName'], ['musicWestern', 'western'], ['musicInstrumental', 'instrumental']];
 const saveMusic = (change) => {
@@ -20,27 +17,39 @@ function fillMusic() {
   }));
   $('musicOn').checked = music.on;
   $('musicCustom').value = music.custom;
-  $('musicStyleList').replaceChildren(...Object.entries(MUSIC_STYLES).map(([group, styles]) => {
-    const chosen = styles.filter((x) => music.styles.includes(x)).length;
-    const grid = el('div', { className: 'choices' });
-    grid.append(...styles.map((style) => {
-      const on = music.styles.includes(style);
-      return el('button', { textContent: style, className: on ? 'active' : '', ariaPressed: String(on), onclick: () => {
-        saveMusic({ styles: on ? music.styles.filter((x) => x !== style) : [...music.styles, style] });
-        fillMusic();
-      } });
-    }));
-    const box = el('div');
-    box.append(el('p', { className: 'title', textContent: t(group) + (chosen ? ` (${chosen})` : '') }), grid);
-    return box;
+  const grid = el('div', { className: 'choices' });
+  grid.append(...MUSIC_STYLES.map((style) => {
+    const on = music.styles.includes(style);
+    return el('button', { textContent: style, className: on ? 'active' : '', ariaPressed: String(on), onclick: () => {
+      saveMusic({ styles: on ? music.styles.filter((x) => x !== style) : [...music.styles, style] });
+      fillMusic();
+    } });
   }));
+  $('musicStyleList').replaceChildren(grid);
+  $('aiOn').checked = music.ai !== false;
+  $('aiPrompt').replaceChildren(...AI_PROMPTS.map((value) =>
+    el('option', { value, textContent: t(value + 'Name'), selected: value === (music.aiPrompt || AI_PROMPTS[0]) })));
+  $('aiCustom').value = music.aiCustom || '';
+}
+// the window has two pages; the button at the bottom searches on the open one
+let searching = false;
+function showTab(ai) {
+  $('musicPanel').hidden = ai;
+  $('aiPanel').hidden = !ai;
+  $('tabMusic').setAttribute('aria-pressed', !ai);
+  $('tabAi').setAttribute('aria-pressed', ai);
+  $('musicGo').hidden = !searching || ai;
+  $('aiGo').hidden = !searching || !ai;
 }
 // from the settings the window only changes the settings, from a task it also starts the search
-function openMusic(search) {
+function openMusic(search, ai = false) {
   fillMusic();
-  $('musicGo').hidden = !search;
+  searching = search;
+  showTab(ai);
   $('musicDialog').showModal();
 }
+$('tabMusic').onclick = () => showTab(false);
+$('tabAi').onclick = () => showTab(true);
 $('musicOpen').onclick = () => openMusic(false);
 $('musicClose').onclick = () => $('musicDialog').close();
 for (const [id, key] of MUSIC_FLAGS) $(id).onchange = () => saveMusic({ [key]: $(id).checked });
@@ -55,6 +64,9 @@ async function translated(name) {
   }
 }
 $('musicOn').onchange = () => saveMusic({ on: $('musicOn').checked });
+$('aiOn').onchange = () => saveMusic({ ai: $('aiOn').checked });
+$('aiPrompt').onchange = () => saveMusic({ aiPrompt: $('aiPrompt').value });
+$('aiCustom').onchange = () => saveMusic({ aiCustom: $('aiCustom').value.trim() });
 $('musicCustom').onchange = () => saveMusic({ custom: $('musicCustom').value.trim() });
 function parentNames(id) {
   const names = [];
@@ -75,10 +87,26 @@ async function findMusic() {
   let names = music.useName === false ? [] : [...parentNames(edited.id), $('editName').value.trim()].filter(Boolean);
   if (music.western) names = await Promise.all(names.map(translated)); // one by one: each name is cached
   const name = names.join(' ');
-  const query = [name, ...music.styles, music.custom, music.mood, music.instrumental ? 'instrumental' : '', music.western ? 'english' : '']
+  const query = [name, ...music.styles.filter((x) => MUSIC_STYLES.includes(x)), music.custom, music.mood, music.instrumental ? 'instrumental' : '', music.western ? 'english' : '']
     .filter(Boolean).join(' ') || 'music';
-  const url = 'https://music.youtube.com/search?q=' + encodeURIComponent(query);
-  // openLink hands the address to the phone, which can open it in the YouTube Music app
+  // the address opens in the YouTube Music app if the phone has it
+  openAddress('https://music.youtube.com/search?q=' + encodeURIComponent(query));
+}
+// The AI mode of Google search (udm=50) gets the task and the question as the search text.
+// The window stays for choosing the question, so there is no search without it.
+$('aiFind').onclick = () => openMusic(true, true);
+$('aiGo').onclick = () => {
+  $('musicDialog').close();
+  const names = [...parentNames(edited.id), $('editName').value.trim()].filter(Boolean);
+  if (!names.length) return;
+  // the user's own question replaces the chosen one; a subtask brings the tasks above it
+  const question = $('aiCustom').value.trim() || t(AI_PROMPTS.includes($('aiPrompt').value) ? $('aiPrompt').value : AI_PROMPTS[0]);
+  const context = names.length > 1 ? ` ${t('aiContext')} ${names.slice(0, -1).join(' → ')}.` : '';
+  const text = `${t('aiTask')} «${names.at(-1)}».${context} ${question}`;
+  openAddress(`https://www.google.com/search?udm=50&hl=${lang}&q=${encodeURIComponent(text)}`);
+};
+function openAddress(url) {
+  // openLink hands the address to the phone
   if (window.Telegram?.WebApp?.openLink) window.Telegram.WebApp.openLink(url);
   else window.open(url, '_blank', 'noopener');
 }

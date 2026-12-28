@@ -147,7 +147,7 @@ function cleanSettings(data) {
   for (const flag of ['notify', 'fold', 'pausedButton', 'grip', 'mascot', 'tipSound']) if (typeof data[flag] === 'boolean') out[flag] = data[flag];
   // music search: is the button shown, and which styles are added to the query
   if (data.music) {
-    const { on, styles, custom, western, useName, instrumental, mood, ask } = data.music;
+    const { on, styles, custom, western, useName, instrumental, mood, ask, ai, aiPrompt, aiCustom } = data.music;
     out.music = {
       on: on !== false,
       ask: ask === true,
@@ -157,6 +157,9 @@ function cleanSettings(data) {
       mood: MOODS.includes(mood) ? mood : '',
       styles: Array.isArray(styles) ? styles.filter((x) => typeof x === 'string' && x.length <= 30).slice(0, 40) : [],
       custom: String(custom || '').trim().slice(0, 60),
+      ai: ai !== false,
+      aiPrompt: ['aiAdvice', 'aiSteps', 'aiIdeas'].includes(aiPrompt) ? aiPrompt : 'aiAdvice',
+      aiCustom: String(aiCustom || '').trim().slice(0, 200),
     };
   }
   return out;

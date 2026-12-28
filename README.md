@@ -21,7 +21,7 @@ A personal to-do list in Telegram: a Mini App plus chat commands. Plain Node.js,
 - Tasks with subtasks (up to three nested levels), descriptions, drag and drop, undo and redo
 - Repeating tasks (every 1–7 days, on weekdays or days of the month) with a countdown to the next turn, dates, times and chat reminders, pause
 - History of past days and planning of future days
-- Music search for a task in YouTube Music
+- Music search for a task in YouTube Music and AI help in Google search
 - 36 checkbox styles, an optional dancing mascot
 - Advice and your own notes: drag to reorder; the bot also sends them to the chat on schedule or after you have been away (can be turned off)
 - Automatic and manual backups sent to the chat, restore from a file
@@ -93,7 +93,7 @@ To restore, send the bot a backup `.json` file and confirm.
 
 ### Privacy
 
-The database is encrypted with AES-256-GCM, but whoever runs the server can read the data. **Backup files are not encrypted.** A music search sends the query to YouTube Music; with translation turned on, task names also go to MyMemory. Do not use it for personal tasks.
+The database is encrypted with AES-256-GCM, but whoever runs the server can read the data. **Backup files are not encrypted.** A music search sends the query to YouTube Music, AI help sends the task names to Google; with translation turned on, task names also go to MyMemory. Do not use it for personal tasks.
 
 ---
 
@@ -116,7 +116,7 @@ The database is encrypted with AES-256-GCM, but whoever runs the server can read
 - Дела с подзадачами (до трёх уровней вложенности), описаниями, перетаскиванием, отменой и повтором действий
 - Повторы (каждые 1–7 дней, по дням недели или месяца) с отсчётом до следующего раза, даты, время и напоминания в чат, пауза
 - История прошлых дней и планирование будущих
-- Поиск музыки к делу в YouTube Music
+- Поиск музыки к делу в YouTube Music и помощь ИИ в поиске Google
 - 36 стилей галочки, танцующий маскот (по желанию)
 - Советы и свои заметки: порядок меняется перетаскиванием; бот присылает их в чат по расписанию или после долгого отсутствия (отключается)
 - Автоматический и ручной бэкап в чат, восстановление из файла
@@ -188,4 +188,4 @@ The database is encrypted with AES-256-GCM, but whoever runs the server can read
 
 ### Приватность
 
-База зашифрована AES-256-GCM, но тот, кто управляет сервером, может прочитать данные. **Файлы бэкапа не зашифрованы.** При поиске музыки запрос уходит в YouTube Music, а с включённым переводом названия дел получает ещё и MyMemory. Не используйте это для личных дел.
+База зашифрована AES-256-GCM, но тот, кто управляет сервером, может прочитать данные. **Файлы бэкапа не зашифрованы.** При поиске музыки запрос уходит в YouTube Music, при обращении к ИИ названия дел уходят в Google, а с включённым переводом названия дел получает ещё и MyMemory. Не используйте это для личных дел.
