@@ -9,6 +9,16 @@ function repeatIcon(task) {
   const svg = (body, height = 32) =>
     `<svg viewBox="0 0 32 ${height}" style="height:${height - 4}px" aria-hidden="true">${body}</svg>`;
   if (task.date) {
+    // today and tomorrow by the device's calendar are written as words instead of the date
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date());
+    const near = ['dayToday', 'dayTomorrow'][(Date.parse(task.date) - Date.parse(today)) / 86400000];
+    if (near) {
+      const word = t(near);
+      // a long word is squeezed to the width of the icon
+      const fit = word.length > 5 ? ' textLength="31" lengthAdjust="spacingAndGlyphs"' : '';
+      return svg(`<text class="small" x="16" y="20"${fit}>${word}</text>`
+        + (task.time ? text(task.time, 36, 'time') : ''), task.time ? 40 : 32);
+    }
     const [, month, day] = task.date.split('-').map(Number);
     return svg(text(day, 14, 'day') + text(t('months').split(' ')[month - 1], 24, 'month')
       + (task.time ? text(task.time, 36, 'time') : ''), task.time ? 40 : 32);

@@ -26,6 +26,8 @@
     fromEnd: ['Считать с конца месяца', 'Рахувати з кінця місяця', 'Count from the end of the month'],
     monthdaysHint: ['-1 — последний день. Если такого дня в месяце нет, берётся ближайший. Невыполненное дело остаётся в списке.', '-1 — останній день. Якщо такого дня в місяці немає, береться найближчий. Невиконана справа залишається в списку.', '-1 is the last day. A month without the chosen day uses the closest one. An unfinished task stays in the list.'],
     monthShort: ['мес', 'міс', 'mo'],
+    dayToday: ['сегодня', 'сьогодні', 'today'],
+    dayTomorrow: ['завтра', 'завтра', 'tomorrow'],
     weekdaysTitle: ['Дни недели', 'Дні тижня', 'Weekdays'],
     dateTime: ['Дата и/или время', 'Дата та/або час', 'Date and/or time'],
     date: ['Дата', 'Дата', 'Date'],
