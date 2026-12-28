@@ -17,10 +17,34 @@ function repeatIcon(task) {
   const days = (task.weekdays || []).map((d) => t('days').split(' ')[d]);
   let lines = days.length > 2 ? [days[0], '+' + (days.length - 1)] : days;
   if (!days.length && task.daily) lines = [task.every || 1];
+  if (task.monthdays) { // the first day of the month and how many more, marked as monthly
+    const [first, ...more] = task.monthdays;
+    lines = [first + (more.length ? '+' + more.length : ''), t('monthShort')];
+  }
   const label = lines.map((x, i) => (lines.length > 1 ? text(x, 15 + i * 8, 'small') : text(x, 20))).join('');
   const arrows = '<path d="M4 13A12.5 12.5 0 0 1 26 8M26 2v6h-6M28 19A12.5 12.5 0 0 1 6 24M6 30v-6h6"/>';
-  return svg(arrows + label + (task.time ? text(task.time, 41, 'time') : ''), task.time ? 43 : 32);
+  // the sector of the remaining wait lies under the arrows and the period
+  const sector = task.cooldown ? '<path class="cool"/>' : '';
+  return svg(sector + arrows + label + (task.time ? text(task.time, 41, 'time') : ''), task.time ? 43 : 32);
 }
+// The part of the wait that has passed, from 0 to 1, in the user's time zone
+function passed({ from, to }) {
+  const parts = {};
+  const format = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit',
+    day: '2-digit', hour: '2-digit', minute: '2-digit' });
+  for (const x of format.formatToParts(new Date())) parts[x.type] = +x.value;
+  const now = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour % 24, parts.minute);
+  return Math.min(Math.max((now - Date.parse(from)) / (Date.parse(to) - Date.parse(from)), 0), 1);
+}
+// like a reloading skill in a game: the shaded sector gets smaller clockwise
+function drawCooldown(button) {
+  const part = passed(button.wait);
+  const angle = part * 2 * Math.PI;
+  const d = part >= 1 ? '' : part <= 0.001 ? 'M16 6a10 10 0 1 1 0 20a10 10 0 1 1 0-20z'
+    : `M16 16L${16 + 10 * Math.sin(angle)} ${16 - 10 * Math.cos(angle)}A10 10 0 ${part < 0.5 ? 1 : 0} 1 16 6z`;
+  button.querySelector('.cool')?.setAttribute('d', d);
+}
+setInterval(() => document.querySelectorAll('.repeat.cooling').forEach(drawCooldown), 60000);
 let repeated;
 async function saveFields() {
   const name = $('fullName').value.trim();
@@ -45,7 +69,7 @@ function openRepeat(task) {
   $('fullMusic').hidden = !music.on;
   $('every').replaceChildren(...[1, 2, 3, 4, 5, 6, 7].map((n) => el('button', {
     textContent: n, onclick: () => setRepeat({ every: n }),
-    className: task.daily && !task.weekdays && (task.every || 1) === n ? 'active' : '',
+    className: task.daily && !task.weekdays && !task.monthdays && (task.every || 1) === n ? 'active' : '',
   })));
   // several weekdays can be selected and are saved with the "Done" button
   const selected = new Set(task.weekdays || []);
@@ -58,11 +82,38 @@ function openRepeat(task) {
     };
     return button;
   }));
-  // "Done" saves the name and description, and the weekdays if they were changed
-  const chosen = () => [...selected].sort().join();
+  // days of the month: counted from the start or, with the switch, from the end
+  const dates = new Set(task.monthdays || []);
+  const fillMonth = () => {
+    const sign = $('fromEnd').checked ? -1 : 1;
+    $('monthdays').replaceChildren(...Array.from({ length: 31 }, (x, i) => {
+      const n = (i + 1) * sign;
+      const button = el('button', { type: 'button', textContent: n, className: dates.has(n) ? 'active' : '' });
+      button.onclick = () => {
+        if (!dates.delete(n)) dates.add(n);
+        button.classList.toggle('active', dates.has(n));
+        // weekdays and days of the month replace each other
+        selected.clear();
+        for (const b of $('week').children) b.classList.remove('active');
+        click(1600);
+      };
+      return button;
+    }));
+  };
+  $('fromEnd').checked = !!task.monthdays && task.monthdays.every((n) => n < 0);
+  $('fromEnd').onchange = fillMonth;
+  $('monthBox').open = !!task.monthdays;
+  fillMonth();
+  for (const b of $('week').children) {
+    const toggle = b.onclick;
+    b.onclick = () => { dates.clear(); fillMonth(); toggle(); };
+  }
+  // "Done" saves the name and description, and the chosen days if they were changed
+  const chosen = () => [...selected].sort().join() + '/' + [...dates].sort().join();
   const initial = chosen();
   $('saveDays').onclick = () => {
     if (selected.size && chosen() !== initial) return setRepeat({ weekdays: [...selected] });
+    if (dates.size && chosen() !== initial) return setRepeat({ monthdays: [...dates] });
     $('repeat').close();
     saveFields();
   };

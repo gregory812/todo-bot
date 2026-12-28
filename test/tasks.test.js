@@ -230,3 +230,26 @@ test('advice is picked at random without repeats', () => {
   assert.equal(pickTip(['a'], pickTip(['a']).sent).tip, 'a');
   assert.equal(pickTip([]), null);
 });
+
+test('repeat on days of the month, also counted from the end', () => {
+  const { planned, cooldown, applyChange } = require('../tasks');
+  const tasks = [{ id: 'a', name: 'Rent', level: 0, daily: false, done_on: null }];
+  applyChange(tasks, { action: 'repeat', id: 'a', monthdays: [-1, 15, 15, 0, 40] }, '2027-02-01');
+  assert.deepStrictEqual(tasks[0].monthdays, [15, -1]);
+  assert.strictEqual(planned(tasks[0], '2027-02-15'), false);
+  assert.strictEqual(planned(tasks[0], '2027-02-28'), false);
+  assert.strictEqual(planned(tasks[0], '2027-02-27'), true);
+  // the 31st moves to the last day of a short month
+  assert.strictEqual(planned({ daily: true, monthdays: [31] }, '2027-04-30'), false);
+  tasks[0].done_on = '2027-02-15';
+  assert.deepStrictEqual(cooldown(tasks[0], '2027-02-15'), { from: '2027-02-15', to: '2027-02-28' });
+  assert.deepStrictEqual(cooldown(tasks[0], '2027-02-20'), { from: '2027-02-15', to: '2027-02-28' });
+  assert.strictEqual(cooldown(tasks[0], '2027-02-28'), undefined);
+});
+
+test('the wait of a task repeated every few days or on weekdays', () => {
+  const { cooldown } = require('../tasks');
+  assert.deepStrictEqual(cooldown({ daily: true, every: 3, done_on: '2027-03-01' }, '2027-03-02'), { from: '2027-03-01', to: '2027-03-04' });
+  // 2027-03-03 is a Wednesday, the task is for Mondays
+  assert.deepStrictEqual(cooldown({ daily: true, weekdays: [1], done_on: null }, '2027-03-03'), { from: '2027-03-01', to: '2027-03-08' });
+});

@@ -30,15 +30,28 @@ const size = (tasks, i) => {
   while (i + n < tasks.length && tasks[i + n].level > tasks[i].level) n++;
   return n;
 };
-// daily means repeating; every = every N days, weekdays = on these weekdays (0 = Sunday)
+// daily means repeating; every = every N days, weekdays = on these weekdays (0 = Sunday),
+// monthdays = on these days of the month (negative ones are counted from the end, -1 = the last day)
 // a repeating task stays checked only on the day it was completed
 const isDone = (t, day) => (t.daily ? t.done_on >= day : !!t.done_on);
+
+// days of a month without repeats; positive ones first, then those counted from the end
+const cleanMonthdays = (days) => [...new Set(Array.isArray(days) ? days : [])]
+  .filter((n) => Number.isInteger(n) && n && Math.abs(n) <= 31)
+  .sort((a, b) => (a < 0) - (b < 0) || Math.abs(a) - Math.abs(b));
+// a day that a short month does not have moves to its last (or, from the end, first) day
+function onMonthday(days, day) {
+  const date = new Date(day);
+  const last = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
+  return days.some((n) => Math.min(Math.max(n > 0 ? n : last + 1 + n, 1), last) === date.getUTCDate());
+}
 
 // paused: postponed by hand or scheduled for the future (the task itself or its parent)
 const planned = (t, day) => {
   if (t.date) return t.date > day;
   if (!t.daily || isDone(t, day) || t.resumed === day) return false;
   if (t.weekdays) return !t.weekdays.includes(new Date(day).getUTCDay());
+  if (t.monthdays) return !onMonthday(t.monthdays, day);
   // interval: wait until enough days have passed since completion
   return !!t.done_on && (Date.parse(day) - Date.parse(t.done_on)) / 86400000 < (t.every || 1);
 };
@@ -52,6 +65,26 @@ const pausedIds = (tasks, day) => {
   }
   return paused;
 };
+
+// The wait of a repeating task for its next turn: the day it has started on and the day when
+// the task is back. Nothing for a task that can be done now or is paused by hand.
+function cooldown(t, day) {
+  if (!t.daily || t.deferred || (!isDone(t, day) && !planned(t, day))) return undefined;
+  const shift = (n) => new Date(Date.parse(day) + n * 86400000).toISOString().slice(0, 10);
+  const turn = (d, done_on) => !planned({ ...t, done_on, resumed: undefined }, d);
+  const find = (step, done_on) => {
+    for (let n = 1; n <= 62; n++) if (turn(shift(n * step), done_on)) return shift(n * step);
+    return undefined;
+  };
+  const to = find(1, t.done_on);
+  // done today: the wait has just begun; otherwise since the previous turn or the completion
+  let from = isDone(t, day) ? day : t.done_on;
+  if (!isDone(t, day) && (t.weekdays || t.monthdays)) {
+    const previous = find(-1, null);
+    if (!from || previous > from) from = previous;
+  }
+  return from && to ? { from, to } : undefined;
+}
 
 // applies one action to the list in place; day = today, planDate = the future day being viewed
 // "Buy bread 18:00" -> name and time; the time is optional and comes last
@@ -175,7 +208,7 @@ function cleanPlans(plans) {
       .map((m) => ({ id: m.id, parents: ids(m.parents), after: ids(m.after), before: ids(m.before) }))]));
 }
 
-function applyChange(tasks, { action, id, name, daily, sub, beforeId, parentId, level: wanted, atStart, every, weekdays, date, time, note }, day, planDate) {
+function applyChange(tasks, { action, id, name, daily, sub, beforeId, parentId, level: wanted, atStart, every, weekdays, monthdays, date, time, note }, day, planDate) {
   const clean = String(name || '').trim().slice(0, 100);
   const i = tasks.findIndex((t) => t.id === id);
   const task = tasks[i];
@@ -247,23 +280,25 @@ function applyChange(tasks, { action, id, name, daily, sub, beforeId, parentId, 
         const done = isDone(task, day);
         delete task.every;
         delete task.weekdays;
+        delete task.monthdays;
         task.daily = false;
         task.done_on = done ? day : null;
       }
     }
     if (action === 'repeat') {
-      if (every === undefined && weekdays === undefined) delete task.time; // the "turn off" button
+      if (every === undefined && weekdays === undefined && monthdays === undefined) delete task.time; // the "turn off" button
       const done = isDone(task, day);
       const last = task.daily ? task.done_on : null;
       delete task.every;
       delete task.weekdays;
+      delete task.monthdays;
       delete task.date;
       if (Number.isInteger(every) && every >= 1 && every <= 7) task.every = every;
       else if (Array.isArray(weekdays)) {
         const days = [1, 2, 3, 4, 5, 6, 0].filter((d) => weekdays.includes(d)); // starting from Monday
         if (days.length) task.weekdays = days;
-      }
-      task.daily = task.every !== undefined || task.weekdays !== undefined;
+      } else if (cleanMonthdays(monthdays).length) task.monthdays = cleanMonthdays(monthdays);
+      task.daily = task.every !== undefined || task.weekdays !== undefined || task.monthdays !== undefined;
       task.done_on = done ? day : task.daily ? last : null;
     }
   }
@@ -289,4 +324,4 @@ function copyBlock(source, id) {
     ({ ...t, id: crypto.randomUUID(), level: t.level - source[i].level, done_on: null }));
 }
 
-module.exports = { moveOf, applyMoves, cleanPlans, cleanSettings, copyBlock, CHECK_STYLES, cleanTips, tipDue, pickTip, parseTask, due, prune, size, isDone, planned, pausedIds, applyChange };
+module.exports = { moveOf, applyMoves, cleanPlans, cleanSettings, copyBlock, CHECK_STYLES, cleanTips, tipDue, pickTip, parseTask, due, prune, size, isDone, planned, pausedIds, applyChange, cooldown, cleanMonthdays };

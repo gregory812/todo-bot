@@ -126,6 +126,11 @@ function buildRow(task, day, list) {
   holdToDrag(li, list);
   const kind = el('button', { className: task.daily || task.date || task.time ? 'repeat on' : 'repeat settings',
     title: t('configure'), innerHTML: repeatIcon(task), onclick: () => openRepeat(task) });
+  if (task.cooldown) {
+    kind.classList.add('cooling');
+    kind.wait = task.cooldown;
+    drawCooldown(kind);
+  }
   const grip = el('button', { className: 'grip', textContent: '≡', title: t('holdToDrag') });
   const guard = el('span', { className: 'guard' });
   guard.append(box);

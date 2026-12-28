@@ -1,7 +1,7 @@
 // Backups sent to the chat and restoring from them
 const crypto = require('crypto');
 const { formatter } = require('../dates');
-const { cleanTips, cleanSettings, cleanPlans } = require('../tasks');
+const { cleanTips, cleanSettings, cleanPlans, cleanMonthdays } = require('../tasks');
 const { TOKEN } = require('./config');
 const { TIP_COUNT } = require('../public/i18n');
 const { storage, db, save, useZone, currentZone, today, backupEvery, keepDays, prefs, tipsOf } = require('./users');
@@ -91,6 +91,7 @@ function cleanTasks(tasks) {
       time: match(t.time, /^\d{2}:\d{2}$/),
       every: Number.isInteger(t.every) && t.every >= 1 && t.every <= 7 ? t.every : undefined,
       weekdays: weekdays.length ? weekdays : undefined,
+      monthdays: cleanMonthdays(t.monthdays).length ? cleanMonthdays(t.monthdays) : undefined,
     };
   });
 }

@@ -349,11 +349,39 @@ test('on a computer Enter goes on with the next task of the same level', async (
     await pc.locator('#list li', { hasText: name }).waitFor();
     await input.waitFor();
   }
+  // Alt+Enter goes a level down, Ctrl+Enter a level up; an empty row moves too
+  const level = () => pc.locator('#list li.draft').getAttribute('data-level').then(Number);
+  const added = async (name, key, expected) => {
+    await input.fill(name);
+    await input.press(key);
+    await pc.locator('#list li[data-id]', { hasText: name }).waitFor();
+    await until(async () => (await input.count()) && (await input.inputValue()) === '' && (await level()) === expected, `${key} after ${name}`);
+  };
+  const start = await level();
+  await added('Chain three', 'Alt+Enter', start + 1);
+  await added('Chain four', 'Control+Enter', start);
+  await input.press('Alt+Enter');
+  await until(async () => (await level()) === start + 1, 'the empty row has not moved down');
+  await input.press('Control+Enter');
+  await until(async () => (await level()) === start, 'the empty row has not moved up');
   await input.press('Enter'); // an empty row ends the chain
   await until(async () => !(await input.count()), 'the row is still open');
   const names = await pc.locator('#list li[data-id] .name').allTextContents();
-  assert.deepEqual(names.slice(-2), ['Chain one', 'Chain two']);
+  assert.deepEqual(names.slice(-4), ['Chain one', 'Chain two', 'Chain three', 'Chain four']);
   await context.close();
+});
+
+test('monthly repeat: chosen in the task window, the wait is drawn after completion', async () => {
+  await page.evaluate(() => send('add', { name: 'Pay rent' }));
+  const task = row('Pay rent');
+  await task.locator('.repeat').tap();
+  await page.locator('#monthBox summary').tap();
+  await page.locator('#fromEnd').check();
+  await page.locator('#monthdays button', { hasText: /^-1$/ }).tap();
+  await page.locator('#saveDays').tap();
+  await until(async () => (await task.locator('.repeat').innerHTML()).includes('>-1<'), 'no monthly icon');
+  await page.evaluate(() => send('toggle', { id: shownTasks.find((x) => x.name === 'Pay rent').id }));
+  await until(async () => !!(await task.locator('.repeat.cooling .cool').getAttribute('d').catch(() => '')), 'no sector');
 });
 
 test('no errors on the page', async () => {

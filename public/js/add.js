@@ -2,16 +2,26 @@
 // From the name window: a new row appears right in the tree and the name is typed into it.
 let draft; // the row being typed; while it is open the list is not redrawn
 let held; // an answer of the server that waits for the row to close
-// Adds a task. With "next" (it was typed and entered with Enter) a computer goes on:
-// a row for one more task of the same level opens under the new one.
-async function addTask(data, next) {
+// Opens a row of the wanted level after the task "id": next to it, inside it or next to
+// one of its parents.
+function openNext(id, wanted) {
+  const level = Math.min(Math.max(wanted, 0), 3);
+  const rows = [...$('list').children].filter((x) => x.dataset.id);
+  let i = rows.findIndex((x) => x.dataset.id === id);
+  while (i >= 0 && +rows[i].dataset.level > level) i--;
+  const task = shownTasks.find((x) => x.id === rows[i]?.dataset.id);
+  if (task) startDraft(task, task.level < level, false);
+}
+// Adds a task. With "step" (it was typed and entered with Enter) a computer goes on:
+// a row for one more task opens under the new one, "step" levels lower than it.
+async function addTask(data, step) {
   const before = new Set(shownTasks.map((x) => x.id));
   const day = offset;
-  if (!(await send('add', data)) || !next || !matchMedia('(pointer: fine)').matches) return;
+  if (!(await send('add', data)) || step === undefined || !matchMedia('(pointer: fine)').matches) return;
   // nothing else may have been opened while the server was answering
   if (draft || pick || offset !== day || document.querySelector('dialog[open]')) return;
   const added = shownTasks.find((x) => !before.has(x.id));
-  if (added) startDraft(added, false, false);
+  if (added) openNext(added.id, added.level + step);
 }
 // without a task the row goes to the start or the end of the whole list
 function startDraft(task, sub, atStart) {
@@ -42,7 +52,17 @@ function startDraft(task, sub, atStart) {
   };
   input.onkeydown = (e) => {
     if (e.key === 'Escape') close(false);
-    if (e.key === 'Enter' && !e.repeat && !e.isComposing) { e.preventDefault(); close(true, true); }
+    if (e.key !== 'Enter' || e.repeat || e.isComposing) return;
+    e.preventDefault();
+    // Ctrl (Cmd): the next row is a level higher, Alt: a level lower
+    const step = e.ctrlKey || e.metaKey ? -1 : e.altKey ? 1 : 0;
+    if (input.value.trim() || !step) return close(true, step);
+    // an empty row just moves to another level
+    let above = li.previousElementSibling;
+    while (above && !above.dataset.id) above = above.previousElementSibling;
+    if (!above) return;
+    close(false);
+    openNext(above.dataset.id, level + step);
   };
   li.append(el('span', { className: 'guard' }), input,
     el('button', { textContent: '✓', ariaLabel: t('done'), className: 'ok', onclick: () => close(true) }),
@@ -81,12 +101,12 @@ for (const [id, sub, atStart] of [['editTask', false, false], ['editFirst', true
     if (name && (name !== task.name || note !== (task.note || ''))) send('rename', { id: task.id, name, note });
   };
 }
-async function addAfter(sub, atStart = false, next = false) {
+async function addAfter(sub, atStart = false, step) {
   const name = $('newName').value.trim();
   if (!name) return $('newName').focus();
   $('dialog').close();
   if (sub && collapsed.delete(current.id)) saveView();
-  await addTask({ name, sub, atStart, id: current?.id }, next);
+  await addTask({ name, sub, atStart, id: current?.id }, step);
 }
 // with an empty field a button of the "+" window moves the typing to the tree
 function choosePlace(sub, atStart = false) {

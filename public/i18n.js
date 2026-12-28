@@ -22,6 +22,10 @@
     cancel: ['Отмена', 'Скасувати', 'Cancel'],
     remove: ['Удалить', 'Видалити', 'Delete'],
     everyDays: ['Каждые … дней', 'Кожні … днів', 'Every … days'],
+    monthdaysTitle: ['Дни месяца', 'Дні місяця', 'Days of the month'],
+    fromEnd: ['Считать с конца месяца', 'Рахувати з кінця місяця', 'Count from the end of the month'],
+    monthdaysHint: ['-1 — последний день. Если такого дня в месяце нет, берётся ближайший.', '-1 — останній день. Якщо такого дня в місяці немає, береться найближчий.', '-1 is the last day. A month without the chosen day uses the closest one.'],
+    monthShort: ['мес', 'міс', 'mo'],
     weekdaysTitle: ['Дни недели', 'Дні тижня', 'Weekdays'],
     dateTime: ['Дата и/или время', 'Дата та/або час', 'Date and/or time'],
     date: ['Дата', 'Дата', 'Date'],
@@ -151,7 +155,7 @@
     tourDrag: ['Перетаскивание', 'Перетягування', 'Dragging'],
     tourDragText: ['Тяните за название или место правее (на телефоне сначала удержите). Зона 1 — верхний уровень, зона 2 — второй, правее — по месту; наведите на дело, чтобы сделать подзадачей.', 'Тягніть за назву або місце правіше (на телефоні спершу утримайте). Зона 1 — верхній рівень, зона 2 — другий, правіше — за місцем; наведіть на справу, щоб зробити підзавданням.', 'Drag by the name or anywhere to its right (on a phone, hold first). Zone 1 is the top level, zone 2 the second, further right places freely; hover over a task to make a subtask.'],
     tourSettings: ['Настройки дела', 'Налаштування справи', 'Task settings'],
-    tourSettingsText: ['Пауза, удаление, повтор через несколько дней или по дням недели, дата и время, дублирование.', 'Пауза, видалення, повтор через кілька днів або за днями тижня, дата й час, дублювання.', 'Pause, delete, repeat every few days or on weekdays, date and time, duplicate.'],
+    tourSettingsText: ['Пауза, удаление, повтор через несколько дней, по дням недели или месяца, дата и время, дублирование.', 'Пауза, видалення, повтор через кілька днів, за днями тижня або місяця, дата й час, дублювання.', 'Pause, delete, repeat every few days, on weekdays or days of the month, date and time, duplicate.'],
     tourPlus: ['Добавить рядом', 'Додати поруч', 'Add next to it'],
     tourPlusText: ['Новое дело того же уровня или подзадача в начало или конец.', 'Нова справа того ж рівня або підзавдання на початок чи в кінець.', 'A new task on the same level, or a subtask at the start or end.'],
     tourAdd: ['Новое дело', 'Нова справа', 'New task'],
@@ -364,7 +368,7 @@ In the list: ✅ done today, 👉 next task, time in brackets.
 • Name — opens the task under its row: name and description (📝), copy text, pause, music, delete. The left third of the name ignores taps.
 • The name and everything to its right, buttons included — drag (on a phone, hold first).
 • While dragging: zone 1 is the top level, zone 2 the second, the right part places freely; hover over a task to make a subtask.
-• Task settings button — pause, delete, repeat every 1–7 days or on weekdays, date and time, turn the schedule off, duplicate.
+• Task settings button — pause, delete, repeat every 1–7 days, on weekdays or days of the month, date and time, turn the schedule off, duplicate.
 • ▾ next to a task — collapse subtasks. ⊟ by the date collapses or expands all. Another button there hides paused tasks. Both can be turned off in ⚙.
 • + next to a task — a task on the same level, or a subtask at the start or end. If the field is empty, the button opens a typing row right in the tree.
 • 💡 by the date — advice and your own notes. New ones go to the top, drag ≡ to reorder. The bot sends random ones to the chat (set how often in ⚙).
