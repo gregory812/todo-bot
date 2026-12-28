@@ -57,6 +57,14 @@ $('musicOpen').onclick = () => openMusic(false);
 $('musicClose').onclick = () => $('musicDialog').close();
 for (const [id, key] of MUSIC_FLAGS) $(id).onchange = () => saveMusic({ [key]: $(id).checked });
 $('musicMood').onchange = () => saveMusic({ mood: $('musicMood').value });
+// AI mode is remembered on this device only: a phone may ask to confirm such a link while a PC does not
+let aiMode = true;
+try { aiMode = localStorage.getItem('aiMode') !== 'off'; } catch {}
+$('aiMode').checked = aiMode;
+$('aiMode').onchange = () => {
+  aiMode = $('aiMode').checked;
+  try { localStorage.setItem('aiMode', aiMode ? 'on' : 'off'); } catch {}
+};
 // English text of the task name, or the name itself if the translation is not available
 async function translated(name) {
   try {
@@ -98,7 +106,8 @@ async function findMusic() {
   // the address opens in the YouTube Music app if the phone has it
   openAddress('https://music.youtube.com/search?q=' + encodeURIComponent(query));
 }
-// The AI mode of Google search (udm=50) gets the task and the question as the search text.
+// Google search gets the task and the question as the search text.
+// udm=50 opens its AI mode; without it this is a regular search, which may show an AI answer too.
 $('aiGo').onclick = () => {
   $('musicDialog').close();
   const names = [...parentNames(edited.id), $('editName').value.trim()].filter(Boolean);
@@ -109,7 +118,8 @@ $('aiGo').onclick = () => {
   const context = names.length > 1 ? ` ${t('aiContext')} ${names.slice(0, -1).join(' → ')}.` : '';
   const length = t(AI_LENGTHS[$('aiLength').value] || AI_LENGTHS.short);
   const text = `${t('aiTask')} «${names.at(-1)}».${context} ${question} ${length}`.trim();
-  openAddress(`https://www.google.com/search?udm=50&hl=${lang}&q=${encodeURIComponent(text)}`);
+  const mode = aiMode ? 'udm=50&' : '';
+  openAddress(`https://www.google.com/search?${mode}hl=${lang}&q=${encodeURIComponent(text)}`);
 };
 function openAddress(url) {
   // openLink hands the address to the phone

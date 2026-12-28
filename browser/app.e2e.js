@@ -402,6 +402,21 @@ test('one button for music and AI: it remembers the last used page; the answer i
   await page.locator('#musicClose').tap();
 });
 
+test('AI mode can be turned off on this device: the same question goes to a regular search', async () => {
+  await page.evaluate(() => { Telegram.WebApp.openLink = (url) => { window.opened = url; }; });
+  await openEditor('Home');
+  await page.locator('#musicFind').tap();
+  await page.locator('#aiMode').uncheck();
+  await page.locator('#aiGo').tap();
+  const url = new URL(await page.evaluate(() => window.opened));
+  assert.equal(url.searchParams.has('udm'), false);
+  assert.match(url.searchParams.get('q'), /«Home».*at most 5 points/);
+  assert.equal(await page.evaluate(() => localStorage.getItem('aiMode')), 'off');
+  await page.locator('#musicFind').tap();
+  await page.locator('#aiMode').check();
+  await page.locator('#musicClose').tap();
+});
+
 test('no errors on the page', async () => {
   assert.equal(await page.locator('#error').textContent(), '');
   assert.deepEqual(errors, []);

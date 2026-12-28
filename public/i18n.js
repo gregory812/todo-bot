@@ -81,6 +81,8 @@
     aiMedium: ['Ответь по делу, не длиннее 120 слов, без вступления и общих советов.', 'Відповідай по суті, не довше 120 слів, без вступу й загальних порад.', 'Keep to the point, within 120 words, without an introduction or general advice.'],
     aiFullName: ['Подробно', 'Докладно', 'Detailed'],
     aiFull: ['', '', ''],
+    aiMode: ['Открывать в режиме ИИ', 'Відкривати в режимі ШІ', 'Open in AI Mode'],
+    aiModeHint: ['Выключите, если телефон спрашивает «Продолжить поиск?»: откроется обычный поиск Google, где тоже может быть ответ ИИ. Запоминается на этом устройстве.', 'Вимкніть, якщо телефон запитує, чи продовжити пошук: відкриється звичайний пошук Google, де теж може бути відповідь ШІ. Запам’ятовується на цьому пристрої.', 'Turn off if your phone asks whether to continue the search: a regular Google search opens, which may show an AI answer too. Remembered on this device.'],
     aiHint: ['Название дела и дел над ним уходит в Google. Не используйте это для личных дел.', 'Назва справи та справ над нею надсилається в Google. Не використовуйте це для особистих справ.', 'The name of the task and of the tasks above it goes to Google. Do not use it for personal tasks.'],
     aiTask: ['Мне нужно выполнить задачу', 'Мені потрібно виконати завдання', 'I need to do this task:'],
     aiContext: ['Это часть дела:', 'Це частина справи:', 'It is a part of:'],
