@@ -97,10 +97,30 @@ for (const id of ['editNote', 'fullNote']) {
         field.style.height = size + 'px';
         field.parentElement.classList.toggle('low', size < 60); // the copy button makes way for the corner
       };
-      handle.onlostpointercapture = () => { handle.onpointermove = null; };
+      handle.onlostpointercapture = () => {
+        handle.onpointermove = null;
+        try { if (field.style.height) localStorage.setItem(`noteHeight:${field.dataset.task}`, parseInt(field.style.height, 10)); } catch {}
+      };
     };
     field.parentElement.append(handle);
   }
+  // an empty description is only a grey plus, which opens the field
+  const add = el('button', { type: 'button', className: 'addNote', textContent: '+', title: t('notePlaceholder') });
+  add.onclick = () => {
+    field.parentElement.classList.remove('empty');
+    field.focus();
+  };
+  field.parentElement.append(add);
+}
+// shows the description field of a task at the height it was left at on this device
+function showNote(id, task) {
+  const field = $(id);
+  let height = 0;
+  try { height = +localStorage.getItem(`noteHeight:${task.id}`); } catch {}
+  field.dataset.task = task.id;
+  field.style.height = height ? `${height}px` : '';
+  field.parentElement.classList.toggle('low', !!height && height < 60);
+  field.parentElement.classList.toggle('empty', !task.note);
 }
 function toast(text) {
   const note = el('div', { className: 'toast', textContent: text, role: 'status' });

@@ -4,6 +4,7 @@ function openEdit(task) {
   $('editFirst').disabled = $('editSub').disabled = task.level >= 3;
   $('editName').value = task.name;
   $('editNote').value = task.note || '';
+  showNote('editNote', task);
   openRow(task);
 }
 // The fields and buttons of #edit are shown right in the tree, in place of the task's row.
