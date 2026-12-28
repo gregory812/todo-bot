@@ -49,7 +49,10 @@ function openMusic(search, ai = false) {
   searching = search;
   showTab(ai);
   $('musicDialog').showModal();
+  // while searching, the mascot dances on the line above the buttons
+  if (search && features.mascot && !calm()) Dancer.showOnLine($('musicDialog').querySelector('.row'));
 }
+$('musicDialog').onclose = () => Dancer.stop();
 $('tabMusic').onclick = () => showTab(false);
 $('tabAi').onclick = () => showTab(true);
 $('musicOpen').onclick = () => openMusic(false);

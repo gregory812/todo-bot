@@ -5,8 +5,10 @@
   const SRC = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
   const LOADER = 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js';
   const MAX_SECONDS = 3; // a longer clip of the model is cut off
+  const LINE_HEIGHT = 56, LINE_PAUSE = 3000; // the dance on a line of a window: its size and the rest between dances
   let last = -1; // the previous clip, so that the same dance is not shown twice in a row
-  let model, loading, renderer, scene, camera, girl, parts, frame;
+  let model, loading, renderer, scene, camera, girl, parts, frame, timer;
+  let run = 0; // changes on every stop(), so that a show stopped while loading does not start
 
   const script = (src) => new Promise((resolve, reject) => {
     const tag = document.createElement('script');
@@ -288,6 +290,8 @@
   }
 
   function stop() {
+    run++;
+    clearTimeout(timer);
     cancelAnimationFrame(frame);
     renderer?.domElement.remove();
   }
@@ -298,21 +302,47 @@
     return { x: 0, opacity: clamp((model.duration - t) / 0.3) * clamp(t / 0.15), done: t >= model.duration };
   }
 
+  // picks the next dance and sizes the canvas of the given height for it
+  function prepare(height) {
+    if (model) nextDance();
+    const width = Math.round(height * (model ? model.aspect : 1));
+    const canvas = renderer.domElement;
+    canvas.style.cssText = ''; // the previous show may have placed it in another way
+    renderer.setSize(width, height);
+    return { canvas, width };
+  }
+
+  // plays the dance once; move(x) places the canvas on every frame
+  function play(move, done) {
+    const canvas = renderer.domElement;
+    let start;
+    const draw = (now) => {
+      start ??= now;
+      const s = (now - start) / 1000;
+      const state = model ? poseModel(s) : pose(s * SPEED);
+      move(state.x);
+      canvas.style.opacity = state.opacity;
+      renderer.render(scene, camera);
+      if (!state.done) frame = requestAnimationFrame(draw);
+      else {
+        canvas.remove();
+        done?.();
+      }
+    };
+    draw(performance.now());
+  }
+
   // shows the dancer on the line of the row; rect is the row's position at the moment of the click
   // getRect() tells where the row is now, so the mascot moves together with the tree
   async function show(getRect) {
     stop();
-    const asked = performance.now();
+    const current = run, asked = performance.now();
     try { await load(); } catch { return; } // no WebGL or no network: simply no mascot
-    if (performance.now() - asked > 1000) return; // too late to react to this click
-    stop();
+    if (current !== run || performance.now() - asked > 1000) return; // stopped, or too late to react to this click
     let rect = getRect();
     if (!rect) return;
-    if (model) nextDance();
     const height = Math.round(rect.height); // never taller than the row, the feet stand on its bottom line
-    const width = Math.round(height * (model ? model.aspect : 1));
-    renderer.setSize(width, height);
-    const canvas = renderer.domElement;
+    const { canvas, width } = prepare(height);
     const follow = () => {
       rect = getRect() || rect; // a row that is gone leaves the mascot where it was
       const top = rect.bottom - height * (model ? 1 : 0.95);
@@ -325,20 +355,34 @@
     };
     follow();
     document.body.append(canvas);
-    let start;
-    const draw = (now) => {
-      start ??= now;
+    play((x) => {
       follow();
-      const s = (now - start) / 1000;
-      const state = model ? poseModel(s) : pose(s * SPEED);
-      canvas.style.transform = `translateX(${state.x}px)`;
-      canvas.style.opacity = state.opacity;
-      renderer.render(scene, camera);
-      if (state.done) stop();
-      else frame = requestAnimationFrame(draw);
-    };
-    draw(performance.now());
+      canvas.style.transform = `translateX(${x}px)`;
+    });
   }
 
-  window.Dancer = { load: () => load().catch(() => {}), show, stop };
+  // dances on the top line of the element at a random place, again and again until stop();
+  // the canvas is a child of the element, so it is shown inside a modal window and moves with it
+  async function showOnLine(line) {
+    stop();
+    const current = run;
+    try { await load(); } catch { return; }
+    if (current !== run) return; // the window was closed while loading
+    const dance = () => {
+      const { canvas, width } = prepare(LINE_HEIGHT);
+      const room = Math.max(0, line.clientWidth - width);
+      const left = Math.random() * room;
+      canvas.style.position = 'absolute';
+      canvas.style.left = left + 'px';
+      // the built-in figure has some empty space under its feet
+      canvas.style.bottom = `calc(100% - ${model ? 0 : LINE_HEIGHT * 0.05}px)`;
+      line.append(canvas);
+      // the built-in figure walks off to the right, but not beyond the end of the line
+      play((x) => { canvas.style.transform = `translateX(${Math.min(x, room - left)}px)`; },
+        () => { timer = setTimeout(dance, LINE_PAUSE); });
+    };
+    dance();
+  }
+
+  window.Dancer = { load: () => load().catch(() => {}), show, showOnLine, stop };
 })();
