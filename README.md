@@ -19,7 +19,7 @@ A personal to-do list in Telegram: a Mini App plus chat commands. Plain Node.js,
 ### Features
 
 - Tasks with subtasks (up to three nested levels), descriptions, drag and drop, undo and redo
-- Repeating tasks (every 1–7 days, on weekdays or days of the month) with a countdown to the next turn, dates, times and chat reminders, pause
+- Repeating tasks (every 1–7 days, on weekdays or days of the month) with a countdown to the next turn, dates, times and chat reminders, pause; an unfinished monthly task stays in the list until it is done
 - History of past days and planning of future days
 - Search over tasks and history, advance reminders (10 minutes, an hour or a day) and an optional morning summary
 - Music search for a task in YouTube Music and AI help in Google search
@@ -118,7 +118,7 @@ The database is encrypted with AES-256-GCM, but whoever runs the server can read
 ### Возможности
 
 - Дела с подзадачами (до трёх уровней вложенности), описаниями, перетаскиванием, отменой и повтором действий
-- Повторы (каждые 1–7 дней, по дням недели или месяца) с отсчётом до следующего раза, даты, время и напоминания в чат, пауза
+- Повторы (каждые 1–7 дней, по дням недели или месяца) с отсчётом до следующего раза, даты, время и напоминания в чат, пауза; невыполненное месячное дело остаётся в списке до выполнения
 - История прошлых дней и планирование будущих
 - Поиск по делам и истории, напоминания заранее (за 10 минут, час или день) и утренняя сводка по желанию
 - Поиск музыки к делу в YouTube Music и помощь ИИ в поиске Google

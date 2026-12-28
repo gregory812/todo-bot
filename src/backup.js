@@ -87,6 +87,7 @@ function cleanTasks(tasks) {
       done_on: day(t.done_on) || null,
       deferred: t.deferred === true || undefined,
       resumed: day(t.resumed),
+      since: day(t.since),
       date: day(t.date),
       time: match(t.time, /^\d{2}:\d{2}$/),
       early: EARLY.includes(t.early) ? t.early : undefined,

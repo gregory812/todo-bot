@@ -20,6 +20,8 @@ function prune(tasks, day) {
   for (const t of kept) {
     t.id ||= crypto.randomUUID();
     if (t.weekday != null) { t.weekdays = [t.weekday]; delete t.weekday; } // migrate data from the previous version
+    // a monthly task saved earlier: its missed days are counted from the last completion or from now
+    if (t.monthdays) t.since ||= t.done_on || day;
   }
   return kept;
 }
@@ -46,12 +48,26 @@ function onMonthday(days, day) {
   return days.some((n) => Math.min(Math.max(n > 0 ? n : last + 1 + n, 1), last) === date.getUTCDate());
 }
 
+// the latest of the chosen days of the month that is not after the given day
+function lastTurn(days, day) {
+  for (let n = 0; n <= 31; n++) {
+    const d = new Date(Date.parse(day) - n * 86400000).toISOString().slice(0, 10);
+    if (onMonthday(days, d)) return d;
+  }
+  return undefined;
+}
+
 // paused: postponed by hand or scheduled for the future (the task itself or its parent)
 const planned = (t, day) => {
   if (t.date) return t.date > day;
   if (!t.daily || isDone(t, day) || t.resumed === day) return false;
   if (t.weekdays) return !t.weekdays.includes(new Date(day).getUTCDay());
-  if (t.monthdays) return !onMonthday(t.monthdays, day);
+  // a monthly task (a bill, for example) stays in the list from its day until it is done;
+  // "since" is the day the repeat was set: earlier days are not counted as missed
+  if (t.monthdays) {
+    const turn = lastTurn(t.monthdays, day);
+    return turn !== day && !(turn >= t.since && !(t.done_on >= turn));
+  }
   // interval: wait until enough days have passed since completion
   return !!t.done_on && (Date.parse(day) - Date.parse(t.done_on)) / 86400000 < (t.every || 1);
 };
@@ -80,7 +96,7 @@ function cooldown(t, day) {
   // done today: the wait has just begun; otherwise since the previous turn or the completion
   let from = isDone(t, day) ? day : t.done_on;
   if (!isDone(t, day) && (t.weekdays || t.monthdays)) {
-    const previous = find(-1, null);
+    const previous = t.monthdays ? lastTurn(t.monthdays, shift(-1)) : find(-1, null);
     if (!from || previous > from) from = previous;
   }
   return from && to ? { from, to } : undefined;
@@ -333,6 +349,7 @@ function applyChange(tasks, { action, id, name, daily, sub, beforeId, parentId, 
         delete task.every;
         delete task.weekdays;
         delete task.monthdays;
+        delete task.since;
         task.daily = false;
         task.done_on = done ? day : null;
       }
@@ -344,12 +361,16 @@ function applyChange(tasks, { action, id, name, daily, sub, beforeId, parentId, 
       delete task.every;
       delete task.weekdays;
       delete task.monthdays;
+      delete task.since;
       delete task.date;
       if (Number.isInteger(every) && every >= 1 && every <= 7) task.every = every;
       else if (Array.isArray(weekdays)) {
         const days = [1, 2, 3, 4, 5, 6, 0].filter((d) => weekdays.includes(d)); // starting from Monday
         if (days.length) task.weekdays = days;
-      } else if (cleanMonthdays(monthdays).length) task.monthdays = cleanMonthdays(monthdays);
+      } else if (cleanMonthdays(monthdays).length) {
+        task.monthdays = cleanMonthdays(monthdays);
+        task.since = day;
+      }
       task.daily = task.every !== undefined || task.weekdays !== undefined || task.monthdays !== undefined;
       task.done_on = done ? day : task.daily ? last : null;
     }
@@ -379,6 +400,8 @@ function dueEarly(tasks, day, minutes, late = 10) {
     const paused = pausedIds(tasks, target);
     return tasks.filter((t) => {
       if (!t.time || !t.early || isDone(t, target) || paused.has(t.id)) return false;
+      // a missed monthly task stays in the list, but it is announced only before its own day
+      if (t.monthdays && !onMonthday(t.monthdays, target)) return false;
       const [h, m] = t.time.split(':').map(Number);
       const passed = t.early - (ahead * 1440 + h * 60 + m - minutes);
       return passed >= 0 && passed < late;
@@ -390,7 +413,7 @@ function dueEarly(tasks, day, minutes, late = 10) {
 function copyBlock(source, id) {
   const i = source.findIndex((t) => t.id === id);
   if (i < 0) return [];
-  return source.slice(i, i + size(source, i)).map(({ date, deferred, resumed, ...t }) =>
+  return source.slice(i, i + size(source, i)).map(({ date, deferred, resumed, since, ...t }) =>
     ({ ...t, id: crypto.randomUUID(), level: t.level - source[i].level, done_on: null }));
 }
 

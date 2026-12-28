@@ -238,7 +238,8 @@ test('repeat on days of the month, also counted from the end', () => {
   assert.deepStrictEqual(tasks[0].monthdays, [15, -1]);
   assert.strictEqual(planned(tasks[0], '2027-02-15'), false);
   assert.strictEqual(planned(tasks[0], '2027-02-28'), false);
-  assert.strictEqual(planned(tasks[0], '2027-02-27'), true);
+  assert.strictEqual(planned(tasks[0], '2027-02-27'), false); // the 15th is missed
+  assert.strictEqual(planned({ ...tasks[0], done_on: '2027-02-15' }, '2027-02-27'), true);
   // the 31st moves to the last day of a short month
   assert.strictEqual(planned({ daily: true, monthdays: [31] }, '2027-04-30'), false);
   tasks[0].done_on = '2027-02-15';
@@ -278,4 +279,21 @@ test('an extra reminder: before the time, also over midnight', () => {
   assert.deepStrictEqual(ids(at('09:00', 1440, { date: TOMORROW }), 9 * 60), [TOMORROW]);
   assert.deepStrictEqual(ids(at('09:00', 1440, { done_on: DAY }), 9 * 60), []);
   assert.deepStrictEqual(ids(at('09:00', undefined), 8 * 60), []);
+});
+
+test('a monthly task stays in the list until it is done', () => {
+  const list = [task('rent', 0, { done_on: null })];
+  const waiting = (day) => planned(list[0], day);
+  run(list, { action: 'repeat', id: 'rent', monthdays: [5] }, '2026-12-28');
+  assert.equal(waiting('2026-12-28'), true); // the 5th before the repeat was set is not missed
+  assert.equal(waiting('2027-01-05'), false);
+  assert.equal(waiting('2027-01-20'), false);
+  run(list, { action: 'toggle', id: 'rent' }, '2027-01-20');
+  assert.equal(waiting('2027-01-21'), true);
+  assert.equal(waiting('2027-02-05'), false);
+  assert.equal(waiting('2027-03-10'), false); // missed in February
+  assert.deepStrictEqual(dueEarly([{ ...list[0], time: '09:00', early: 60 }], '2027-03-10', 8 * 60), []);
+  // saved before this rule: the day after the last completion counts
+  const old = prune([task('old', 0, { daily: true, monthdays: [5], done_on: '2026-11-05' })], '2026-12-28');
+  assert.equal(planned(old[0], '2026-12-28'), false);
 });
