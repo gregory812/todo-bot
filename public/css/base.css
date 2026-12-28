@@ -91,7 +91,7 @@ li.deferred>.name{font-style:italic}
 li.done>.repeat.on.cooling{opacity:.45}
 #repeat p{margin:12px 0 6px}
 .repeat text.small{font-size:8px}
-.repeat text.near{font-size:12px}
+.repeat text.near{font-size:13px}
 #saveDays:disabled{opacity:.35}
 .repeat text.day{font-size:15px}
 .repeat text.month{font-size:10px;fill:var(--mute)}
