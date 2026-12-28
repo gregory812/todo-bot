@@ -384,16 +384,22 @@ test('monthly repeat: chosen in the task window, the wait is drawn after complet
   await until(async () => !!(await task.locator('.repeat.cooling .cool').getAttribute('d').catch(() => '')), 'no sector');
 });
 
-test('AI help: the task and the question go to the AI mode of Google', async () => {
+test('one button for music and AI: it remembers the last used page; the answer is asked to be short', async () => {
   await page.evaluate(() => { Telegram.WebApp.openLink = (url) => { window.opened = url; }; });
   await openEditor('Home');
-  await page.locator('#aiFind').tap();
+  await page.locator('#musicFind').tap();
+  assert.ok(await page.locator('#musicPanel').isVisible(), 'music is not the first page');
+  await page.locator('#tabAi').tap();
   await page.locator('#aiPrompt').selectOption('aiSteps');
   await page.locator('#aiGo').tap();
   const url = new URL(await page.evaluate(() => window.opened));
   assert.equal(url.host, 'www.google.com');
   assert.equal(url.searchParams.get('udm'), '50');
-  assert.match(url.searchParams.get('q'), /«Home»/);
+  assert.match(url.searchParams.get('q'), /«Home».*at most 5 points/);
+  await until(() => page.evaluate(() => music.tab === 'ai'), 'the page is not remembered');
+  await page.locator('#musicFind').tap(); // the name field is still open
+  assert.ok(await page.locator('#aiPanel').isVisible(), 'the last used page is not open');
+  await page.locator('#musicClose').tap();
 });
 
 test('no errors on the page', async () => {

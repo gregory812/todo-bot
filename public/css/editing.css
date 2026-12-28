@@ -42,8 +42,8 @@ html{scroll-padding-top:56px}
 #opacity::-moz-range-track{height:2px;background:var(--line)}
 #opacity::-moz-range-thumb{width:12px;height:12px;border:0;background:var(--mute)}
 #edit .tools>button{flex:1 1 0;width:auto;min-width:0;height:40px;margin:0;padding:0;border-radius:8px;font-size:20px}
-#edit .tools>#musicFind,#edit .tools>#aiFind{border:1px solid var(--line);color:var(--accent)}
-#edit .tools>#musicFind[hidden],#edit .tools>#aiFind[hidden]{display:none}
+#edit .tools>#musicFind{border:1px solid var(--line);color:var(--accent)}
+#edit .tools>#musicFind[hidden]{display:none}
 #edit .tools>#editRemove{height:40px}
 #repeat{padding-bottom:0}
 #repeat .row:last-child{position:sticky;bottom:0;z-index:1;background:inherit;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}

@@ -2,7 +2,6 @@
 function openEdit(task) {
   edited = task;
   $('musicFind').hidden = !music.on;
-  $('aiFind').hidden = music.ai === false;
   $('editFirst').disabled = $('editSub').disabled = task.level >= 3;
   $('editName').value = task.name;
   $('editNote').value = task.note || '';
@@ -58,14 +57,12 @@ $('duplicate').onclick = () => {
   $('repeat').close();
   send('duplicate', { id: repeated.id, name: $('fullName').value, note: $('fullNote').value });
 };
-// the same search and AI help as in the name window
-for (const [from, to] of [['fullMusic', 'musicFind'], ['fullAi', 'aiFind']]) {
-  $(from).onclick = () => {
-    edited = repeated;
-    $('editName').value = $('fullName').value;
-    $(to).onclick();
-  };
-}
+$('fullMusic').onclick = () => {
+  // the same window as from the name field
+  edited = repeated;
+  $('editName').value = $('fullName').value;
+  $('musicFind').onclick();
+};
 $('tipsOpen').onclick = () => { fillTips(); $('tips').showModal(); };
 $('tipsClose').onclick = () => $('tips').close();
 $('tipAdd').onclick = async () => {

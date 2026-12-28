@@ -3,8 +3,10 @@
 const MUSIC_STYLES = ['Pop', 'Rock', 'Hip-hop', 'Electronic', 'Lo-fi', 'Classical', 'Jazz', 'Chillout', 'Soundtrack'];
 // what the AI is asked about a task; the texts are in i18n.js
 const AI_PROMPTS = ['aiAdvice', 'aiSteps', 'aiIdeas'];
+// how long the answer may be: a demand added to the question, the texts are in i18n.js
+const AI_LENGTHS = { short: 'aiShort', medium: 'aiMedium', full: 'aiFull' };
 const MUSIC_MOODS = ['energetic', 'calm', 'focus', 'happy', 'motivational', 'workout', 'relaxing', 'sleep', 'morning', 'epic'];
-const MUSIC_FLAGS = [['musicAsk', 'ask'], ['musicUseName', 'useName'], ['musicWestern', 'western'], ['musicInstrumental', 'instrumental']];
+const MUSIC_FLAGS = [['musicUseName', 'useName'], ['musicWestern', 'western'], ['musicInstrumental', 'instrumental']];
 const saveMusic = (change) => {
   music = { ...music, ...change };
   send('settings', { music });
@@ -26,7 +28,8 @@ function fillMusic() {
     } });
   }));
   $('musicStyleList').replaceChildren(grid);
-  $('aiOn').checked = music.ai !== false;
+  $('aiLength').replaceChildren(...Object.keys(AI_LENGTHS).map((value) =>
+    el('option', { value, textContent: t(AI_LENGTHS[value] + 'Name'), selected: value === (music.aiLength || 'short') })));
   $('aiPrompt').replaceChildren(...AI_PROMPTS.map((value) =>
     el('option', { value, textContent: t(value + 'Name'), selected: value === (music.aiPrompt || AI_PROMPTS[0]) })));
   $('aiCustom').value = music.aiCustom || '';
@@ -64,7 +67,7 @@ async function translated(name) {
   }
 }
 $('musicOn').onchange = () => saveMusic({ on: $('musicOn').checked });
-$('aiOn').onchange = () => saveMusic({ ai: $('aiOn').checked });
+$('aiLength').onchange = () => saveMusic({ aiLength: $('aiLength').value });
 $('aiPrompt').onchange = () => saveMusic({ aiPrompt: $('aiPrompt').value });
 $('aiCustom').onchange = () => saveMusic({ aiCustom: $('aiCustom').value.trim() });
 $('musicCustom').onchange = () => saveMusic({ custom: $('musicCustom').value.trim() });
@@ -77,9 +80,12 @@ function parentNames(id) {
   }
   return names;
 }
-$('musicFind').onclick = () => (music.ask ? openMusic(true) : findMusic());
+// one button for both: the music page at first, later the one that was used last
+$('musicFind').onclick = () => openMusic(true, music.tab === 'ai');
+const used = (tab) => { if ((music.tab || 'music') !== tab) saveMusic({ tab }); };
 $('musicGo').onclick = () => {
   $('musicDialog').close();
+  used('music');
   findMusic();
 };
 async function findMusic() {
@@ -93,16 +99,16 @@ async function findMusic() {
   openAddress('https://music.youtube.com/search?q=' + encodeURIComponent(query));
 }
 // The AI mode of Google search (udm=50) gets the task and the question as the search text.
-// The window stays for choosing the question, so there is no search without it.
-$('aiFind').onclick = () => openMusic(true, true);
 $('aiGo').onclick = () => {
   $('musicDialog').close();
   const names = [...parentNames(edited.id), $('editName').value.trim()].filter(Boolean);
   if (!names.length) return;
+  used('ai');
   // the user's own question replaces the chosen one; a subtask brings the tasks above it
   const question = $('aiCustom').value.trim() || t(AI_PROMPTS.includes($('aiPrompt').value) ? $('aiPrompt').value : AI_PROMPTS[0]);
   const context = names.length > 1 ? ` ${t('aiContext')} ${names.slice(0, -1).join(' → ')}.` : '';
-  const text = `${t('aiTask')} «${names.at(-1)}».${context} ${question}`;
+  const length = t(AI_LENGTHS[$('aiLength').value] || AI_LENGTHS.short);
+  const text = `${t('aiTask')} «${names.at(-1)}».${context} ${question} ${length}`.trim();
   openAddress(`https://www.google.com/search?udm=50&hl=${lang}&q=${encodeURIComponent(text)}`);
 };
 function openAddress(url) {
