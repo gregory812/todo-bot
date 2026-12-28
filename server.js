@@ -12,4 +12,4 @@ setInterval(autoBackup, 10 * 60 * 1000);
 remind();
 setInterval(remind, 30 * 1000);
 sendTips();
-setInterval(sendTips, 10 * 60 * 1000);
+setInterval(sendTips, 60 * 1000);

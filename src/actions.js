@@ -10,12 +10,14 @@ function apply(user, data) {
   const offset = Math.min(Math.max(Math.trunc(data.offset) || 0, -36500), 365);
   if (data.action === 'settings') {
     list(user);
-    Object.assign(db[user], cleanSettings(data));
+    const chosen = cleanSettings(data);
+    Object.assign(db[user], chosen);
+    // a newly chosen frequency is counted from this moment
+    if (chosen.tipEvery !== undefined || chosen.tipIdle !== undefined) db[user].tipSentAt = Date.now();
     // own notes and advice; until the first change the built-in ones are shown
     if (Array.isArray(data.tips)) {
       db[user].tips = cleanTips(data.tips);
       db[user].tipsSeen = TIP_COUNT;
-      db[user].tipNext = 0; // the chat starts again from the top of the new order
     }
     if (data.toured === true) db[user].toured = true; // the tour has been offered
     remember(user);

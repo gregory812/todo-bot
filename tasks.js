@@ -69,15 +69,32 @@ const cleanTips = (tips) => tips.filter((x) => typeof x === 'string' && x.trim()
 
 const { LANGS, TIP_LIMIT } = require('./public/i18n');
 
-// Advice in the chat: every "every" days, and when the app and the bot have not been used
-// for "idle" days (0 = off). At most one a day, in the daytime, and none after a month away.
-function tipDue({ every, idle, sentAt, lastSeen }, today, hour) {
-  if (hour < 10 || hour >= 21 || !sentAt) return false;
-  const since = (day) => (Date.parse(today) - Date.parse(day)) / 86400000;
-  const waited = since(sentAt);
-  const away = since(lastSeen || today);
-  if (waited < 1 || away > 30) return false;
+// Advice in the chat: every "every" days, and every "idle" days while the app and the bot are
+// not used (0 = off; hours are parts of a day). Only in the daytime, and none after a month away.
+// "sentAt" and "seenAt" are moments in milliseconds, "hour" is the user's local hour.
+function tipDue({ every, idle, sentAt, seenAt }, now, hour) {
+  if (hour < 9 || hour >= 23 || !sentAt) return false;
+  const waited = (now - sentAt) / 86400000;
+  const away = (now - (seenAt || now)) / 86400000;
+  if (away > 30) return false;
   return (every > 0 && waited >= every) || (idle > 0 && away >= idle && waited >= idle);
+}
+
+// A random advice out of those not sent yet; when all have been, a new round starts.
+// "sent" holds short fingerprints, so reordering the list does not matter.
+function pickTip(tips, sent = [], random = Math.random) {
+  if (!tips.length) return null;
+  const mark = (x) => crypto.createHash('sha1').update(x).digest('base64url').slice(0, 8);
+  const marks = tips.map(mark);
+  let seen = sent.filter((x) => marks.includes(x));
+  let left = tips.filter((x, i) => !seen.includes(marks[i]));
+  if (!left.length) {
+    const last = seen.at(-1); // not the same one twice in a row
+    left = tips.filter((x) => tips.length === 1 || mark(x) !== last);
+    seen = [];
+  }
+  const tip = left[Math.floor(random() * left.length)];
+  return { tip, sent: [...seen, mark(tip)] };
 }
 
 const MOODS = ['energetic', 'calm', 'focus', 'happy', 'motivational', 'workout', 'relaxing', 'sleep', 'morning', 'epic'];
@@ -87,8 +104,9 @@ function cleanSettings(data) {
   const out = {};
   if ([0, 7, 30, 90, 365].includes(data.keep)) out.keep = data.keep;
   if ([0, 1, 3, 7, 30].includes(data.backup)) out.backupEvery = data.backup;
-  if ([0, 1, 3, 7, 30].includes(data.tipEvery)) out.tipEvery = data.tipEvery;
-  if ([0, 3, 7, 14].includes(data.tipIdle)) out.tipIdle = data.tipIdle;
+  // 0.125, 0.25 and 0.5 of a day are 3, 6 and 12 hours
+  if ([0, 0.125, 0.25, 0.5, 1, 3, 7, 30].includes(data.tipEvery)) out.tipEvery = data.tipEvery;
+  if ([0, 0.125, 0.25, 0.5, 3, 7, 14].includes(data.tipIdle)) out.tipIdle = data.tipIdle;
   if (LANGS.includes(data.lang)) out.lang = data.lang;
   if (CHECK_STYLES.includes(data.checkStyle)) out.checkStyle = data.checkStyle;
   if (Number.isInteger(data.zoneTint) && data.zoneTint >= 0 && data.zoneTint <= 30) out.zoneTint = data.zoneTint;
@@ -270,4 +288,4 @@ function copyBlock(source, id) {
     ({ ...t, id: crypto.randomUUID(), level: t.level - source[i].level, done_on: null }));
 }
 
-module.exports = { moveOf, applyMoves, cleanPlans, cleanSettings, copyBlock, CHECK_STYLES, cleanTips, tipDue, parseTask, due, prune, size, isDone, planned, pausedIds, applyChange };
+module.exports = { moveOf, applyMoves, cleanPlans, cleanSettings, copyBlock, CHECK_STYLES, cleanTips, tipDue, pickTip, parseTask, due, prune, size, isDone, planned, pausedIds, applyChange };

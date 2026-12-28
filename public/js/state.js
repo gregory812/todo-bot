@@ -5,8 +5,8 @@ const $ = (id) => document.getElementById(id);
 let dragging = false;
 let keep = 90; // how long history is kept, 0 = forever
 let tips = null; // the user's notes; null until changed, then the built-in advice is not used
-let tipEvery = 7; // days between tips in the chat, 0 = off
-let tipIdle = 3; // days away after which a tip is sent, 0 = off
+let tipEvery = 7; // days between tips in the chat (hours are parts of a day), 0 = off
+let tipIdle = 3; // the same for tips sent while the user is away
 const shownTips = () => tips ?? Array.from({ length: I18N.TIP_COUNT }, (x, i) => t(`tip${i + 1}`));
 function fillTips() {
   $('tipList').replaceChildren(...shownTips().map((text, i) => {
@@ -24,31 +24,52 @@ function fillTips() {
     return li;
   }));
 }
-// a tip follows the pointer up and down the list; the new order is saved when it is released
+// The tip is carried by the pointer, its place in the list shows where it will land;
+// the new order is saved when it is released.
 function dragTip(e, li) {
   if (e.button !== 0) return;
   e.preventDefault();
   const list = $('tipList');
+  const rect = li.getBoundingClientRect();
+  const shift = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  const ghost = li.cloneNode(true);
+  ghost.classList.add('tipGhost');
+  ghost.style.width = rect.width + 'px';
+  $('tips').append(ghost); // inside the dialog: nothing outside can be drawn above it
   li.classList.add('moving');
-  const move = (ev) => {
-    const box = list.getBoundingClientRect();
-    if (ev.clientY < box.top + 30) list.scrollTop -= 10;
-    if (ev.clientY > box.bottom - 30) list.scrollTop += 10;
-    const next = [...list.children].find((x) => {
-      const r = x.getBoundingClientRect();
-      return x !== li && ev.clientY < r.top + r.height / 2;
+  tg.HapticFeedback?.impactOccurred('medium');
+  let x = e.clientX;
+  let y = e.clientY;
+  const follow = () => {
+    ghost.style.left = x - shift.x + 'px';
+    ghost.style.top = y - shift.y + 'px';
+    const next = [...list.children].find((row) => {
+      const r = row.getBoundingClientRect();
+      return row !== li && y < r.top + r.height / 2;
     }) || null;
     if (li.nextElementSibling !== next) list.insertBefore(li, next);
   };
+  // at an edge the list scrolls for as long as the pointer stays there
+  const scroll = setInterval(() => {
+    const box = list.getBoundingClientRect();
+    const step = y < box.top + 30 ? -8 : y > box.bottom - 30 ? 8 : 0;
+    if (!step) return;
+    list.scrollTop += step;
+    follow();
+  }, 16);
+  const move = (ev) => { x = ev.clientX; y = ev.clientY; follow(); };
   const end = () => {
     removeEventListener('pointermove', move);
     removeEventListener('pointerup', end);
     removeEventListener('pointercancel', end);
+    clearInterval(scroll);
+    ghost.remove();
     li.classList.remove('moving');
     const old = shownTips();
-    const order = [...list.children].map((x) => +x.dataset.index);
+    const order = [...list.children].map((row) => +row.dataset.index);
     if (order.some((from, to) => from !== to)) saveTips(order.map((from) => old[from]));
   };
+  follow();
   addEventListener('pointermove', move);
   addEventListener('pointerup', end);
   addEventListener('pointercancel', end);

@@ -13,8 +13,11 @@ function seen(user) {
   useZone(user);
   const u = db[user];
   const day = today();
-  if (u.lastSeen === day) return;
+  const now = Date.now();
+  // the moment is saved not more often than once in five minutes
+  if (u.lastSeen === day && now - u.lastSeenAt < 5 * 60000) return;
   u.lastSeen = day;
+  u.lastSeenAt = now;
   save(user);
 }
 

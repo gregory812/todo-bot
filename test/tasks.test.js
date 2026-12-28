@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parseTask, due, prune, isDone, planned, pausedIds, applyChange, tipDue } = require('../tasks');
+const { parseTask, due, prune, isDone, planned, pausedIds, applyChange, tipDue, pickTip } = require('../tasks');
 
 const DAY = '2026-12-25'; // Friday
 const YESTERDAY = '2026-12-24';
@@ -171,7 +171,7 @@ test('duplicate copies a task with its subtasks right below, unfinished', () => 
 test('tips are trimmed, filtered and limited', () => {
   const { cleanTips } = require('../tasks');
   assert.deepStrictEqual(cleanTips([' a ', '', '  ', 5, null, 'b']), ['a', 'b']);
-  assert.strictEqual(cleanTips(Array(60).fill('x')).length, 50);
+  assert.strictEqual(cleanTips(Array(250).fill('x')).length, 200);
   assert.strictEqual(cleanTips(['x'.repeat(400)])[0].length, 300);
 });
 
@@ -205,15 +205,28 @@ test('planned moves still fit after the list has changed', () => {
   assert.strictEqual(show(applyMoves(list('a d'), [move])), 'a d'); // the task is gone
 });
 
-test('advice in the chat: on schedule, when away, at most once a day', () => {
-  const state = { every: 7, idle: 3, sentAt: '2026-01-10', lastSeen: '2026-01-10' };
-  const due = (extra, day, hour = 12) => tipDue({ ...state, ...extra }, day, hour);
-  assert.equal(due({ lastSeen: '2026-01-17' }, '2026-01-17'), true); // the schedule
-  assert.equal(due({ lastSeen: '2026-01-12' }, '2026-01-12'), false); // too early
-  assert.equal(due({}, '2026-01-13'), true); // away for three days
-  assert.equal(due({ idle: 0 }, '2026-01-13'), false);
-  assert.equal(due({ every: 0, idle: 0 }, '2026-02-01'), false);
-  assert.equal(due({ every: 1, sentAt: '2026-01-13' }, '2026-01-13'), false); // already sent today
-  assert.equal(due({}, '2026-01-20', 3), false); // night
-  assert.equal(due({}, '2026-03-01'), false); // gone for more than a month
+test('advice in the chat: on schedule, when away, in the daytime', () => {
+  const HOUR = 3600000;
+  const now = Date.parse('2026-01-20T12:00:00Z');
+  const due = ({ every = 7, idle = 0, waited = 0, away = 0 }, hour = 12) =>
+    tipDue({ every, idle, sentAt: now - waited * HOUR, seenAt: now - away * HOUR }, now, hour);
+  assert.equal(due({ waited: 7 * 24 }), true);
+  assert.equal(due({ waited: 6 * 24 }), false);
+  assert.equal(due({ every: 0.125, waited: 3 }), true); // several a day
+  assert.equal(due({ every: 0.125, waited: 2.5 }), false);
+  assert.equal(due({ idle: 0.25, waited: 6, away: 6 }), true);
+  assert.equal(due({ idle: 0.25, waited: 6, away: 5 }), false);
+  assert.equal(due({ every: 0, waited: 999, away: 1 }), false);
+  assert.equal(due({ every: 0.125, waited: 9 }, 3), false); // night
+  assert.equal(due({ waited: 999, away: 31 * 24 }), false); // gone for more than a month
+});
+
+test('advice is picked at random without repeats', () => {
+  const tips = ['a', 'b', 'c', 'd'];
+  let sent = [];
+  const round = tips.map(() => { const next = pickTip(tips, sent); sent = next.sent; return next.tip; });
+  assert.deepStrictEqual([...round].sort(), tips);
+  assert.notEqual(pickTip(tips, sent).tip, round.at(-1)); // a new round
+  assert.equal(pickTip(['a'], pickTip(['a']).sent).tip, 'a');
+  assert.equal(pickTip([]), null);
 });

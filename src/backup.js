@@ -131,7 +131,6 @@ function restore(user, backup) {
   if (backup.tips !== undefined) { // otherwise the current ones stay
     u.tips = backup.tips;
     u.tipsSeen = backup.tipsSeen;
-    u.tipNext = 0;
   }
   storage.replaceLog(user, u.log);
   save(user);
