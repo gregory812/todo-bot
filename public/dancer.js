@@ -5,7 +5,7 @@
   const SRC = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
   const LOADER = 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js';
   const MAX_SECONDS = 3; // a longer clip of the model is cut off
-  const LINE_HEIGHT = 56, LINE_PAUSE = 3000; // the dance on a line of a window: its size and the rest between dances
+  const LINE_HEIGHT = 56, LINE_PAUSE = 3000; // the dance on a line of a window: its size and the rest before each dance
   let last = -1; // the previous clip, so that the same dance is not shown twice in a row
   let model, loading, renderer, scene, camera, girl, parts, frame, timer;
   let run = 0; // changes on every stop(), so that a show stopped while loading does not start
@@ -361,13 +361,13 @@
     });
   }
 
-  // dances on the top line of the element at a random place, again and again until stop();
+  // dances on the top line of the element at a random place, after a rest, again and again until stop();
   // the canvas is a child of the element, so it is shown inside a modal window and moves with it
   async function showOnLine(line) {
     stop();
-    const current = run;
+    const current = run, asked = performance.now();
     try { await load(); } catch { return; }
-    if (current !== run) return; // the window was closed while loading
+    if (current !== run) return; // stopped while loading
     const dance = () => {
       const { canvas, width } = prepare(LINE_HEIGHT);
       const room = Math.max(0, line.clientWidth - width);
@@ -381,7 +381,8 @@
       play((x) => { canvas.style.transform = `translateX(${Math.min(x, room - left)}px)`; },
         () => { timer = setTimeout(dance, LINE_PAUSE); });
     };
-    dance();
+    // the time spent on loading is a part of the first rest
+    timer = setTimeout(dance, Math.max(0, LINE_PAUSE - (performance.now() - asked)));
   }
 
   window.Dancer = { load: () => load().catch(() => {}), show, showOnLine, stop };

@@ -49,12 +49,22 @@ function openMusic(search, ai = false) {
   searching = search;
   showTab(ai);
   $('musicDialog').showModal();
-  // while searching, the mascot dances on the line above the buttons
-  if (search && features.mascot && !calm()) Dancer.showOnLine($('musicDialog').querySelector('.row'));
+  if (!ai) startMascot();
+}
+// while searching for music, the mascot dances on the line above the buttons
+function startMascot() {
+  if (searching && features.mascot && !calm()) Dancer.showOnLine($('musicDialog').querySelector('.row'));
 }
 $('musicDialog').onclose = () => Dancer.stop();
-$('tabMusic').onclick = () => showTab(false);
-$('tabAi').onclick = () => showTab(true);
+$('tabMusic').onclick = () => {
+  const switched = $('musicPanel').hidden; // a tap on the open page does not restart the wait
+  showTab(false);
+  if (switched) startMascot();
+};
+$('tabAi').onclick = () => {
+  Dancer.stop();
+  showTab(true);
+};
 $('musicOpen').onclick = () => openMusic(false);
 $('musicClose').onclick = () => $('musicDialog').close();
 for (const [id, key] of MUSIC_FLAGS) $(id).onchange = () => saveMusic({ [key]: $(id).checked });
