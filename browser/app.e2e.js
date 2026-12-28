@@ -253,6 +253,37 @@ test('the task in the middle of the screen stays while places for a new one are 
   assert.ok(Math.abs(await top() - was) < 3, 'the task has moved when the places disappeared');
 });
 
+test('a task never moves when its "+" is tapped', async () => {
+  // puts the task at the given height, taps its "+" and compares
+  async function tapPlus(name, height) {
+    const task = row(name);
+    await task.evaluate((li, y) => scrollBy(0, li.getBoundingClientRect().top - y), height);
+    const was = (await task.boundingBox()).y;
+    await task.locator('.plus').tap();
+    await page.waitForTimeout(100);
+    const moved = (await task.boundingBox()).y - was;
+    assert.ok(Math.abs(moved) < 2, `"${name}" at ${height} has moved by ${moved}`);
+  }
+  await tapPlus('Item 12', 660); // the places below do not fit on the screen
+  await tapPlus('Item 14', 500); // while the places of a task above are open
+  await tapPlus('Item 14', 500); // the same "+" closes them
+  await tapPlus('Item 25', 640); // the end of the list
+  await tapPlus('Item 24', 600);
+  await page.locator('#add').tap(); // all the places at once
+  await tapPlus('Item 23', 400);
+  await tapPlus('Item 25', 650);
+  await tapPlus('Item 25', 650);
+  // the tap that closes an empty typing row or the editor above
+  await row('Item 20').locator('.plus').tap();
+  await page.locator('#list li.slot button').first().tap();
+  await page.locator('#list li.draft input').waitFor();
+  await tapPlus('Item 22', 500);
+  assert.equal(await page.locator('#list li.draft').count(), 0);
+  await openEditor('Item 20');
+  await tapPlus('Item 22', 500);
+  assert.equal(await page.locator('#list li.editor').count(), 0);
+});
+
 test('no errors on the page', async () => {
   assert.equal(await page.locator('#error').textContent(), '');
   assert.deepEqual(errors, []);

@@ -156,9 +156,9 @@ li.done>.repeat.on{opacity:.3}
 #keep,#backup{grid-template-columns:repeat(5,1fr);margin:8px 0}
 #optionsClose{flex:1}
 footer .row{gap:6px}
-footer .history{width:40px;height:42px;min-width:0}
-footer #statsOpen,footer #settings{width:48px;font-size:23px}
-footer .between{width:12px;flex:none}
+footer .history{width:48px;height:42px;min-width:0}
+footer #statsOpen,footer #settings{font-size:23px}
+footer .row{justify-content:center;gap:12px}
 /* the checkbox wrapper takes no extra space */
 .guard{align-self:stretch;display:flex;align-items:center;flex:none}
 .zones{position:fixed;top:0;bottom:0;z-index:8;display:flex;pointer-events:none}

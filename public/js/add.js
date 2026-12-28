@@ -55,7 +55,10 @@ document.addEventListener('click', (e) => {
   if (!draft || draft.li.contains(e.target) || e.target.closest('dialog')) return;
   e.preventDefault();
   e.stopPropagation();
-  draft.close(true);
+  // a "+" must not move, though the row above it goes away; a typed task takes that row's place
+  const plus = e.target.closest('#list .plus');
+  const adds = !draft.editor && draft.li.querySelector('input').value.trim();
+  keepStill(plus && !adds ? plus.closest('li') : null, () => draft.close(true));
 }, true);
 for (const [id, sub, atStart] of [['editTask', false, false], ['editFirst', true, true], ['editSub', true, false]]) {
   $(id).onclick = () => {

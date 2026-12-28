@@ -16,26 +16,34 @@ function openDialog(task) {
 // Instead of a window: "+" shows where the new task can go, and its name is typed right
 // in the tree.
 let pick; // { nodes, anchor } while the places are shown
-// The task in the middle of the screen, where the tree is usually worked on, stays where it
-// is while "change" adds or removes rows around it.
-function keepMiddle(change) {
+// "row" stays where it is on the screen while "change" adds or removes rows around it.
+function keepStill(row, change) {
+  if (!row) return change();
+  const was = row.getBoundingClientRect().top;
+  // the page must not get shorter than the current scroll, or the browser moves it
+  document.body.style.minHeight = scrollY + innerHeight + 'px';
+  change();
+  // the list may have been drawn anew meanwhile
+  const now = row.isConnected ? row : [...$('list').children].find((x) => x.dataset.id === row.dataset.id);
+  if (now) scrollBy(0, now.getBoundingClientRect().top - was);
+}
+// the task in the middle of the screen, where the tree is usually worked on
+function middleRow() {
   const top = document.querySelector('.head').getBoundingClientRect().bottom;
   const middle = (top + document.querySelector('footer').getBoundingClientRect().top) / 2;
   const away = (row) => { const r = row.getBoundingClientRect(); return Math.abs((r.top + r.bottom) / 2 - middle); };
-  const keep = visibleRows().sort((a, b) => away(a) - away(b))[0];
-  const was = keep?.getBoundingClientRect().top;
-  change();
-  if (keep?.isConnected) scrollBy(0, keep.getBoundingClientRect().top - was);
+  return visibleRows().sort((a, b) => away(a) - away(b))[0];
 }
-function closePick() {
+function removeSlots() {
   if (!pick) return;
   const { nodes } = pick;
   pick = null;
-  keepMiddle(() => {
-    $('list').classList.remove('picking');
-    for (const node of nodes) node.remove();
-    drawTree(); // the tree lines went through the places
-  });
+  $('list').classList.remove('picking');
+  for (const node of nodes) node.remove();
+  drawTree(); // the tree lines went through the places
+}
+function closePick(row) {
+  if (pick) keepStill(row || middleRow(), removeSlots);
 }
 // a row of the given task's place: next to it (sub = false) or inside it
 function slot(base, id, sub, atStart, level = base.level + (sub ? 1 : 0)) {
@@ -64,9 +72,8 @@ function openSlots(task, anchor) {
   }
   const below = [...(task.level < 3 ? [slot(task, 'asSub', true, false)] : []), slot(task, 'asTask', false, false)];
   rows[last].after(...below);
-  const next = below.at(-1); // the place right after the task: the one to keep in sight
   // then a place next to every task above it, after that task's whole branch
-  let tail = next;
+  let tail = below.at(-1); // the place right after the task
   let end = last;
   for (let j = i - 1, level = task.level; j >= 0 && level > 0; j--) {
     if (+rows[j].dataset.level >= level) continue;
@@ -82,12 +89,15 @@ function openSlots(task, anchor) {
   pick = { nodes: [...nodes, ...below], anchor };
   $('list').classList.add('picking');
   drawTree();
-  next.scrollIntoView({ block: 'nearest' });
 }
 function openPick(task, anchor) {
-  closePick();
-  if (task) return openSlots(task, anchor);
-  keepMiddle(() => openAllSlots(anchor));
+  // one step from the old places to the new ones: the row of the tapped "+" does not move,
+  // and after the "+" of the bottom panel the middle one
+  keepStill(task ? anchor.closest('li') : middleRow(), () => {
+    removeSlots();
+    if (task) openSlots(task, anchor);
+    else openAllSlots(anchor);
+  });
 }
 // The "+" of the bottom panel: every possible place gets its own row, like after the "+"
 // of a task.
@@ -123,8 +133,8 @@ document.addEventListener('click', (e) => {
   if (!pick || pick.nodes.some((node) => node.contains(e.target))) return;
   const same = e.target.closest('button') === pick.anchor;
   const otherPlus = !same && e.target.closest('.plus, #add');
-  closePick();
-  if (otherPlus) return; // another "+" opens its own buttons at once
+  if (otherPlus) return; // another "+" replaces the places with its own at once
+  closePick(e.target.closest('#list li[data-id]'));
   e.preventDefault();
   e.stopPropagation();
 }, true);
