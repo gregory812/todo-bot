@@ -55,7 +55,7 @@
     tipsFull: ['Список полон: удалите лишний совет', 'Список повний: видаліть зайву пораду', 'The list is full: delete a tip first'],
     reminders: ['Напоминания в чат', 'Нагадування в чат', 'Reminders in the chat'],
     on: ['Вкл', 'Увімк', 'On'],
-    tapPlacesOption: ['Места новых задач по тапу', 'Місця нових справ за тапом', 'New task places on tap'],
+    tapPlacesOption: ['Места новых задач в редакторе', 'Місця нових справ у редакторі', 'New task places in the editor'],
     plusOption: ['Кнопка + у задач', 'Кнопка + біля справ', 'The + button on tasks'],
     plusOn: ['Включены кнопки + у задач', 'Увімкнено кнопки + біля справ', 'The + buttons are on'],
     tapPlacesOn: ['Включены места по тапу', 'Увімкнено місця за тапом', 'Places on tap are on'],
@@ -175,11 +175,11 @@
     tourBox: ['Галочка', 'Позначка', 'Checkbox'],
     tourBoxText: ['Отмечает дело выполненным. Разовое исчезнет на следующий день, повторяющееся дождётся своего дня.', 'Позначає справу виконаною. Разова зникне наступного дня, повторювана дочекається свого дня.', 'Marks the task done. A one-off task disappears the next day, a repeating one waits for its day.'],
     tourName: ['Название', 'Назва', 'Name'],
-    tourNameText: ['Нажмите, чтобы открыть дело: название, описание (📝), музыка, пауза, удаление. Левая треть не реагирует на нажатие.', 'Натисніть, щоб відкрити справу: назва, опис (📝), музика, пауза, видалення. Ліва третина не реагує на натискання.', 'Tap to open the task: name, description (📝), music, pause, delete. The left third ignores taps.'],
+    tourNameText: ['Нажатие сворачивает и разворачивает подзадачи, а у дела без них открывает редактор. Левая четверть не реагирует.', 'Натискання згортає й розгортає підзавдання, а у справи без них відкриває редактор. Ліва чверть не реагує.', 'Tap to collapse or expand subtasks; a task without them opens the editor. The left quarter ignores taps.'],
     tourDrag: ['Перетаскивание', 'Перетягування', 'Dragging'],
     tourDragText: ['Тяните за название или место правее (на телефоне сначала удержите). Зона 1 — верхний уровень, зона 2 — второй, правее — по месту; наведите на дело, чтобы сделать подзадачей.', 'Тягніть за назву або місце правіше (на телефоні спершу утримайте). Зона 1 — верхній рівень, зона 2 — другий, правіше — за місцем; наведіть на справу, щоб зробити підзавданням.', 'Drag by the name or anywhere to its right (on a phone, hold first). Zone 1 is the top level, zone 2 the second, further right places freely; hover over a task to make a subtask.'],
     tourSettings: ['Настройки дела', 'Налаштування справи', 'Task settings'],
-    tourSettingsText: ['Пауза, удаление, повтор через несколько дней, по дням недели или месяца, дата и время, дублирование.', 'Пауза, видалення, повтор через кілька днів, за днями тижня або місяця, дата й час, дублювання.', 'Pause, delete, repeat every few days, on weekdays or days of the month, date and time, duplicate.'],
+    tourSettingsText: ['Редактор названия и описания, музыка, пауза, удаление. Пока ничего не изменено, кнопка подтверждения открывает все настройки: повтор, дату и время.', 'Редактор назви й опису, музика, пауза, видалення. Поки нічого не змінено, кнопка підтвердження відкриває всі налаштування: повтор, дату й час.', 'Editor of the name and description, music, pause, delete. While nothing is changed, the confirm button opens all settings: repeat, date and time.'],
     tourPlus: ['Добавить рядом', 'Додати поруч', 'Add next to it'],
     tourPlusText: ['Новое дело того же уровня или подзадача в начало или конец.', 'Нова справа того ж рівня або підзавдання на початок чи в кінець.', 'A new task on the same level, or a subtask at the start or end.'],
     tourAdd: ['Новое дело', 'Нова справа', 'New task'],
@@ -338,14 +338,14 @@
 
 <b>Приложение «Мои дела»</b> (кнопка у поля ввода)
 • Галочка — отметить дело. Мигает следующее по очереди.
-• Название — открыть дело под строкой: название и описание (📝), копирование текста, музыка, пауза, удаление. Левая треть названия не реагирует на нажатие.
+• Название — свернуть или развернуть подзадачи; дело без них открывает редактор. Левая четверть названия не реагирует на нажатие.
 • Название и всё правее него, включая кнопки, — перетащить (на телефоне удержать).
 • При перетаскивании: зона 1 — верхний уровень, зона 2 — второй, правая часть — по месту; наведите на дело, чтобы сделать подзадачей.
-• Кнопка настроек дела — пауза, удаление, повтор через 1–7 дней или по дням недели, дата и время, отключение расписания, дублирование.
+• Кнопка настроек дела — редактор под строкой: название и описание, копирование текста, музыка, пауза, удаление. Пока ничего не изменено, его кнопка подтверждения открывает все настройки: пауза, удаление, повтор через 1–7 дней или по дням недели, дата и время, отключение расписания, дублирование.
 • ▾ у дела — свернуть подзадачи. ⊟ у даты сворачивает или разворачивает все. Ещё одна кнопка там же скрывает дела на паузе. Обе функции отключаются в ⚙.
 • + у дела — дело того же уровня или подзадача в начало или конец. Если поле пустое, кнопка открывает строку ввода прямо в дереве.
 • 💡 у даты — советы и ваши заметки. Новые встают в начало, порядок меняется перетаскиванием за ≡. Бот присылает случайные из них в чат (частота настраивается в ⚙).
-• В прошлом дне нажатие на название копирует текст, ⧉ копирует дело в сегодня.
+• В прошлом дне нажатие на название дела без подзадач копирует текст, ⧉ копирует дело в сегодня.
 
 <b>Нижняя панель</b>
 ↶ ↷ — отменить и вернуть
@@ -382,14 +382,14 @@ Ctrl+Enter — подзадача в начало (внизу: в начало)
 
 <b>Застосунок «Мої справи»</b> (кнопка біля поля введення)
 • Позначка — відмітити справу. Блимає наступна за чергою.
-• Назва — відкрити справу під рядком: назва та опис (📝), копіювання тексту, музика, пауза, видалення. Ліва третина назви не реагує на натискання.
+• Назва — згорнути або розгорнути підзавдання; справа без них відкриває редактор. Ліва чверть назви не реагує на натискання.
 • Назва й усе правіше від неї, включно з кнопками, — перетягнути (на телефоні утримати).
 • Під час перетягування: зона 1 — верхній рівень, зона 2 — другий, права частина — за місцем; наведіть на справу, щоб зробити підзавданням.
-• Кнопка налаштувань справи — пауза, видалення, повтор через 1–7 днів або за днями тижня, дата й час, вимкнення розкладу, дублювання.
+• Кнопка налаштувань справи — редактор під рядком: назва та опис, копіювання тексту, музика, пауза, видалення. Поки нічого не змінено, його кнопка підтвердження відкриває всі налаштування: пауза, видалення, повтор через 1–7 днів або за днями тижня, дата й час, вимкнення розкладу, дублювання.
 • ▾ біля справи — згорнути підзавдання. ⊟ біля дати згортає або розгортає все. Ще одна кнопка там само ховає справи на паузі. Обидві функції вимикаються в ⚙.
 • + біля справи — справа того ж рівня або підзавдання на початок чи в кінець. Якщо поле порожнє, кнопка відкриває рядок введення прямо в дереві.
 • 💡 біля дати — поради та ваші нотатки. Нові стають на початок, порядок змінюється перетягуванням за ≡. Бот надсилає випадкові з них у чат (частота налаштовується в ⚙).
-• У минулому дні натискання на назву копіює текст, ⧉ копіює справу в сьогодні.
+• У минулому дні натискання на назву справи без підзавдань копіює текст, ⧉ копіює справу в сьогодні.
 
 <b>Нижня панель</b>
 ↶ ↷ — скасувати та повернути
@@ -426,14 +426,14 @@ In the list: ✅ done today, 👉 next task, time in brackets.
 
 <b>The “My tasks” app</b> (button next to the message field)
 • Checkbox — mark a task done. The next one in line blinks.
-• Name — opens the task under its row: name and description (📝), copy text, music, pause, delete. The left third of the name ignores taps.
+• Name — collapses or expands the subtasks; a task without them opens its editor. The left quarter of the name ignores taps.
 • The name and everything to its right, buttons included — drag (on a phone, hold first).
 • While dragging: zone 1 is the top level, zone 2 the second, the right part places freely; hover over a task to make a subtask.
-• Task settings button — pause, delete, repeat every 1–7 days, on weekdays or days of the month, date and time, turn the schedule off, duplicate.
+• Task settings button — opens the editor under the row: name and description, copy text, music, pause, delete. While nothing is changed, its confirm button opens all settings: repeat every 1–7 days, on weekdays or days of the month, date and time, turn the schedule off, duplicate.
 • ▾ next to a task — collapse subtasks. ⊟ by the date collapses or expands all. Another button there hides paused tasks. Both can be turned off in ⚙.
 • + next to a task — a task on the same level, or a subtask at the start or end. If the field is empty, the button opens a typing row right in the tree.
 • 💡 by the date — advice and your own notes. New ones go to the top, drag ≡ to reorder. The bot sends random ones to the chat (set how often in ⚙).
-• On a past day a tap on a name copies its text, ⧉ copies the task to today.
+• On a past day a tap on the name of a task without subtasks copies its text, ⧉ copies the task to today.
 
 <b>Bottom bar</b>
 ↶ ↷ — undo and redo

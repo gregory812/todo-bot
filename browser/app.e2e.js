@@ -114,19 +114,29 @@ async function addTask(name) {
   await page.locator('#list li.slot button').last().tap();
   await typeTask(name);
 }
-// the editor in the tree: the left third of a name ignores taps, so its right part is tapped
+// the editor in the tree is opened by the settings button of a task
 async function openEditor(name) {
+  await row(name).locator('.repeat').tap();
+  await page.locator('#editName').waitFor();
+}
+// all the settings: the confirm button of an unchanged editor
+async function openSettings(name) {
+  await openEditor(name);
+  await page.locator('#editSave').tap();
+  await page.locator('#repeat[open]').waitFor();
+}
+// the left quarter of a name ignores taps, so its right part is tapped
+async function tapName(name) {
   const title = row(name).locator('.name');
   const box = await title.boundingBox();
   await title.tap({ position: { x: box.width * 0.8, y: box.height / 2 } });
-  await page.locator('#editName').waitFor();
 }
 async function renameAndDelete(name) {
   await openEditor(name);
   await page.locator('#editName').fill(`${name} renamed`);
   await page.locator('#editSave').tap();
   await shows(`${name} renamed`);
-  await row(`${name} renamed`).locator('.repeat').tap();
+  await openSettings(`${name} renamed`);
   await page.locator('#remove').tap();
   await hides(`${name} renamed`);
 }
@@ -159,7 +169,7 @@ test('future: add, set a time, edit and delete', async () => {
   await page.locator('#list li.slot button').first().tap();
   await typeTask('Ask about the trip');
 
-  await row('Call').locator('.repeat').tap();
+  await openSettings('Call');
   await page.locator('#time').fill('18:30');
   await page.locator('#saveDate').tap();
   await until(() => page.evaluate(() => shownTasks.some((t) => t.name === 'Call' && t.time === '18:30')), 'the time is not saved');
@@ -382,6 +392,7 @@ test('monthly repeat: chosen in the task window, the wait is drawn after complet
   await page.evaluate(() => send('add', { name: 'Pay rent' }));
   const task = row('Pay rent');
   await task.locator('.repeat').tap();
+  await page.locator('#editSave').tap();
   await page.locator('#monthBox summary').tap();
   await page.locator('#fromEnd').check();
   await page.locator('#monthdays button', { hasText: /^-1$/ }).tap();
@@ -429,7 +440,7 @@ test('search finds a task, and an advance reminder is chosen in the task window'
   await page.locator('#searchText').fill('dish');
   await page.locator('#searchList button', { hasText: 'Dishes' }).waitFor();
   await page.locator('#searchClose').tap();
-  await row('Home').locator('.repeat').tap();
+  await openSettings('Home');
   await page.locator('#early').selectOption('60');
   await page.locator('#saveDays').tap();
   await until(() => page.evaluate(() => shownTasks.find((x) => x.name === 'Home').early === 60), 'not saved');
@@ -518,4 +529,22 @@ test('a check mark stays while an earlier answer is drawn', async () => {
   });
   await page.evaluate(() => queue);
   assert.equal(await boxes.nth(0).isChecked(), true);
+});
+
+test('a name folds the subtasks; the settings button leads to the editor and then to all settings', async () => {
+  await tapName('Home');
+  await until(async () => (await row('Home').locator('.fold').textContent()).startsWith('▸'), 'not folded');
+  assert.equal(await page.locator('#list li.editor').count(), 0);
+  await tapName('Home');
+  await until(async () => (await row('Home').locator('.fold').textContent()) === '▾', 'not unfolded');
+  await openEditor('Home');
+  const more = page.locator('#editSave.more');
+  assert.equal(await more.count(), 1);
+  await page.locator('#editName').fill('Home!');
+  assert.equal(await more.count(), 0);
+  await page.locator('#editName').fill('Home');
+  assert.equal(await more.count(), 1);
+  await page.locator('#editSave').tap();
+  await page.locator('#repeat[open]').waitFor();
+  assert.equal(await page.locator('#fullName').inputValue(), 'Home');
 });

@@ -7,6 +7,7 @@ function openEdit(task) {
   $('editNote').parentElement.hidden = !task.note; // added in the task settings
   openRow(task);
   if (!draft?.editor) return;
+  markSave();
   fitName($('editName'));
   fitNote($('editNote')); // only now is the field on the screen and can be measured
   if (features.tapPlaces) keepStill(draft.li, () => openSlots(task, null));
@@ -57,7 +58,22 @@ function saveEdit() {
   const note = $('editNote').value;
   if (name !== edited.name || note !== (edited.note || '')) return send('rename', { id: edited.id, name, note });
 }
-$('editSave').onclick = saveEdit;
+// The confirm button of the editor: while nothing is changed it leads to all the settings of the task.
+const edits = () => $('editName').value.trim() !== edited.name || $('editNote').value !== (edited.note || '');
+function markSave() {
+  const more = !edits();
+  const label = t(more ? 'configure' : 'save');
+  $('editSave').classList.toggle('more', more);
+  Object.assign($('editSave'), { title: label, ariaLabel: label });
+}
+for (const id of ['editName', 'editNote']) $(id).addEventListener('input', markSave);
+$('editSave').onclick = () => {
+  if (edits()) return saveEdit();
+  const { id } = edited;
+  closeEdit(); // may draw a newer list, so the task is looked up after it
+  const task = shownTasks.find((x) => x.id === id);
+  if (task) openRepeat(task);
+};
 $('duplicate').onclick = () => {
   $('repeat').close();
   send('duplicate', { id: repeated.id, name: $('fullName').value, note: $('fullNote').value });

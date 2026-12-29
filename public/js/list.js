@@ -149,19 +149,23 @@ function buildRow(task, day, list) {
   const box = el('input', { type: 'checkbox', checked: done, ariaLabel: task.name,
     onchange: () => { tg.HapticFeedback?.impactOccurred('light'); li.classList.toggle('done', box.checked); if (box.checked) celebrate(task.level, box); showMascot(li, box.checked); checking.set(task.id, { day, checked: box.checked, waiting: (checking.get(task.id)?.waiting || 0) + 1 }); send('toggle', { id: task.id }, new Promise((shown) => setTimeout(shown, 250))); } });
   const name = el('span', { className: task.note ? 'name noted' : 'name', textContent: task.name });
-  // dead zone: the left quarter of the name ignores taps, so a missed checkbox does nothing
+  // A tap on the name folds or unfolds the subtasks; a task without them opens its editor.
+  // Dead zone: the left quarter of the name ignores taps, so a missed checkbox does nothing.
   name.onclick = (e) => {
     const left = li.getBoundingClientRect().left + name.offsetLeft;
-    if (e.clientX > left + name.offsetWidth / 4) openEdit(task);
+    if (e.clientX <= left + name.offsetWidth / 4) return;
+    const fold = li.querySelector('.fold');
+    if (fold) fold.click();
+    else openEdit(task);
   };
   holdToDrag(li, list);
-  // while the mascot dances, a tap where the name stands untransformed still opens the task
+  // while the mascot dances, a tap where the name stands untransformed still works
   li.addEventListener('click', (e) => {
     if (e.target !== li || !name.classList.contains('wall')) return;
     if (e.clientX - li.getBoundingClientRect().left > name.offsetLeft + name.offsetWidth / 4) name.onclick(e);
   });
   const kind = el('button', { className: task.daily || task.date || task.time ? 'repeat on' : 'repeat settings',
-    title: t('configure'), innerHTML: repeatIcon(task), onclick: () => openRepeat(task) });
+    title: t('configure'), innerHTML: repeatIcon(task), onclick: () => openEdit(task) });
   if (task.cooldown) {
     kind.classList.add('cooling');
     kind.wait = task.cooldown;
@@ -170,8 +174,12 @@ function buildRow(task, day, list) {
   const grip = el('button', { className: 'grip', textContent: '≡', title: t('holdToDrag') });
   const guard = el('span', { className: 'guard' });
   guard.append(box);
-  // on a past day a tap on the name copies its text
-  if (day < 0) name.onclick = async () => toast(t(await copyText(task.name) ? 'textCopied' : 'failed'));
+  // on a past day a tap on the name of a task without subtasks copies its text
+  if (day < 0) name.onclick = async () => {
+    const fold = li.querySelector('.fold');
+    if (fold) fold.click();
+    else toast(t(await copyText(task.name) ? 'textCopied' : 'failed'));
+  };
   // a past day is read-only, but its tasks can be copied to today
   const copy = day < 0 && el('button', { className: 'copy', textContent: '⧉', title: t('copyToday'), ariaLabel: t('copyToday'),
     onclick: async () => { await send('copy', { id: task.id }); toast(t('copied')); } });
