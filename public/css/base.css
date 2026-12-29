@@ -421,3 +421,16 @@ li>.plus.held{background:color-mix(in srgb,var(--accent) 25%,transparent);border
 footer{z-index:5}
 /* two equal halves: the gap between them is under the middle of the row of icons */
 #repeat .row.confirm>button{flex:1 1 0;min-width:0;padding:0}
+/* sections of the settings */
+#options details.group{margin:0;border-bottom:1px solid var(--line)}
+#options details.group>summary{min-height:44px;line-height:44px;font-weight:600}
+#options details.group[open]{padding-bottom:8px}
+/* switches of the settings: unlike the check boxes of tasks */
+label.opt>input[type=checkbox]{display:block;position:relative;width:44px;height:26px;border:0;border-radius:13px;
+  background:var(--mute);box-shadow:none}
+label.opt>input[type=checkbox]::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;margin:0;border:0;
+  border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transform:none;transition:transform .2s}
+label.opt>input[type=checkbox]:checked{background:var(--accent);box-shadow:none}
+label.opt>input[type=checkbox]:checked::after{transform:translateX(18px)}
+label.opt>input[type=checkbox]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){label.opt>input[type=checkbox]::after{transition:none}}

@@ -41,7 +41,7 @@
   <p data-t="everyDays">Каждые … дней</p><div class="choices" id="every"></div>
   <p data-t="weekdaysTitle">Дни недели</p><div class="choices" id="week"></div>
   <details id="monthBox"><summary data-t="monthdaysTitle">Дни месяца</summary>
-    <label class="opt"><span data-t="fromEnd">Считать с конца месяца</span><input type="checkbox" id="fromEnd"></label>
+    <label class="opt"><span data-t="fromEnd">Считать с конца месяца</span><input type="checkbox" role="switch" id="fromEnd"></label>
     <div class="choices" id="monthdays"></div>
     <small data-t="monthdaysHint"></small></details>
   <p id="dateTitle">Дата и/или время</p>
@@ -70,32 +70,42 @@
   <div class="row"><button id="statsClose" data-t="close"></button></div>
 </dialog>
 <dialog id="options">
+  <details class="group" data-group="general"><summary data-t="groupGeneral"></summary>
   <label class="opt"><span data-t="language"></span><select id="lang"></select></label>
-  <label class="opt"><span data-t="reminders"></span><input type="checkbox" id="notify"></label>
+  </details>
+  <details class="group" data-group="chat"><summary data-t="groupChat"></summary>
+  <label class="opt"><span data-t="reminders"></span><input type="checkbox" role="switch" id="notify"></label>
   <label class="opt"><span data-t="digestTitle"></span><select id="digest"></select></label>
   <label class="opt"><span data-t="chatList"></span><select id="chatList"></select></label>
-  <label class="opt"><span data-t="treeTitle"></span><select id="treeStyle"></select></label>
   <div class="opt"><span data-t="tipEveryTitle"></span><button type="button" id="tipSound" aria-pressed="false">🔇</button><select id="tipEvery" data-tl="tipEveryTitle"></select></div>
   <label class="opt"><span data-t="tipIdleTitle"></span><select id="tipIdle"></select></label>
-  <label class="opt"><span data-t="tapModeTitle"></span><select id="tapMode"></select></label>
-  <label class="opt"><span data-t="leafTapTitle"></span><select id="leafTap"></select></label>
-  <label class="opt"><span data-t="slotColorTitle"></span><select id="slotColor"></select></label>
-  <label class="opt"><span data-t="backdropOption"></span><input type="checkbox" id="backdrop"></label>
-  <label class="opt"><span data-t="tapPlacesOption"></span><input type="checkbox" id="tapPlaces"></label>
-  <label class="opt"><span data-t="plusOption"></span><input type="checkbox" id="plus"></label>
-  <label class="opt"><span data-t="foldOption"></span><input type="checkbox" id="fold"></label>
-  <label class="opt"><span data-t="pausedOption"></span><input type="checkbox" id="pausedButton"></label>
-  <label class="opt"><span data-t="gripOption"></span><input type="checkbox" id="grip"></label>
-  <label class="opt"><span data-t="mascotOption"></span><input type="checkbox" id="mascot"></label>
+  </details>
+  <details class="group" data-group="look"><summary data-t="groupLook"></summary>
+  <label class="opt"><span data-t="backdropOption"></span><input type="checkbox" role="switch" id="backdrop"></label>
+  <label class="opt"><span data-t="treeTitle"></span><select id="treeStyle"></select></label>
   <button type="button" class="opt" id="checkOpen"><span data-t="checkStyle"></span><span id="checkCurrent"><input type="checkbox" checked tabindex="-1" aria-hidden="true"> ›</span></button>
-  <button type="button" class="opt" id="musicOpen"><span data-t="music"></span><span>›</span></button>
-  <label class="opt"><span data-t="keepTitle"></span><select id="keep"></select></label>
-  <p class="hint" data-t="keepNote"></p>
-  <label class="opt"><span data-t="backupTitle"></span><select id="backup"></select></label>
+  <label class="opt"><span data-t="mascotOption"></span><input type="checkbox" role="switch" id="mascot"></label>
+  <label class="opt"><span data-t="slotColorTitle"></span><select id="slotColor"></select></label>
   <label class="slider"><span data-t="tintTitle"></span> <input type="range" id="zoneTint" min="0" max="30"><output></output></label>
   <details><summary data-t="zonesTitle"></summary>
     <label class="slider"><span data-t="zone"></span> 1 <input type="range" id="zone0" min="8" max="35"><output></output></label>
     <label class="slider"><span data-t="zone"></span> 2 <input type="range" id="zone1" min="8" max="35"><output></output></label>
+  </details>
+  </details>
+  <details class="group" data-group="tasks"><summary data-t="groupTasks"></summary>
+  <label class="opt"><span data-t="tapModeTitle"></span><select id="tapMode"></select></label>
+  <label class="opt"><span data-t="leafTapTitle"></span><select id="leafTap"></select></label>
+  <label class="opt"><span data-t="tapPlacesOption"></span><input type="checkbox" role="switch" id="tapPlaces"></label>
+  <label class="opt"><span data-t="plusOption"></span><input type="checkbox" role="switch" id="plus"></label>
+  <label class="opt"><span data-t="foldOption"></span><input type="checkbox" role="switch" id="fold"></label>
+  <label class="opt"><span data-t="pausedOption"></span><input type="checkbox" role="switch" id="pausedButton"></label>
+  <label class="opt"><span data-t="gripOption"></span><input type="checkbox" role="switch" id="grip"></label>
+  </details>
+  <details class="group" data-group="data"><summary data-t="groupData"></summary>
+  <label class="opt"><span data-t="keepTitle"></span><select id="keep"></select></label>
+  <p class="hint" data-t="keepNote"></p>
+  <label class="opt"><span data-t="backupTitle"></span><select id="backup"></select></label>
+  <button type="button" class="opt" id="musicOpen"><span data-t="music"></span><span>›</span></button>
   </details>
   <p class="hint" id="build"></p>
   <div class="row"><button id="feedbackOpen" data-t="feedback" hidden>💬 Отзыв</button><button id="tourStart" data-t="tutorial">❓ Обучение</button><button id="optionsClose" data-t="close">Закрыть</button></div>
@@ -145,9 +155,9 @@
   <div class="tabs"><button type="button" id="tabMusic">🎵 <span data-t="tabMusic"></span></button><button type="button" id="tabAi">✨ <span data-t="tabAi"></span></button></div>
   </div>
   <div id="musicPanel">
-  <label class="opt"><span data-t="musicUseName"></span><input type="checkbox" id="musicUseName"></label>
-  <label class="opt"><span data-t="musicWestern"></span><input type="checkbox" id="musicWestern"></label>
-  <label class="opt"><span data-t="musicInstrumental"></span><input type="checkbox" id="musicInstrumental"></label>
+  <label class="opt"><span data-t="musicUseName"></span><input type="checkbox" role="switch" id="musicUseName"></label>
+  <label class="opt"><span data-t="musicWestern"></span><input type="checkbox" role="switch" id="musicWestern"></label>
+  <label class="opt"><span data-t="musicInstrumental"></span><input type="checkbox" role="switch" id="musicInstrumental"></label>
   <label class="opt"><span data-t="musicMood"></span><select id="musicMood"></select></label>
   <p class="title" data-t="musicStyles"></p>
   <div id="musicStage"><div id="musicStyleList"></div></div>
@@ -158,7 +168,7 @@
   <label class="opt"><span data-t="aiAsk"></span><select id="aiPrompt"></select></label>
   <label class="opt"><span data-t="aiLength"></span><select id="aiLength"></select></label>
   <textarea id="aiCustom" data-tp="aiCustom" maxlength="200" rows="2"></textarea>
-  <label class="opt"><span data-t="aiMode"></span><input type="checkbox" id="aiMode"></label>
+  <label class="opt"><span data-t="aiMode"></span><input type="checkbox" role="switch" id="aiMode"></label>
   <p class="hint" data-t="aiModeHint"></p>
   <p class="hint" data-t="aiHint"></p>
   </div>

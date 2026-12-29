@@ -72,6 +72,8 @@ test.before(async () => {
   const context = await browser.newContext({ viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true,
     timezoneId: 'UTC', reducedMotion: 'reduce' });
   page = await context.newPage();
+  // the sections of the settings are open, so that the tests reach every control
+  await page.addInitScript(() => localStorage.setItem('optionGroups', '["general","chat","look","tasks","data"]'));
   page.setDefaultTimeout(5000); // a button that does not react must fail quickly
   page.on('pageerror', (e) => errors.push(e.message));
   await page.route('**/telegram-web-app.js', (route) => route.fulfill({ body: TELEGRAM, contentType: 'text/javascript' }));
@@ -990,4 +992,17 @@ test('the flash of undo ends in the row\'s own background', async () => {
   } finally {
     await page.emulateMedia({ reducedMotion: 'reduce' });
   }
+});
+
+test('the settings are in sections that fold, on and off are switches', async () => {
+  await page.locator('#settings').tap();
+  const headers = page.locator('#options details.group>summary');
+  assert.equal(await headers.count(), 5);
+  for (const header of await headers.all()) await header.tap(); // all were open
+  assert.equal(await page.locator('#notify').isVisible(), false);
+  await headers.nth(1).tap();
+  assert.equal(await page.locator('#notify').isVisible(), true);
+  const { width, height } = await page.locator('#notify').boundingBox();
+  assert.ok(width > height, 'not a switch');
+  await page.locator('#optionsClose').tap();
 });

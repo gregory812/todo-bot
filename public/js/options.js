@@ -16,6 +16,18 @@ try {
   };
 });
 
+// the sections that were open are open again, on this device
+const groups = [...document.querySelectorAll('#options details.group')];
+try {
+  const saved = JSON.parse(localStorage.getItem('optionGroups'));
+  for (const group of groups) group.open = saved.includes(group.dataset.group);
+} catch {}
+for (const group of groups) {
+  group.addEventListener('toggle', () => {
+    try { localStorage.setItem('optionGroups', JSON.stringify(groups.filter((x) => x.open).map((x) => x.dataset.group))); } catch {}
+  });
+}
+
 function fillOptions() {
   const fill = (id, items, value) => $(id).replaceChildren(...items.map(([v, label]) =>
     el('option', { value: v, textContent: label, selected: v === value })));
