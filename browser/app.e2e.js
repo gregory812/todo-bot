@@ -737,3 +737,28 @@ test('the app has a background that can be turned off', async () => {
   await flip();
   assert.equal(await header(), '#e7f1f9');
 });
+
+test('mascot: taking off a mark drops the letters of the name, then the name returns', async () => {
+  await addTask('Falling letters');
+  const box = row('Falling letters').locator('input[type=checkbox]');
+  // the mark is sent a moment after the tap: the settings must not redraw the list before the server has it
+  const saved = page.waitForResponse((r) => r.request().postData()?.includes('"toggle"'));
+  await box.tap();
+  await saved;
+  await page.locator('#settings').tap();
+  await page.locator('#mascot').tap();
+  await page.locator('#optionsClose').tap();
+  await until(() => page.evaluate(() => features.mascot), 'the mascot is not on');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  try {
+    await box.tap();
+    assert.equal(await page.locator('.letters span').count(), 'Fallingletters'.length);
+    await until(async () => !(await page.locator('.letters').count()), 'the letters did not go away');
+    assert.equal(await row('Falling letters').locator('.name').evaluate((n) => n.style.color), '');
+  } finally {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.locator('#settings').tap();
+    await page.locator('#mascot').tap();
+    await page.locator('#optionsClose').tap();
+  }
+});

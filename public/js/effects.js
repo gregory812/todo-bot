@@ -1,4 +1,4 @@
-// Celebration effects, the mascot and the el() helper
+// Celebration effects, the mascot, the falling letters and the el() helper
 // Celebration effects: the higher the task level, the bigger the show
 let fx, particles = [], running = false;
 
@@ -42,14 +42,117 @@ function draw() {
 // the mascot lives outside the list, so redrawing the list does not interrupt it
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 function showMascot(li, happy) {
-  if (!happy || !features.mascot || calm()) return Dancer.stop();
+  Dancer.stop();
+  stopLetters();
+  if (!features.mascot || calm()) return;
   const { id } = li.dataset; // the row is looked up every frame: redrawing replaces it
+  if (!happy) return dropLetters(id);
   Dancer.show(() => {
     const box = $('list').querySelector(`li[data-id="${id}"]:not(.folded) input[type=checkbox]`);
     if (!box) return;
     const row = box.closest('li').getBoundingClientRect();
     return { text: box.closest('li').querySelector('.name'), left: box.getBoundingClientRect().right, top: row.top, bottom: row.bottom, height: row.height };
   });
+}
+
+// The same scene without the mascot, for a mark that is taken off: the wall comes up behind the name,
+// its letters come off one by one in random order, drop to the floor (the bottom line of the row) and fade
+let letters = null; // the running fall
+const NAME_BACK = [0.9, 1.4]; // seconds: the wall goes and the name returns while the last letters fade
+
+function stopLetters() {
+  if (!letters) return;
+  cancelAnimationFrame(letters.frame);
+  letters.layer.remove();
+  letters.name.style.color = '';
+  letters = null;
+}
+
+// where every visible character of the name stands now, relative to its row
+function findLetters(name, row) {
+  const text = name.firstChild;
+  if (!text) return [];
+  const parts = window.Intl?.Segmenter ? [...new Intl.Segmenter().segment(text.data)].map((x) => x.segment) : [...text.data];
+  const range = document.createRange();
+  let from = 0;
+  return parts.flatMap((char) => {
+    range.setStart(text, from);
+    range.setEnd(text, from += char.length);
+    const r = range.getBoundingClientRect();
+    return char.trim() && r.width ? [{ char, x: r.left - row.left, y: r.top - row.top, width: r.width, height: r.height }] : [];
+  });
+}
+
+function dropLetters(id) {
+  const find = () => $('list').querySelector(`li[data-id="${id}"]:not(.folded, .editing)`);
+  const li = find();
+  if (!li) return;
+  const name = li.querySelector('.name');
+  const row = li.getBoundingClientRect();
+  const found = findLetters(name, row);
+  if (!found.length) return;
+  const { font, color, letterSpacing } = getComputedStyle(name);
+  const layer = el('div', { className: 'letters', ariaHidden: 'true' });
+  Object.assign(layer.style, { font, color, letterSpacing });
+  // the wall is as wide as the text itself, as behind the mascot
+  const box = name.getBoundingClientRect();
+  const wall = el('i');
+  const width = Math.min(box.width, Math.max(...found.map((l) => l.x + l.width)) - (box.left - row.left) + 2);
+  Object.assign(wall.style, { left: box.left - row.left + 'px', top: box.top - row.top + 'px', width: width + 'px', height: box.height + 'px' });
+  wall.style.setProperty('--wall', width + 'px');
+  layer.append(wall);
+
+  const order = found.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  const G = 500; // px/s²
+  const random = (from, to) => from + Math.random() * (to - from);
+  const falling = found.map((l, i) => {
+    const node = el('span', { textContent: l.char });
+    Object.assign(node.style, { left: l.x + 'px', top: l.y + 'px', lineHeight: l.height + 'px' });
+    layer.append(node);
+    const up = random(20, 70); // a small hop as the letter comes off
+    const drop = Math.max(0, row.height - l.y - l.height * 0.75); // down to the bottom line
+    return { node, up, drop,
+      delay: found.length > 1 ? order[i] / (found.length - 1) * 0.45 : 0,
+      land: (up + Math.sqrt(up * up + 2 * G * drop)) / G,
+      side: random(-25, 25), turn: random(40, 110) * (Math.random() < 0.5 ? -1 : 1) };
+  });
+  document.body.append(layer);
+  letters = { layer, name };
+
+  let start;
+  const draw = (now) => {
+    start ??= now;
+    const s = (now - start) / 1000;
+    const current = find(); // redrawing replaces the row
+    if (!current) return stopLetters();
+    const r = current.getBoundingClientRect();
+    Object.assign(layer.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+    // it goes under the pinned header together with its row
+    const head = document.querySelector('.head').getBoundingClientRect().bottom;
+    layer.style.clipPath = `inset(${Math.max(0, head - r.top)}px -40px -20px -40px)`;
+    letters.name = current.querySelector('.name');
+    const back = Math.max(0, Math.min((s - NAME_BACK[0]) / (NAME_BACK[1] - NAME_BACK[0]), 1));
+    letters.name.style.color = `color-mix(in srgb, ${color} ${back * 100}%, transparent)`;
+    wall.style.opacity = Math.min(s / 0.15, 1 - back);
+    let done = back === 1;
+    for (const f of falling) {
+      const t = Math.max(0, s - f.delay);
+      const air = Math.min(t, f.land);
+      const bounce = Math.max(0, Math.min((t - f.land) / 0.16, 1));
+      const y = t < f.land ? -f.up * t + G * t * t / 2 : f.drop - 12 * bounce * (1 - bounce);
+      f.node.style.transform = `translate(${f.side * air}px, ${y}px) rotate(${f.turn * air / f.land}deg)`;
+      const opacity = Math.max(0, Math.min(1 - (t - f.land - 0.2) / 0.35, 1));
+      f.node.style.opacity = opacity;
+      if (opacity) done = false;
+    }
+    if (done) stopLetters();
+    else letters.frame = requestAnimationFrame(draw);
+  };
+  draw(performance.now());
 }
 
 function celebrate(level, box) {

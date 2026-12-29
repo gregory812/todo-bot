@@ -30,10 +30,11 @@ input[type=checkbox]:focus-visible{outline:2px solid #1f9d55;outline-offset:3px}
 /* the wall behind the dancing mascot, with a line where it meets the floor */
 /* the turned text can lie over the checkbox: it takes no taps, the row passes them on (list.js) */
 .name.wall{pointer-events:none!important}
-.name.wall{background:
+.name.wall,.letters i{background:
   linear-gradient(color-mix(in srgb,var(--accent) 45%,transparent) 0 0) left bottom/var(--wall) 2px no-repeat,
   linear-gradient(transparent,color-mix(in srgb,var(--accent) 16%,transparent)) left/var(--wall) 100% no-repeat;
   border-radius:4px}
+.letters i{position:absolute}
 .name.wall.glass{opacity:.65}
 .name.wall.behind{position:relative;z-index:5}
 button{font:inherit;border:0;background:none;color:var(--mute);min-width:36px;height:40px;cursor:pointer}
@@ -132,6 +133,8 @@ li.next>.name{font-weight:700}
 /* check marks of past days can be set and removed */
 #list.view:not(.future) li>.guard{pointer-events:auto}
 .dancer{position:fixed;z-index:21;pointer-events:none}
+.letters{position:fixed;z-index:21;pointer-events:none}
+.letters span{position:absolute;white-space:pre}
 /* guided tour: a transparent full-screen dialog with a spotlight and a tip */
 #tour{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:transparent;overflow:hidden}
 #tour::backdrop{background:transparent}
