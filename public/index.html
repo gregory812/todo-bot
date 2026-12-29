@@ -23,7 +23,7 @@
 </footer>
 <dialog id="dialog">
   <p id="after"></p>
-  <input id="newName" data-tp="namePlaceholder" data-tl="namePlaceholder" placeholder="Что нужно сделать" maxlength="100">
+  <input id="newName" data-tp="namePlaceholder" data-tl="namePlaceholder" placeholder="Что нужно сделать" maxlength="500">
   <input type="range" id="opacity" data-tl="opacity" min="50" max="100" step="5">
   <div class="row">
     <button class="add" id="asTask" data-tl="asTask" title="Задача" aria-label="Задача"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h8M17 12v8M13 16h8"/></svg><span data-t="asTask"></span></button>
@@ -36,7 +36,7 @@
   </div>
 </dialog>
 <dialog id="repeat" tabindex="-1" autofocus>
-  <span class="field"><input id="fullName" data-tp="title" maxlength="100"><button type="button" class="copyText" data-for="fullName" data-tl="copyText">⧉</button></span>
+  <span class="field"><textarea id="fullName" class="nameField" data-tp="title" maxlength="500" rows="1"></textarea><button type="button" class="copyText" data-for="fullName" data-tl="copyText">⧉</button></span>
   <span class="field"><textarea id="fullNote" data-tp="notePlaceholder" maxlength="2000" rows="2"></textarea><button type="button" class="copyText" data-for="fullNote" data-tl="copyText">⧉</button></span>
   <p data-t="everyDays">Каждые … дней</p><div class="choices" id="every"></div>
   <p data-t="weekdaysTitle">Дни недели</p><div class="choices" id="week"></div>
@@ -160,7 +160,7 @@
   <div class="row"><button class="add" id="musicGo" data-t="musicSearch" hidden></button><button class="add" id="aiGo" data-t="aiGo" hidden></button><button id="musicClose" data-t="close"></button></div>
 </dialog>
 <dialog id="edit">
-  <span class="field"><input id="editName" data-tp="title" placeholder="Название" maxlength="100"><button type="button" class="copyText" data-for="editName" data-tl="copyText">⧉</button></span>
+  <span class="field"><textarea id="editName" class="nameField" data-tp="title" placeholder="Название" maxlength="500" rows="1"></textarea><button type="button" class="copyText" data-for="editName" data-tl="copyText">⧉</button></span>
   <span class="field"><textarea id="editNote" placeholder=" " data-tl="notePlaceholder" maxlength="2000" rows="2"></textarea><button type="button" class="copyText" data-for="editNote" data-tl="copyText">⧉</button></span>
   <div class="tools">
     <button class="add" id="editTask" data-tl="asTask" title="Задача" aria-label="Задача"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h8M17 12v8M13 16h8"/></svg></button>

@@ -42,7 +42,7 @@ async function handleUpdate(user, q, m) {
     const date = task.date && formatter(t('locale'), { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'long' })
       .format(new Date(task.date));
     const when = [date, task.time].filter(Boolean).join(', ');
-    return t('added', { name: task.name.slice(0, 100) + (when ? ` (${when})` : '') });
+    return t('added', { name: task.name + (when ? ` (${when})` : '') });
   };
 
   if (q) {

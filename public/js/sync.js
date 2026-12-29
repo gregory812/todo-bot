@@ -37,6 +37,15 @@ async function connect(wait = 3000) {
   if (own === connection && !document.hidden) setTimeout(() => { if (own === connection) connect(Math.min(wait * 2, 60000)); }, wait);
 }
 
+// Nothing is announced at midnight, so an app left open asks for the list of the new day itself.
+let shownDate = new Date().toDateString();
+function checkDay() {
+  if (new Date().toDateString() === shownDate || document.hidden || dragging || draft || pick) return;
+  shownDate = new Date().toDateString();
+  send('list');
+}
+setInterval(checkDay, 15000);
+
 let queue = Promise.resolve(); // requests go one by one, so their answers cannot overtake each other
 // "drawAfter" holds back the drawing of the answer, not the request: requests keep the order of the taps.
 function send(action, extra = {}, drawAfter) {

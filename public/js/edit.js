@@ -7,6 +7,7 @@ function openEdit(task) {
   $('editNote').parentElement.hidden = !task.note; // added in the task settings
   openRow(task);
   if (!draft?.editor) return;
+  fitName($('editName'));
   fitNote($('editNote')); // only now is the field on the screen and can be measured
   if (features.tapPlaces) keepStill(draft.li, () => openSlots(task, null));
 }

@@ -74,9 +74,9 @@ test('add: to the end, to the start, after a group and as a subtask', () => {
 
 test('add: level is capped, names are trimmed, empty names are ignored', () => {
   const tasks = [task('deep', 3)];
-  run(tasks, { action: 'add', id: 'deep', sub: true, name: `  ${'x'.repeat(150)}  ` });
+  run(tasks, { action: 'add', id: 'deep', sub: true, name: `  ${'x'.repeat(600)}  ` });
   assert.equal(tasks[1].level, 3);
-  assert.equal(tasks[1].name.length, 100);
+  assert.equal(tasks[1].name.length, 500);
   run(tasks, { action: 'add', name: '   ' });
   assert.equal(tasks.length, 2);
 });

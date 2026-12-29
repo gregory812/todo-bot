@@ -59,7 +59,7 @@ function lastTurn(days, day) {
 
 // paused: postponed by hand or scheduled for the future (the task itself or its parent)
 const planned = (t, day) => {
-  if (t.date) return t.date > day;
+  if (t.date) return t.date > day && !t.done_on; // done ahead of time is finished, not waiting
   if (!t.daily || isDone(t, day) || t.resumed === day) return false;
   if (t.weekdays) return !t.weekdays.includes(new Date(day).getUTCDay());
   // a monthly task (a bill, for example) stays in the list from its day until it is done;
@@ -161,7 +161,7 @@ const CHECK_STYLES = ['classic', 'square', 'blue', 'purple', 'gold', 'outline', 
 // own notes and advice: at most TIP_LIMIT non-empty strings of up to 300 characters
 const cleanTips = (tips) => tips.filter((x) => typeof x === 'string' && x.trim()).slice(0, TIP_LIMIT).map((x) => x.trim().slice(0, 300));
 
-const { LANGS, TIP_LIMIT } = require('./public/i18n');
+const { LANGS, TIP_LIMIT, NAME_LIMIT } = require('./public/i18n');
 
 // Advice in the chat: every "every" days, and every "idle" days while the app and the bot are
 // not used (0 = off; hours are parts of a day). Only in the daytime, and none after a month away.
@@ -277,7 +277,7 @@ function cleanPlans(plans) {
 }
 
 function applyChange(tasks, { action, id, name, daily, sub, beforeId, parentId, level: wanted, atStart, every, weekdays, monthdays, date, time, note, early }, day, planDate, now) {
-  const clean = String(name || '').trim().slice(0, 100);
+  const clean = String(name || '').replace(/[\r\n]+/g, ' ').trim().slice(0, NAME_LIMIT);
   const i = tasks.findIndex((t) => t.id === id);
   const task = tasks[i];
 

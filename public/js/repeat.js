@@ -144,6 +144,7 @@ function openRepeat(task) {
   $('dateTitle').textContent = t(offset > 0 ? 'time' : 'dateTime'); // a future day has only the time
   $('repeat').classList.toggle('onlyDelete', offset > 0);
   $('repeat').showModal();
+  fitName($('fullName'));
   fitNote($('fullNote'));
   $('repeat').focus(); // not the name field: the keyboard would cover the settings
 }

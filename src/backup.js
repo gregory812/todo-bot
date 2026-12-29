@@ -3,7 +3,7 @@ const crypto = require('crypto');
 const { formatter } = require('../dates');
 const { cleanTips, cleanSettings, cleanPlans, cleanMonthdays, EARLY } = require('../tasks');
 const { TOKEN } = require('./config');
-const { TIP_COUNT } = require('../public/i18n');
+const { TIP_COUNT, NAME_LIMIT } = require('../public/i18n');
 const { storage, db, save, useZone, currentZone, today, backupEvery, keepDays, prefs, tipsOf } = require('./users');
 const { list, historyOf } = require('./list');
 const { tg } = require('./telegram');
@@ -81,7 +81,7 @@ function cleanTasks(tasks) {
     const weekdays = Array.isArray(t.weekdays) ? [1, 2, 3, 4, 5, 6, 0].filter((d) => t.weekdays.includes(d)) : [];
     return {
       id: match(t.id, /^[\w-]{1,64}$/) || crypto.randomUUID(),
-      name: t.name.trim().slice(0, 100),
+      name: t.name.trim().slice(0, NAME_LIMIT),
       note: typeof t.note === 'string' ? t.note.slice(0, 2000) : undefined,
       level: [1, 2, 3].includes(t.level) ? t.level : 0,
       daily: t.daily === true,

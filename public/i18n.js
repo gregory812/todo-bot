@@ -4,6 +4,7 @@
   const DEFAULT = 'en';
   const TIPS = typeof module !== 'undefined' ? require('./js/tips') : root.TIPS;
   const TIP_COUNT = TIPS.length; // built-in advice: keys tip1, tip2, ...
+  const NAME_LIMIT = 500; // the longest name of a task
   const TIP_LIMIT = 500; // the longest list of advice and notes of a user
   const T = {
     locale: ['ru-RU', 'uk-UA', 'en-GB'],
@@ -457,7 +458,7 @@ The time zone comes from the device where the app is open. After moving, open th
     const i = LANGS.indexOf(LANGS.includes(lang) ? lang : DEFAULT);
     return (key, vars = {}) => T[key][i].replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m);
   };
-  const api = { LANGS, DEFAULT, TIP_COUNT, TIP_LIMIT, translator };
+  const api = { LANGS, DEFAULT, TIP_COUNT, TIP_LIMIT, NAME_LIMIT, translator };
   if (typeof module !== 'undefined') module.exports = api;
   else root.I18N = api;
 })(this);

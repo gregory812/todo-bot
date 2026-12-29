@@ -38,7 +38,7 @@ function startDraft(task, sub, atStart) {
   const li = el('li', { className: 'draft' });
   li.dataset.level = level;
   li.style.paddingLeft = level * 22 + 'px';
-  const input = el('input', { maxLength: 100, placeholder: t('namePlaceholder'), ariaLabel: t('namePlaceholder'), enterKeyHint: 'done' });
+  const input = el('input', { maxLength: I18N.NAME_LIMIT, placeholder: t('namePlaceholder'), ariaLabel: t('namePlaceholder'), enterKeyHint: 'done' });
   const close = (save, next) => {
     const name = input.value.trim();
     draft = null;

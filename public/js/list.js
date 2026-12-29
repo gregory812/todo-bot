@@ -104,6 +104,21 @@ for (const id of ['editNote', 'fullNote']) {
   }
   field.addEventListener('input', () => fitNote(field));
 }
+// A name is one line of text in a field that grows when the text does not fit in one line.
+function fitName(field) {
+  if (!field.offsetParent) return;
+  field.style.height = 'auto';
+  field.style.height = Math.min(field.scrollHeight + field.offsetHeight - field.clientHeight, innerHeight * 0.5) + 'px';
+}
+for (const id of ['editName', 'fullName']) {
+  const field = $(id);
+  field.addEventListener('input', () => {
+    if (/[\r\n]/.test(field.value)) field.value = field.value.replace(/[\r\n]+/g, ' '); // pasted lines
+    fitName(field);
+  });
+  // Enter does not start a new line
+  field.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+}
 // the description field is as tall as its text
 function fitNote(field) {
   if (!field.offsetParent) return;
