@@ -203,31 +203,46 @@
   const STICKERS = [0xd92b2b, 0xff7a00, 0xffd500, 0x009e4f, 0x0057d9, 0xf4f4f4];
   const TILES = 6, BEAT = 0.3; // squares on a side; seconds between the changes of the lights
 
+  // a solid slab under the feet: blinking squares on top, one row of cube stickers on every side, a closed bottom
   function cubeFloor(T, group, h, x, y, z) {
     const side = h, cell = side / TILES;
-    const plate = (size, color, opacity, px, pz, order) => {
-      const m = new T.Mesh(new T.PlaneGeometry(size, size),
-        new T.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: T.DoubleSide }));
-      m.rotation.x = -Math.PI / 2;
-      m.position.set(px, y, pz);
-      m.renderOrder = order; // all lie in one plane: the black base is drawn first
+    const slab = new T.Mesh(new T.BoxGeometry(side + cell * 0.2, cell, side + cell * 0.2),
+      new T.MeshBasicMaterial({ color: 0x101010 }));
+    slab.position.set(x, y - cell / 2 - h * 0.004, z); // its top is just under the squares
+    group.add(slab);
+    const square = (options) => {
+      const m = new T.Mesh(new T.PlaneGeometry(cell * 0.86, cell * 0.86), new T.MeshBasicMaterial(options));
       group.add(m);
-      return m.material;
+      return m;
     };
-    plate(side + cell * 0.2, 0x101010, 0.8, x, z, -2);
-    const tiles = [];
+    const tile = (material) => ({ material, color: Math.floor(Math.random() * STICKERS.length), lit: Math.random() < 0.4 });
+    const tiles = [], edge = [];
     for (let row = 0; row < TILES; row++) {
       for (let column = 0; column < TILES; column++) {
-        const material = plate(cell * 0.86, 0, 0.92, x + (column + 0.5) * cell - side / 2, z + (row + 0.5) * cell - side / 2, -1);
-        tiles.push({ material, color: Math.floor(Math.random() * STICKERS.length), lit: Math.random() < 0.4 });
+        const m = square({ transparent: true, opacity: 0.92, depthWrite: false, side: T.DoubleSide });
+        m.rotation.x = -Math.PI / 2;
+        m.position.set(x + (column + 0.5) * cell - side / 2, y, z + (row + 0.5) * cell - side / 2);
+        tiles.push(tile(m.material));
       }
     }
-    return { tiles, beat: -1 };
+    // the stickers of the sides, in their order around the slab
+    for (let face = 0; face < 4; face++) {
+      const turn = face * Math.PI / 2, out = side / 2 + cell * 0.1 + h * 0.002;
+      for (let i = 0; i < TILES; i++) {
+        const along = (i + 0.5) * cell - side / 2;
+        const m = square({});
+        m.rotation.y = turn;
+        m.position.set(x + Math.sin(turn) * out + Math.cos(turn) * along, slab.position.y,
+          z + Math.cos(turn) * out - Math.sin(turn) * along);
+        edge.push(tile(m.material));
+      }
+    }
+    return { tiles, edge, beat: -1 };
   }
 
   // on each beat a row or a column is turned, as on the cube, and other squares light up
   function blink(floor, s) {
-    const { tiles } = floor, beat = Math.floor(s / BEAT);
+    const { tiles, edge } = floor, beat = Math.floor(s / BEAT);
     if (beat !== floor.beat) {
       floor.beat = beat;
       const line = Math.floor(Math.random() * TILES), across = beat % 2;
@@ -235,9 +250,13 @@
       const colors = cells.map((tile) => tile.color);
       cells.forEach((tile, i) => { tile.color = colors[(i + 1) % TILES]; });
       tiles.forEach((tile) => { tile.lit = Math.random() < 0.4; });
+      const last = edge[edge.length - 1].color; // the sides go around the slab
+      for (let i = edge.length - 1; i > 0; i--) edge[i].color = edge[i - 1].color;
+      edge[0].color = last;
+      edge.forEach((tile) => { tile.lit = Math.random() < 0.4; });
     }
     const fade = 1 - (s % BEAT) / BEAT; // a flash that goes out
-    tiles.forEach((tile) => { tile.material.color.setHex(STICKERS[tile.color]).multiplyScalar(tile.lit ? 0.75 + 0.25 * fade : 0.42); });
+    [...tiles, ...edge].forEach((tile) => { tile.material.color.setHex(STICKERS[tile.color]).multiplyScalar(tile.lit ? 0.75 + 0.25 * fade : 0.42); });
   }
 
   // the stage of a window: colored spotlights, the floor and confetti
@@ -292,9 +311,10 @@
     // from the face away to the whole figure
     (p) => [0.5 * (1 - ease(p)), 0.08, 2.2 - 1.2 * ease(p), 0.5, 1 - ease(p)],
     (p) => [p * Math.PI * 1.5, 1.15 - 0.35 * ease(p), 0.95, 0.4], // a carousel seen from above
-    (p) => [-0.9 + 1.8 * ease(p), -0.22 + 0.3 * ease(p), 1.15, 0.55], // rising from below, past the figure
+    (p) => [-0.9 + 1.8 * ease(p), -0.04 + 0.34 * ease(p), 1.15, 0.55], // rising from the level of the floor, past the figure
   ];
 
+  const BELOW = 0.25; // the frame of the stage goes on downwards by this part of its height
   function film(shot, p, s) {
     const [turn, tilt, zoom, focus, follow = focus === 'head' ? 1 : 0, roll = 0] = SHOTS[shot](p);
     const { h, x, y, z, lamps, floor, circle, confetti, bits } = decor;
@@ -311,7 +331,8 @@
     camera.zoom = zoom * 0.86;
     // the picture is raised in the frame, more so in a view from above, where the floor goes down
     const { width, height } = decor.size;
-    camera.setViewOffset(width, height, 0, height * ((model ? 0.14 : 0.04) + 0.08 * Math.max(0, tilt)), width, height); // updates the projection
+    camera.setViewOffset(width, height, 0, height * ((model ? 0.14 : 0.04) + 0.08 * Math.max(0, tilt)),
+      width, height * (1 + BELOW)); // updates the projection
     // the colors of the lamps go around the color wheel, the circle takes the color of one of them
     lamps.forEach((lamp, i) => { lamp.color.setHSL((s * 0.35 + i * 0.5) % 1, 1, 0.55); lamp.intensity = 0.9 + 0.3 * Math.sin(s * 11 + i * Math.PI); });
     if (floor) blink(floor, s);
@@ -337,7 +358,7 @@
     } else camera.aspect = width / height;
     const canvas = renderer.domElement;
     canvas.style.cssText = '';
-    renderer.setSize(width, height);
+    renderer.setSize(width, Math.round(height * (1 + BELOW)));
     return canvas;
   }
 
