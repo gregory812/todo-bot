@@ -36,3 +36,32 @@ test('a message stays in the database until it is sent, an old one is dropped', 
   assert.deepEqual(sent.sort(), ['fresh', 'part 1', 'part 2']);
   assert.deepEqual(storage.loadOutbox(), []);
 });
+
+test('an advice stays in the database until it is sent', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'todo-'));
+  for (const name of ['storage.js', 'tasks.js', 'dates.js', 'src', 'public']) {
+    fs.cpSync(path.join(__dirname, '..', name), path.join(dir, name), { recursive: true });
+  }
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
+  Object.assign(process.env, { BOT_TOKEN: 'x', DATA_KEY: 'a'.repeat(64) });
+  let answer;
+  const realFetch = global.fetch;
+  global.fetch = () => new Promise((resolve) => { answer = () => resolve({ json: async () => ({ ok: true, result: {} }) }); });
+  t.after(() => { global.fetch = realFetch; });
+
+  const { storage } = require(path.join(dir, 'src', 'users'));
+  const { sendTips } = require(path.join(dir, 'src', 'advice'));
+  // advice is sent only in the daytime: a zone where it is about noon now
+  const shift = 12 - new Date().getUTCHours();
+  const tz = `Etc/GMT${shift > 0 ? '-' : '+'}${Math.abs(shift)}`;
+  storage.saveUser('1', { tasks: [], tz, tipEvery: 1, tipSentAt: Date.now() - 2 * 86400000 });
+
+  await sendTips();
+  const [item] = storage.loadOutbox();
+  assert.ok(item.message.text.startsWith('💡 '));
+  assert.ok(storage.loadUser('1').tipSentAt > Date.now() - 60000);
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  answer();
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.deepEqual(storage.loadOutbox(), []);
+});

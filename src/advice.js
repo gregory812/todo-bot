@@ -2,8 +2,8 @@
 const { DEFAULT, TIP_COUNT, translator } = require('../public/i18n');
 const { formatter } = require('../dates');
 const { tipDue, pickTip } = require('../tasks');
-const { storage, db, save, useZone, currentZone, tipEvery, tipIdle, tipsOf } = require('./users');
-const { tg } = require('./telegram');
+const { storage, db, save, useZone, currentZone, tipEvery, tipIdle, tipsOf, atomic } = require('./users');
+const { keep, deliver } = require('./outbox');
 const { PRIORITY } = require('./sendqueue');
 const { createJob } = require('./schedule');
 
@@ -56,10 +56,14 @@ function takeTip(user) {
 const sendTips = createJob({
   users: () => storage.userIds(),
   run(user) {
-    const tip = takeTip(user);
-    if (!tip) return;
-    tg('sendMessage', { chat_id: user, text: `💡 ${tip}`, disable_notification: db[user].tipSound !== true }, PRIORITY.background)
-      .catch((e) => console.error(e.message));
+    // marked as sent and put into the outbox together: one is never saved without the other
+    const items = atomic(user, () => {
+      const tip = takeTip(user);
+      if (!tip) return [];
+      const message = { chat_id: user, text: `💡 ${tip}`, disable_notification: db[user].tipSound !== true };
+      return keep(user, [message], PRIORITY.background);
+    });
+    deliver(items);
   },
   plan: tipPlan,
   failed: (e) => console.error('Advice failed: ' + e.message),
