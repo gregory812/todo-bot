@@ -63,6 +63,7 @@
     leafTap_none: ['Ничего', 'Нічого', 'Nothing'],
     slotColorTitle: ['Цвет мест по уровням', 'Колір місць за рівнями', 'Place colors by level'],
     slotColor_hue: ['Оттенки', 'Відтінки', 'Hues'],
+    slotColor_huefade: ['Перелив оттенков', 'Перелив відтінків', 'Hue gradient'],
     slotColor_flat: ['Яркость', 'Яскравість', 'Brightness'],
     slotColor_light: ['Перелив', 'Перелив', 'Gradient'],
     tapPlacesOption: ['Места новых задач в редакторе', 'Місця нових справ у редакторі', 'New task places in the editor'],

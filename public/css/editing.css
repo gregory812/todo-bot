@@ -85,6 +85,12 @@ html{scroll-padding-top:56px}
 #list[data-slots=light] li.slot[data-level="2"]{--edge:.64;--from:.22;--to:.11}
 #list[data-slots=light] li.slot[data-level="3"]{--edge:.46;--from:.11;--to:.01}
 #list[data-slots=light] li.slot button{background:linear-gradient(90deg,rgb(var(--slot) / var(--from)),rgb(var(--slot) / var(--to)));color:color-mix(in srgb,rgb(var(--slot)) 65%,var(--text))}
+/* hue gradient: a level turns along its row into the hue the next one begins with */
+#list[data-slots=huefade] li.slot{--next:20 156 156}
+#list[data-slots=huefade] li.slot[data-level="1"]{--next:55 138 221}
+#list[data-slots=huefade] li.slot[data-level="2"]{--next:139 114 216}
+#list[data-slots=huefade] li.slot[data-level="3"]{--next:200 90 180}
+#list[data-slots=huefade] li.slot button{background:linear-gradient(90deg,rgb(var(--slot) / .22),rgb(var(--next) / .22));color:color-mix(in srgb,rgb(var(--slot)) 75%,var(--text))}
 #list li.slot svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #edit .tools>.add:disabled{opacity:.35}
 #list li.draft input{flex:1;min-width:0;font:inherit;padding:6px 8px;border:1px solid var(--accent);border-radius:8px;background:var(--bg);color:var(--text);user-select:text;-webkit-user-select:text}

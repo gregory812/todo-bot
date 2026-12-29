@@ -210,7 +210,7 @@ function cleanSettings(data) {
   for (const flag of ['notify', 'fold', 'pausedButton', 'grip', 'mascot', 'tapPlaces', 'plus', 'tipSound']) if (typeof data[flag] === 'boolean') out[flag] = data[flag];
   if (['fold', 'edit'].includes(data.tapMode)) out.tapMode = data.tapMode;
   if (['edit', 'none'].includes(data.leafTap)) out.leafTap = data.leafTap;
-  if (['hue', 'light', 'flat'].includes(data.slotColor)) out.slotColor = data.slotColor;
+  if (['hue', 'huefade', 'light', 'flat'].includes(data.slotColor)) out.slotColor = data.slotColor;
   if (['full', 'app'].includes(data.chatList)) out.chatList = data.chatList;
   // the collapsed tasks of today, for the list in the chat
   if (Array.isArray(data.folded)) out.folded = data.folded.filter((x) => typeof x === 'string' && x.length <= 64).slice(0, 500);
