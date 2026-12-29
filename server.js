@@ -5,6 +5,7 @@ const { autoBackup } = require('./src/backup');
 const { remind } = require('./src/reminders');
 const { sendTips } = require('./src/advice');
 const { sendDigests } = require('./src/digest');
+const { copyDatabase } = require('./src/dbcopy');
 
 startWeb();
 bot();
@@ -16,3 +17,5 @@ sendTips();
 setInterval(sendTips, 60 * 1000);
 sendDigests();
 setInterval(sendDigests, 60 * 1000);
+copyDatabase();
+setInterval(copyDatabase, 60 * 60 * 1000);

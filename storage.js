@@ -1,5 +1,6 @@
 // SQLite storage: one row per user plus one row per history day, so a change rewrites only its owner's data.
 const fs = require('fs');
+const path = require('path');
 const crypto = require('crypto');
 const { DatabaseSync } = require('node:sqlite');
 
@@ -27,6 +28,11 @@ module.exports = function openStorage(dbFile, keyHex) {
 
   const sql = new DatabaseSync(dbFile);
   sql.exec('PRAGMA secure_delete = ON'); // overwrite replaced data instead of leaving it in the file
+  // changes are appended to tasks.db-wal and moved into the database later; needs a local disk
+  const { journal_mode: journal } = sql.prepare('PRAGMA journal_mode = WAL').get();
+  if (journal !== 'wal') console.warn('SQLite WAL is not available, journal mode: ' + journal);
+  sql.exec('PRAGMA synchronous = FULL'); // a saved change survives a power cut
+  sql.exec('PRAGMA journal_size_limit = 8388608'); // do not let the WAL file stay large
   sql.exec(`CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, data TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS history (user TEXT PRIMARY KEY, data TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS log (user TEXT NOT NULL, day TEXT NOT NULL, tasks TEXT NOT NULL, PRIMARY KEY (user, day));`);
@@ -131,5 +137,26 @@ module.exports = function openStorage(dbFile, keyHex) {
     }
   }
 
-  return { loadHistory, saveHistory, loadUser, loadData, loadLog, saveUser, saveDay, replaceLog, importJson, userIds };
+  // Writes a consistent copy of the database to dest, replacing the previous one only when the new one is ready.
+  // Returns false, and keeps the previous copy, if the disk has no room for it.
+  const RESERVE = 20 * 1024 * 1024; // left free for the database itself to grow
+  function copyTo(dest, freeBytes) {
+    const tmp = dest + '.tmp';
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.rmSync(tmp, { force: true }); // left over from an interrupted copy
+    const size = (f) => (fs.existsSync(f) ? fs.statSync(f).size : 0);
+    const { bavail, bsize } = fs.statfsSync(path.dirname(dest));
+    if ((freeBytes ?? bavail * bsize) < size(dbFile) + size(dbFile + '-wal') + RESERVE) return false;
+    try {
+      sql.prepare('VACUUM INTO ?').run(tmp);
+      const fd = fs.openSync(tmp, 'r+');
+      try { fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+      fs.renameSync(tmp, dest);
+    } finally {
+      fs.rmSync(tmp, { force: true });
+    }
+    return true;
+  }
+
+  return { copyTo, loadHistory, saveHistory, loadUser, loadData, loadLog, saveUser, saveDay, replaceLog, importJson, userIds };
 };
