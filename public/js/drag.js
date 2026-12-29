@@ -191,8 +191,8 @@ function holdToDrag(li, list) {
 
   li.onpointerdown = (e) => {
     dragged = false;
-    // a long press on "+" shows the places to move to
-    if (e.button !== 0 || dragging || draft || e.target.closest('.guard, .plus')) return;
+    // a long press on "+" shows the places to move to; while they are shown, nothing is dragged
+    if (e.button !== 0 || dragging || draft || pick || e.target.closest('.guard, .plus')) return;
     // in this mode a long press on the settings button opens the settings instead
     if (features.tapMode !== 'edit' && e.target.closest('.repeat')) return;
     // past days are read-only; on a future day a move changes only the plan of that day
@@ -208,6 +208,7 @@ function holdToDrag(li, list) {
     };
     const start = (clientY) => {
       stop();
+      if (pick) return; // the places were opened while the finger was held
       dragged = true;
       // the list may have been redrawn while the finger was held: the pressed row is then gone
       if (!li.isConnected) {
