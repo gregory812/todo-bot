@@ -198,7 +198,49 @@
     parts = { skirt, hips, chest, head, mouth, eyes, arms, legs, braids, tambourine };
   }
 
-  // the stage of a window: colored spotlights, a circle of light on the floor and confetti
+  // the floor of the stage: 'cube' is a dance floor in the colors of a Rubik's cube, 'circle' is a circle of light
+  const FLOOR = 'cube';
+  const STICKERS = [0xd92b2b, 0xff7a00, 0xffd500, 0x009e4f, 0x0057d9, 0xf4f4f4];
+  const TILES = 6, BEAT = 0.3; // squares on a side; seconds between the changes of the lights
+
+  function cubeFloor(T, group, h, x, y, z) {
+    const side = h, cell = side / TILES;
+    const plate = (size, color, opacity, px, pz, order) => {
+      const m = new T.Mesh(new T.PlaneGeometry(size, size),
+        new T.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: T.DoubleSide }));
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(px, y, pz);
+      m.renderOrder = order; // all lie in one plane: the black base is drawn first
+      group.add(m);
+      return m.material;
+    };
+    plate(side + cell * 0.2, 0x101010, 0.8, x, z, -2);
+    const tiles = [];
+    for (let row = 0; row < TILES; row++) {
+      for (let column = 0; column < TILES; column++) {
+        const material = plate(cell * 0.86, 0, 0.92, x + (column + 0.5) * cell - side / 2, z + (row + 0.5) * cell - side / 2, -1);
+        tiles.push({ material, color: Math.floor(Math.random() * STICKERS.length), lit: Math.random() < 0.4 });
+      }
+    }
+    return { tiles, beat: -1 };
+  }
+
+  // on each beat a row or a column is turned, as on the cube, and other squares light up
+  function blink(floor, s) {
+    const { tiles } = floor, beat = Math.floor(s / BEAT);
+    if (beat !== floor.beat) {
+      floor.beat = beat;
+      const line = Math.floor(Math.random() * TILES), across = beat % 2;
+      const cells = Array.from({ length: TILES }, (_, i) => tiles[across ? line * TILES + i : i * TILES + line]);
+      const colors = cells.map((tile) => tile.color);
+      cells.forEach((tile, i) => { tile.color = colors[(i + 1) % TILES]; });
+      tiles.forEach((tile) => { tile.lit = Math.random() < 0.4; });
+    }
+    const fade = 1 - (s % BEAT) / BEAT; // a flash that goes out
+    tiles.forEach((tile) => { tile.material.color.setHex(STICKERS[tile.color]).multiplyScalar(tile.lit ? 0.75 + 0.25 * fade : 0.42); });
+  }
+
+  // the stage of a window: colored spotlights, the floor and confetti
   function dressStage() {
     const T = window.THREE;
     const h = model ? model.height : 2.2; // the size of the figure in the units of its scene
@@ -217,7 +259,8 @@
       group.add(m);
       return m.material;
     };
-    const floor = [glow(new T.CircleGeometry(h * 0.36, 48), 0.22), glow(new T.RingGeometry(h * 0.38, h * 0.41, 48), 0.75)];
+    const floor = FLOOR === 'cube' ? cubeFloor(T, group, h, x, y, z) : null;
+    const circle = floor ? [] : [glow(new T.CircleGeometry(h * 0.36, 48), 0.22), glow(new T.RingGeometry(h * 0.38, h * 0.41, 48), 0.75)];
     const count = 90, places = new Float32Array(count * 3), colors = new Float32Array(count * 3);
     const bits = Array.from({ length: count }, (_, i) => {
       new T.Color().setHSL(i / count, 0.9, 0.55).toArray(colors, i * 3);
@@ -232,7 +275,7 @@
     scene.add(group);
     let head = model ? null : parts.head;
     if (model) scene.traverse((o) => { if (!head && o.isBone && /head$/i.test(o.name)) head = o; });
-    decor = { group, lamps, floor, confetti, bits, head: head || group, h, x, y, z };
+    decor = { group, lamps, floor, circle, confetti, bits, head: head || group, h, x, y, z };
   }
 
   // shots of the camera: p goes from 0 to 1 during the dance; turn is the angle around the figure, tilt is the angle
@@ -254,7 +297,7 @@
 
   function film(shot, p, s) {
     const [turn, tilt, zoom, focus, follow = focus === 'head' ? 1 : 0, roll = 0] = SHOTS[shot](p);
-    const { h, x, y, z, lamps, floor, confetti, bits } = decor;
+    const { h, x, y, z, lamps, floor, circle, confetti, bits } = decor;
     const far = model ? h * 4 : 7.06;
     const look = new window.THREE.Vector3(x, y + h * (focus === 'head' ? 0.5 : focus), z);
     if (follow) {
@@ -269,9 +312,10 @@
     // the picture is raised in the frame, more so in a view from above, where the floor goes down
     const { width, height } = decor.size;
     camera.setViewOffset(width, height, 0, height * ((model ? 0.14 : 0.04) + 0.08 * Math.max(0, tilt)), width, height); // updates the projection
-    // the colors of the lamps go around the circle, the floor takes the color of one of them
+    // the colors of the lamps go around the color wheel, the circle takes the color of one of them
     lamps.forEach((lamp, i) => { lamp.color.setHSL((s * 0.35 + i * 0.5) % 1, 1, 0.55); lamp.intensity = 0.9 + 0.3 * Math.sin(s * 11 + i * Math.PI); });
-    floor.forEach((material) => material.color.copy(lamps[0].color));
+    if (floor) blink(floor, s);
+    circle.forEach((material) => material.color.copy(lamps[0].color));
     // confetti falls in the last part of the dance
     const places = confetti.geometry.attributes.position;
     bits.forEach((bit, i) => {
