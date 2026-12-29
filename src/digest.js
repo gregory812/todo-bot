@@ -1,7 +1,8 @@
 // The morning summary: the list of today, sent to the chat at the time chosen by the user
 const { isDone, pausedIds } = require('../tasks');
-const { storage, db, save, useZone, today, localTime, tr } = require('./users');
+const { storage, db, save, useZone, currentZone, today, localTime, tr } = require('./users');
 const { list } = require('./list');
+const { createJob } = require('./schedule');
 const { tg, buttons, enqueue } = require('./telegram');
 const { PHONE_WIDTH, textList } = require('./chatlist');
 
@@ -29,13 +30,14 @@ function takeDigest(user) {
   }));
 }
 
-function sendDigests() {
-  for (const user of storage.userIds()) {
-    try {
-      const messages = takeDigest(user);
-      if (messages) enqueue(user, async () => { for (const message of messages) await tg('sendMessage', message); });
-    } catch (e) { console.error('Summary failed: ' + e.message); }
-  }
-}
+const sendDigests = createJob({
+  users: () => storage.userIds(),
+  run(user) {
+    const messages = takeDigest(user);
+    if (messages) enqueue(user, async () => { for (const message of messages) await tg('sendMessage', message); });
+  },
+  plan: (user) => ({ zone: currentZone(), minutes: db[user].digest ? [minutes(db[user].digest)] : [] }),
+  failed: (e) => console.error('Summary failed: ' + e.message),
+});
 
 module.exports = { sendDigests, takeDigest };

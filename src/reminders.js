@@ -1,6 +1,7 @@
 // Reminders about tasks with a time
 const { due, dueEarly, isDone } = require('../tasks');
-const { storage, db, save, useZone, today, localTime, tr, dayAt } = require('./users');
+const { createJob } = require('./schedule');
+const { storage, db, save, useZone, currentZone, today, localTime, tr, dayAt } = require('./users');
 const { list } = require('./list');
 const { apply } = require('./actions');
 const { tg, enqueue } = require('./telegram');
@@ -99,15 +100,38 @@ function pressReminder(user, data) {
   return t(task.daily ? 'remDayRepeat' : 'remDayMoved');
 }
 
-function remind() {
-  for (const user of storage.userIds()) {
-    try {
-      for (const reminder of takeReminders(user)) {
-        const message = reminderMessage(user, reminder);
-        enqueue(user, () => tg('sendMessage', message));
-      }
-    } catch (e) { console.error('Reminder failed: ' + e.message); }
+const toMinute = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+
+// every time of day when a reminder of the user may come, whatever the date
+function remindPlan(user) {
+  const u = db[user];
+  const minutes = new Set();
+  let at;
+  if (u.notify !== false) {
+    for (const task of u.tasks) {
+      if (!task.time) continue;
+      const time = toMinute(task.time);
+      minutes.add(time);
+      if (task.early) minutes.add((time - task.early + 1440) % 1440);
+    }
+    for (const s of u.snoozed || []) {
+      if (s.at) at = Math.min(at || s.at, s.at);
+      else minutes.add(toMinute(s.time));
+    }
   }
+  return { zone: currentZone(), minutes: [...minutes], at };
 }
+
+const remind = createJob({
+  users: () => storage.userIds(),
+  run(user) {
+    for (const reminder of takeReminders(user)) {
+      const message = reminderMessage(user, reminder);
+      enqueue(user, () => tg('sendMessage', message));
+    }
+  },
+  plan: remindPlan,
+  failed: (e) => console.error('Reminder failed: ' + e.message),
+});
 
 module.exports = { remind, pressReminder };

@@ -4,9 +4,14 @@ const openStorage = require('../storage');
 const { formatter } = require('../dates');
 const { DEFAULT, TIP_COUNT, TIP_LIMIT, translator } = require('../public/i18n');
 const { cfg, BUILD, file, TZ, ADMIN_ID } = require('./config');
+const { wake } = require('./schedule');
 const storage = openStorage(file('tasks.db'), process.env.DATA_KEY || cfg.DATA_KEY);
 const db = {}; // users loaded from the database since the start
-const save = (user) => storage.saveUser(user, db[user]);
+// every change of a user goes through here, so the periodic jobs learn about it
+const save = (user) => {
+  storage.saveUser(user, db[user]);
+  wake(user);
+};
 
 // The history takes most of the memory, so it is read on first use and dropped when not used.
 // Every change of it is written to the database at once, so dropping loses nothing.
