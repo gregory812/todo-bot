@@ -385,3 +385,4 @@ dialog .row{align-items:center}
 #options .opt[hidden]{display:none}
 /* holding the settings button must not select text or open the menu of the phone */
 li>.repeat{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+li>.repeat.held{background:color-mix(in srgb,var(--accent) 25%,transparent);border-radius:8px}

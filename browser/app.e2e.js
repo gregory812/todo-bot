@@ -569,11 +569,17 @@ async function choose(id, value) {
 
 test('a long press on the settings button at the edge opens all settings', async () => {
   assert.equal(await lastButton(), 'repeat');
+  // no field may get the focus, not even for a moment: that would bring up the keyboard
+  await page.evaluate(() => {
+    window.typed = [];
+    addEventListener('focusin', (e) => { if (e.target.matches('input, textarea')) typed.push(e.target.id); });
+  });
   await longPress(row('Home').locator('.repeat'));
   await page.locator('#repeat[open]').waitFor();
   await page.waitForTimeout(300);
   assert.equal(await page.locator('#repeat[open]').count(), 1);
   assert.equal(await page.locator('#list li.editor, li.ghost').count(), 0);
+  assert.deepEqual(await page.evaluate(() => typed), []);
 });
 
 test('the icon of the confirm button is in the middle', async () => {

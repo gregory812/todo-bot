@@ -143,10 +143,15 @@ function openRepeat(task) {
   };
   $('dateTitle').textContent = t(offset > 0 ? 'time' : 'dateTime'); // a future day has only the time
   $('repeat').classList.toggle('onlyDelete', offset > 0);
+  // not a text field, not even for a moment: the keyboard would flash or cover the settings.
+  // An opening window focuses its first field by itself, so the fields are inert meanwhile.
+  const fields = [$('fullName'), $('fullNote')];
+  for (const field of fields) field.inert = true;
   $('repeat').showModal();
+  $('repeat').focus();
+  for (const field of fields) field.inert = false;
   fitName($('fullName'));
   fitNote($('fullNote'));
-  $('repeat').focus(); // not the name field: the keyboard would cover the settings
 }
 $('noRepeat').onclick = () => setRepeat({});
 $('repeatClose').onclick = () => $('repeat').close();
