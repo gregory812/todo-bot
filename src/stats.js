@@ -1,5 +1,5 @@
 // Statistics: of a user for himself and of the whole bot for its owner
-const { pausedIds } = require('../tasks');
+const { pausedIds, isDone } = require('../tasks');
 const { ADMIN_ID } = require('./config');
 const { storage, db, save, useZone, today, tr } = require('./users');
 const { calendarInfo } = require('./days');
@@ -115,7 +115,7 @@ function userStatsData(user, tz) {
     streak,
     bestStreak,
     list: {
-      open: tasks.filter((x) => x.done_on !== day && !paused.has(x.id)).length,
+      open: tasks.filter((x) => !isDone(x, day) && !paused.has(x.id)).length,
       repeat: tasks.filter((x) => x.daily).length,
       paused: paused.size,
     },

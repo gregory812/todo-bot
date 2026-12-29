@@ -18,10 +18,12 @@ test('prune removes one-off tasks done before today', () => {
   assert.equal(shape(prune(tasks, DAY)), 'new:0 daily:0');
 });
 
-test('prune moves subtasks up into the freed place', () => {
+test('prune keeps a finished task while it has subtasks', () => {
   const tasks = tree();
-  tasks[0].done_on = YESTERDAY;
-  assert.equal(shape(prune(tasks, DAY)), 'b:0 c:1 d:0');
+  tasks[0].done_on = tasks[1].done_on = YESTERDAY;
+  assert.equal(shape(prune(tasks, DAY)), 'a:0 b:1 c:2 d:0');
+  tasks[2].done_on = YESTERDAY; // the last unfinished one: the whole branch leaves
+  assert.equal(shape(prune(tasks, DAY)), 'd:0');
 });
 
 test('prune fills ids and migrates the old weekday field', () => {

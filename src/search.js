@@ -19,7 +19,7 @@ function searchTasks(user, tz, text) {
     id: t.id, name: t.name, status, date, offset: date ? Math.round((Date.parse(date) - Date.parse(day)) / 86400000) : 0,
   });
   for (const t of tasks.filter(matches)) {
-    if (isDone(t, day)) add(t, 'done', day);
+    if (isDone(t, day)) add(t, 'done', t.daily ? day : t.done_on); // a parent may be finished earlier
     else if (t.date > day) add(t, 'planned', t.date);
     else add(t, 'open');
   }

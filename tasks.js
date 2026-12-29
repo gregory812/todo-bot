@@ -4,19 +4,15 @@ const crypto = require('crypto');
 
 // daily clean-up of the list: returns the tasks that are still alive on the given day
 function prune(tasks, day) {
-  // finished one-off tasks live until the end of the day; their subtasks move up into the freed place
+  // Finished one-off tasks live until the end of the day, but a subtask is never left without its
+  // parent: a finished task stays while any of its subtasks does. So the list is read from the end.
   const kept = [];
-  const removed = []; // levels of removed ancestors of the current task
-  for (const t of tasks) {
+  for (const t of [...tasks].reverse()) {
     t.level ||= 0;
-    while (removed.length && removed.at(-1) >= t.level) removed.pop();
-    if (!t.daily && t.done_on && t.done_on < day) {
-      removed.push(t.level);
-      continue;
-    }
-    t.level -= removed.length;
-    kept.push(t);
+    const finished = !t.daily && t.done_on && t.done_on < day;
+    if (!finished || kept.at(-1)?.level > t.level) kept.push(t);
   }
+  kept.reverse();
   for (const t of kept) {
     t.id ||= crypto.randomUUID();
     if (t.weekday != null) { t.weekdays = [t.weekday]; delete t.weekday; } // migrate data from the previous version
@@ -431,25 +427,30 @@ function togglePast(states, id, earlier) {
   const [{ day, tasks }, ...later] = states;
   const task = tasks.find((t) => t.id === id);
   if (!task) return false;
-  const done = task.done_on !== day;
+  // a parent finished earlier stays in the list with its subtasks: it is checked here too
+  const had = task.done_on;
+  const done = !isDone(task, day);
   if (done) {
-    task.done_on = day;
-    task.done_at = task.was?.on === day ? task.was.at : DAY_END;
+    // a repeating task counts as done only if the removed mark was of this very day
+    const was = task.daily && task.was?.on !== day ? undefined : task.was;
+    task.done_on = was?.on ?? day;
+    task.done_at = was ? was.at : DAY_END;
     delete task.was;
     // deleted since then: unchecking must not bring it back
     if (later.length && !later.at(-1).tasks.some((t) => t.id === id)) task.gone = true;
   }
-  const last = earlier?.done_on < day ? earlier : undefined;
-  const mark = done ? { done_on: day, done_at: task.done_at } : { done_on: last?.done_on ?? null, done_at: last?.done_at };
+  // a repeating task goes back to its previous completion
+  const last = task.daily && earlier?.done_on < day ? earlier : undefined;
+  const mark = done ? { done_on: task.done_on, done_at: task.done_at } : { done_on: last?.done_on ?? null, done_at: last?.done_at };
   if (!done) {
-    if (task.done_at) task.was = { on: day, at: task.done_at };
+    if (task.done_at) task.was = { on: had, at: task.done_at };
     Object.assign(task, mark);
   }
   for (const state of later) {
     const same = state.tasks.find((t) => t.id === id);
     // a completion of a later day is not touched
     if (same) {
-      if (done ? !(same.done_on >= day) : same.done_on === day) Object.assign(same, mark);
+      if (done ? !(same.done_on >= day) : same.done_on === had) Object.assign(same, mark);
     } else if (!done && !task.daily && !task.gone) restore(state.tasks, tasks, id);
   }
   if (!done) delete task.gone;
@@ -458,9 +459,19 @@ function togglePast(states, id, earlier) {
   return true;
 }
 
-// Puts a finished one-off task back into a later list: to its old place, with the subtasks
-// that have moved up since it left.
+// Puts a finished one-off task back into a later list, together with the finished parents
+// that left the list with it.
 function restore(list, source, id) {
+  let i = source.findIndex((t) => t.id === id);
+  const chain = [id];
+  for (let level = source[i].level; level && i > 0; i--) {
+    const up = source[i - 1];
+    if (up.level < level) { chain.unshift(up.id); level = up.level; }
+  }
+  for (const next of chain) if (!list.some((t) => t.id === next)) putBack(list, source, next);
+}
+// to its old place, with its subtasks that are in the list
+function putBack(list, source, id) {
   const i = source.findIndex((t) => t.id === id);
   const block = [{ ...source[i] }];
   for (const old of source.slice(i + 1, i + size(source, i))) {
