@@ -424,9 +424,11 @@
 
   const ROOM = 2; // a turned figure is wider than one seen from the front
 
-  // turns the camera a little to one side, then to the other, and back to the front; side is -1 or 1
+  // the camera next to a task: 'orbit' flies all the way around the figure and the wall; 'swing' turns to one side,
+  // then to the other. Both come back to the front; side is -1 or 1
+  const ROW_SHOT = 'orbit';
   function swing(p, side) {
-    const turn = side * 1.4 * Math.sin(p * Math.PI * 2);
+    const turn = side * (ROW_SHOT === 'orbit' ? Math.PI * 2 * p * p * (3 - 2 * p) : 1.4 * Math.sin(p * Math.PI * 2));
     const x = model ? model.pivot : 0, z = model ? model.center.z : 0; // the point the camera goes around
     const far = model ? model.front - z : 7.06;
     camera.position.set(x + Math.sin(turn) * far, model ? 0 : 1.35, z + Math.cos(turn) * far);
@@ -434,6 +436,7 @@
     return turn;
   }
 
+  const WALL_DEPTH = 14; // px between the figure and the wall
   // the text of the task is a wall behind the figure: it turns and shifts in step with the camera
   let wall; // the element that is turned now
   // the wall is as wide as the text itself: a short word makes a short wall, a wrapped text takes the whole width;
@@ -453,11 +456,17 @@
     wall.style.setProperty('--wall', width + 'px');
     wall.style.transformOrigin = `${width / 2}px 50%`; // the axis goes through the figure in the middle of the wall
     // the far perspective keeps a long text inside the screen
-    wall.style.transform = `perspective(${Math.max(300, width * 3)}px) translateX(${Math.sin(turn) * 16}px) rotateY(${-turn * 0.5}rad)`;
+    const view = `perspective(${Math.max(300, width * 3)}px)`;
+    if (ROW_SHOT === 'orbit') {
+      // a sheet of glass a little behind the figure, turned as much as the camera: from behind it is in front of her
+      wall.classList.add('glass');
+      wall.classList.toggle('behind', Math.cos(turn) < 0);
+      wall.style.transform = `${view} translateZ(${WALL_DEPTH}px) rotateY(${-turn}rad) translateZ(${-WALL_DEPTH}px)`;
+    } else wall.style.transform = `${view} translateX(${Math.sin(turn) * 16}px) rotateY(${-turn * 0.5}rad)`;
   }
   function clearWall() {
     if (!wall) return;
-    wall.classList.remove('wall');
+    wall.classList.remove('wall', 'glass', 'behind');
     wall.style.transform = wall.style.transformOrigin = '';
     wall.style.removeProperty('--wall');
     wall = null;
@@ -536,6 +545,8 @@
       const turn = swing(clamp(s / length), side);
       follow();
       turnWall(rect.text, turn, across);
+      // seen from behind, the figure goes under the wall (which is under the pinned header)
+      canvas.style.zIndex = ROW_SHOT === 'orbit' && Math.cos(turn) < 0 ? 4 : '';
       canvas.style.transform = `translateX(${x}px)`;
     }, clearWall);
   }
