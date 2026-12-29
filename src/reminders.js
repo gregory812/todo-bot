@@ -4,7 +4,8 @@ const { createJob } = require('./schedule');
 const { storage, db, save, useZone, currentZone, today, localTime, tr, dayAt } = require('./users');
 const { list } = require('./list');
 const { apply } = require('./actions');
-const { tg, enqueue } = require('./telegram');
+const { tg } = require('./telegram');
+const { PRIORITY } = require('./sendqueue');
 
 // Reminders: a chat message when the time of a task comes (the user's local time)
 const HOUR = 3600000;
@@ -127,7 +128,8 @@ const remind = createJob({
   run(user) {
     for (const reminder of takeReminders(user)) {
       const message = reminderMessage(user, reminder);
-      enqueue(user, () => tg('sendMessage', message));
+      // not through the queue of the user: his commands must not wait behind a mailing
+      tg('sendMessage', message, PRIORITY.reminder).catch((e) => console.error(e.message));
     }
   },
   plan: remindPlan,

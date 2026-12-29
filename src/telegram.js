@@ -1,14 +1,24 @@
 // Telegram API, the menu and buttons of a chat, the order of work for one user
 const { TOKEN, URL_APP } = require('./config');
 const { useZone, tr } = require('./users');
+const { send, PRIORITY } = require('./sendqueue');
 
-async function tg(method, body) {
-  const r = await fetch(`https://api.telegram.org/bot${TOKEN}/${method}`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-  });
+// these post to a chat, so they wait for their turn in the send queue
+const QUEUED = ['sendMessage', 'sendDocument', 'editMessageText', 'editMessageReplyMarkup'];
+
+async function request(method, options) {
+  const r = await fetch(`https://api.telegram.org/bot${TOKEN}/${method}`, { method: 'POST', ...options });
   const json = await r.json();
-  if (!json.ok) throw new Error(json.description);
+  if (!json.ok) throw Object.assign(new Error(json.description), { retryAfter: json.parameters?.retry_after });
   return json.result;
+}
+
+// body: an object, or a FormData with a file
+function tg(method, body, priority = PRIORITY.reply) {
+  const form = body instanceof FormData;
+  const options = form ? { body } : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+  if (!QUEUED.includes(method)) return request(method, options);
+  return send(form ? body.get('chat_id') : body.chat_id, priority, () => request(method, options));
 }
 
 const LIST_BTN = '📋 Список';

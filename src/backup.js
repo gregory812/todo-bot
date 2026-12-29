@@ -7,6 +7,7 @@ const { TIP_COUNT, NAME_LIMIT } = require('../public/i18n');
 const { storage, db, save, useZone, currentZone, today, backupEvery, keepDays, prefs, tipsOf, forgetLog } = require('./users');
 const { list, historyOf } = require('./list');
 const { tg } = require('./telegram');
+const { PRIORITY } = require('./sendqueue');
 
 // Backup: a plain JSON file with the user's own data, sent to their chat
 const BACKUP_HOUR = 9; // automatic backups are sent after this hour, user's local time
@@ -46,8 +47,7 @@ async function sendBackup(user, manual = false, label = 'backup') {
   form.append('chat_id', user);
   form.append('disable_notification', 'true');
   form.append('document', new Blob([backup.json], { type: 'application/json' }), `todo-${label}-${backup.day}.json`);
-  const r = await (await fetch(`https://api.telegram.org/bot${TOKEN}/sendDocument`, { method: 'POST', body: form })).json();
-  if (!r.ok) throw new Error(r.description);
+  await tg('sendDocument', form, manual ? PRIORITY.reply : PRIORITY.background);
   Object.assign(db[user], { backupAt: backup.day, backupHash: backup.hash });
   save(user);
 }

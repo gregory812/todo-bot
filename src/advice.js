@@ -3,7 +3,8 @@ const { DEFAULT, TIP_COUNT, translator } = require('../public/i18n');
 const { formatter } = require('../dates');
 const { tipDue, pickTip } = require('../tasks');
 const { storage, db, save, useZone, currentZone, tipEvery, tipIdle, tipsOf } = require('./users');
-const { tg, enqueue } = require('./telegram');
+const { tg } = require('./telegram');
+const { PRIORITY } = require('./sendqueue');
 const { createJob } = require('./schedule');
 
 // earlier versions stored only the dates
@@ -56,7 +57,9 @@ const sendTips = createJob({
   users: () => storage.userIds(),
   run(user) {
     const tip = takeTip(user);
-    if (tip) enqueue(user, () => tg('sendMessage', { chat_id: user, text: `💡 ${tip}`, disable_notification: db[user].tipSound !== true }));
+    if (!tip) return;
+    tg('sendMessage', { chat_id: user, text: `💡 ${tip}`, disable_notification: db[user].tipSound !== true }, PRIORITY.background)
+      .catch((e) => console.error(e.message));
   },
   plan: tipPlan,
   failed: (e) => console.error('Advice failed: ' + e.message),

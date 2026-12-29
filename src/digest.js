@@ -3,7 +3,8 @@ const { isDone, pausedIds } = require('../tasks');
 const { storage, db, save, useZone, currentZone, today, localTime, tr } = require('./users');
 const { list } = require('./list');
 const { createJob } = require('./schedule');
-const { tg, buttons, enqueue } = require('./telegram');
+const { tg, buttons } = require('./telegram');
+const { PRIORITY } = require('./sendqueue');
 const { PHONE_WIDTH, textList } = require('./chatlist');
 
 const minutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
@@ -34,7 +35,9 @@ const sendDigests = createJob({
   users: () => storage.userIds(),
   run(user) {
     const messages = takeDigest(user);
-    if (messages) enqueue(user, async () => { for (const message of messages) await tg('sendMessage', message); });
+    // the parts of one summary go one after another
+    const post = async () => { for (const message of messages) await tg('sendMessage', message, PRIORITY.digest); };
+    if (messages) post().catch((e) => console.error(e.message));
   },
   plan: (user) => ({ zone: currentZone(), minutes: db[user].digest ? [minutes(db[user].digest)] : [] }),
   failed: (e) => console.error('Summary failed: ' + e.message),
