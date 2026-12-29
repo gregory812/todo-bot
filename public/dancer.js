@@ -578,8 +578,9 @@
   }
 
   // shows the dancer on the line of the row; rect is the row's position at the moment of the click
-  // getRect() tells where the row is now, so the mascot moves together with the tree
-  async function show(getRect) {
+  // getRect() tells where the row is now, so the mascot moves together with the tree;
+  // onStart(seconds) is called if the dance does start, with its length
+  async function show(getRect, onStart) {
     stop();
     const current = run, asked = performance.now();
     try { await load(); } catch { return; } // no WebGL or no network: simply no mascot
@@ -614,6 +615,7 @@
       canvas.style.zIndex = ROW_SHOT === 'orbit' && Math.cos(turn) < 0 ? 4 : '';
       canvas.style.transform = `translateX(${x}px)`;
     }, clearWall);
+    onStart?.(length);
   }
 
   // dances on a stage as large as the box, again and again after a rest until stop(), and each time the camera

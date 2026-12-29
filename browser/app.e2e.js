@@ -762,3 +762,26 @@ test('mascot: taking off a mark drops the letters of the name, then the name ret
     await page.locator('#optionsClose').tap();
   }
 });
+
+test('mascot: the name is struck only after the dance', async () => {
+  await addTask('Struck later');
+  await page.locator('#settings').tap();
+  await page.locator('#mascot').tap();
+  await page.locator('#optionsClose').tap();
+  await until(() => page.evaluate(() => features.mascot), 'the mascot is not on');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  try {
+    await page.evaluate(() => Dancer.load());
+    const name = row('Struck later').locator('.name');
+    await row('Struck later').locator('input[type=checkbox]').tap();
+    await page.locator('canvas.dancer').waitFor();
+    assert.equal(await name.evaluate((n) => n.style.textDecorationColor), 'transparent');
+    await until(async () => !(await page.locator('.letters').count()), 'the letters did not go away');
+    assert.equal(await name.evaluate((n) => n.style.textDecorationColor + n.style.color), '');
+  } finally {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.locator('#settings').tap();
+    await page.locator('#mascot').tap();
+    await page.locator('#optionsClose').tap();
+  }
+});
