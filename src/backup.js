@@ -29,7 +29,7 @@ function makeBackup(user, manual) {
   const settings = {
     backup: p.backup, lang: u.lang, checkStyle: p.checkStyle, treeStyle: u.treeStyle, notify: p.notify, fold: p.fold,
     zoneTint: p.zoneTint, digest: u.digest, pausedButton: p.pausedButton, grip: p.grip, mascot: p.mascot, tapPlaces: p.tapPlaces, plus: p.plus, music: p.music,
-    chatList: p.chatList, tapMode: u.tapMode, leafTap: u.leafTap, slotColor: u.slotColor,
+    chatList: p.chatList, tapMode: u.tapMode, leafTap: u.leafTap, slotColor: u.slotColor, backdrop: p.backdrop,
     tipEvery: u.tipEvery, tipIdle: u.tipIdle, tipSound: u.tipSound, // only when chosen by the user
   };
   const hash = crypto.createHash('sha256').update(JSON.stringify([tasks, u.tips, settings, u.plans])).digest('hex');

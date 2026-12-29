@@ -67,6 +67,7 @@
     slotColor_huefade: ['Перелив оттенков', 'Перелив відтінків', 'Hue gradient'],
     slotColor_flat: ['Яркость', 'Яскравість', 'Brightness'],
     slotColor_light: ['Перелив', 'Перелив', 'Gradient'],
+    backdropOption: ['Фон приложения', 'Фон застосунку', 'App background'],
     tapPlacesOption: ['Места новых задач в редакторе', 'Місця нових справ у редакторі', 'New task places in the editor'],
     plusOption: ['Кнопка + у задач', 'Кнопка + біля справ', 'The + button on tasks'],
     plusOn: ['Включены кнопки + у задач', 'Увімкнено кнопки + біля справ', 'The + buttons are on'],

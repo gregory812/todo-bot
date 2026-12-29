@@ -654,3 +654,17 @@ test('a finger that drifts a little still makes a long press', async () => {
   await longPress(row('Home').locator('.repeat'), 10);
   await page.locator('#repeat[open]').waitFor();
 });
+
+test('the app has a background that can be turned off', async () => {
+  const on = () => page.evaluate(() => getComputedStyle(document.body, '::before').backgroundImage.startsWith('linear-gradient'));
+  const flip = async () => {
+    await page.locator('#settings').tap();
+    await page.locator('#backdrop').tap();
+    await page.evaluate(() => queue);
+    await page.locator('#optionsClose').tap();
+  };
+  assert.equal(await on(), true);
+  await flip();
+  assert.equal(await on(), false);
+  await flip();
+});

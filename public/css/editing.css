@@ -126,3 +126,11 @@ html{scroll-padding-top:56px}
 #repeat .field:has(.nameField){margin-top:0}
 /* nothing changed yet: the confirm button shows the sliders and opens all the settings */
 #list #edit #editSave.more::after{content:"";display:inline-block;width:24px;height:24px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M5 9h11M24 9h3M5 16h3M16 16h11M5 23h13M26 23h1'/%3E%3Ccircle cx='20' cy='9' r='3'/%3E%3Ccircle cx='12' cy='16' r='3'/%3E%3Ccircle cx='22' cy='23' r='3'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M5 9h11M24 9h3M5 16h3M16 16h11M5 23h13M26 23h1'/%3E%3Ccircle cx='20' cy='9' r='3'/%3E%3Ccircle cx='12' cy='16' r='3'/%3E%3Ccircle cx='22' cy='23' r='3'/%3E%3C/svg%3E") center/contain no-repeat}
+/* the background of the app: a cool light at the top and a green one at the bottom, the middle
+   stays plain under the text. The bars have the colours of the edges, so no seam is seen. */
+body.backdrop{--sky:color-mix(in srgb,var(--accent) 11%,var(--bg));--grass:color-mix(in srgb,#2eb667 11%,var(--bg))}
+body.backdrop::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(var(--sky) 56px,var(--bg) 42%,var(--bg) 62%,var(--grass) calc(100% - 64px))}
+body.backdrop .head{background:var(--sky)}
+body.backdrop footer{background:var(--grass)}
+body.backdrop #list li{background-color:transparent}
