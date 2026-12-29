@@ -4,7 +4,7 @@ const { createJob } = require('./schedule');
 const { storage, db, save, useZone, currentZone, today, localTime, tr, dayAt, atomic } = require('./users');
 const { list } = require('./list');
 const { apply } = require('./actions');
-const { tg } = require('./telegram');
+const { keep, deliver } = require('./outbox');
 const { PRIORITY } = require('./sendqueue');
 
 // Reminders: a chat message when the time of a task comes (the user's local time)
@@ -123,35 +123,16 @@ function remindPlan(user) {
   return { zone: currentZone(), minutes: [...minutes], at };
 }
 
-// A reminder is kept in the database until Telegram has answered
-function post({ id, message }) {
-  // not through the queue of the user: his commands must not wait behind a mailing
-  return tg('sendMessage', message, PRIORITY.reminder)
-    .catch((e) => console.error(e.message)) // refused: not repeated
-    .then(() => storage.removeOutbox(id))
-    .catch((e) => console.error('Outbox: ' + e.message));
-}
-
-// at the start: what the previous run did not send; an old reminder is of no use
-function resendReminders(now = Date.now()) {
-  for (const item of storage.loadOutbox()) {
-    if (now - item.at > HOUR) storage.removeOutbox(item.id);
-    else post(item);
-  }
-}
-
 const remind = createJob({
   users: () => storage.userIds(),
   run(user) {
     // marked as sent and put into the outbox together: one is never saved without the other
-    const items = atomic(user, () => takeReminders(user).map((reminder) => {
-      const item = { at: Date.now(), message: reminderMessage(user, reminder) };
-      return { ...item, id: storage.addOutbox(user, item) };
-    }));
-    items.forEach(post);
+    const items = atomic(user, () => keep(user,
+      takeReminders(user).map((reminder) => reminderMessage(user, reminder)), PRIORITY.reminder));
+    for (const item of items) deliver([item]); // separate messages: they do not wait for each other
   },
   plan: remindPlan,
   failed: (e) => console.error('Reminder failed: ' + e.message),
 });
 
-module.exports = { remind, resendReminders, pressReminder };
+module.exports = { remind, pressReminder };

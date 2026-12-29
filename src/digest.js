@@ -1,11 +1,12 @@
 // The morning summary: the list of today, sent to the chat at the time chosen by the user
 const { isDone, pausedIds } = require('../tasks');
-const { storage, db, save, useZone, currentZone, today, localTime, tr } = require('./users');
+const { storage, db, save, useZone, currentZone, today, localTime, tr, atomic } = require('./users');
 const { list } = require('./list');
 const { createJob } = require('./schedule');
-const { tg, buttons } = require('./telegram');
+const { buttons } = require('./telegram');
 const { PRIORITY } = require('./sendqueue');
 const { PHONE_WIDTH, textList } = require('./chatlist');
+const { keep, deliver } = require('./outbox');
 
 const minutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
 
@@ -34,10 +35,9 @@ function takeDigest(user) {
 const sendDigests = createJob({
   users: () => storage.userIds(),
   run(user) {
-    const messages = takeDigest(user);
-    // the parts of one summary go one after another
-    const post = async () => { for (const message of messages) await tg('sendMessage', message, PRIORITY.digest); };
-    if (messages) post().catch((e) => console.error(e.message));
+    // marked as sent and put into the outbox together
+    const items = atomic(user, () => keep(user, takeDigest(user) || [], PRIORITY.digest, `digest:${user}`));
+    deliver(items); // the parts of one summary go one after another
   },
   plan: (user) => ({ zone: currentZone(), minutes: db[user].digest ? [minutes(db[user].digest)] : [] }),
   failed: (e) => console.error('Summary failed: ' + e.message),
