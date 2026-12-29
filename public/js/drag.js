@@ -90,6 +90,22 @@ function drag(e, li, list) {
   setZone(e.clientX);
   followPlace();
 
+  // a task becomes a subtask only after the finger rests on the middle of another one
+  let dwell = null; // { row, x, y, timer }
+  const stopDwell = () => { clearTimeout(dwell?.timer); dwell = null; };
+  const nest = (row, y) => {
+    onto = true;
+    let next = row.nextElementSibling;
+    while (next && (next === li || +next.dataset.level > +row.dataset.level)) next = next.nextElementSibling;
+    if (place(next, +row.dataset.level + 1)) lockY = y; // at the end of its subtasks
+    followPlace();
+  };
+  const rest = (row, ev) => {
+    if (dwell?.row === row && Math.hypot(ev.clientX - dwell.x, ev.clientY - dwell.y) < 8) return;
+    stopDwell();
+    dwell = { row, x: ev.clientX, y: ev.clientY, timer: setTimeout(() => nest(row, ev.clientY), 400) };
+  };
+
   const move = (ev) => {
     setZone(ev.clientX);
     ghost.style.top = ev.clientY - shift + 'px';
@@ -98,6 +114,10 @@ function drag(e, li, list) {
       const r = x.getBoundingClientRect();
       return ev.clientY >= r.top && ev.clientY < r.bottom;
     });
+    const r = over?.getBoundingClientRect();
+    const part = r ? (ev.clientY - r.top) / r.height : 0;
+    const middle = zone === 2 && over && over !== li && part > 0.25 && part < 0.75 && +over.dataset.level < 3;
+    if (middle) rest(over, ev); else stopDwell();
     const locked = lockY !== null && Math.abs(ev.clientY - lockY) < 14;
     if (!locked && zone < 2) { // fixed level: 0 in the first zone, 1 in the second
       lockY = null;
@@ -112,17 +132,9 @@ function drag(e, li, list) {
       if (prev === li) prev = li.previousElementSibling;
       const level = prev ? Math.min(zone, +prev.dataset.level + 1) : 0;
       if (place(next, level)) lockY = ev.clientY;
-    } else if (!locked) {
+    } else if (!locked && !middle) { // the middle of a row does not reorder anything
       lockY = null;
-      const r = over?.getBoundingClientRect();
-      const part = r ? (ev.clientY - r.top) / r.height : 0;
-      if (over && over !== li && part > 0.25 && part < 0.75 && +over.dataset.level < 3) {
-        // onto a task: place at the end of its subtasks
-        onto = true;
-        let next = over.nextElementSibling;
-        while (next && (next === li || +next.dataset.level > +over.dataset.level)) next = next.nextElementSibling;
-        if (place(next, +over.dataset.level + 1)) lockY = ev.clientY;
-      } else if (over !== li || !onto) {
+      if (over !== li || !onto) {
         // between rows: shifting right makes the level deeper
         onto = false;
         let next = li.nextElementSibling;
@@ -136,7 +148,7 @@ function drag(e, li, list) {
         if (prev === li) prev = li.previousElementSibling;
         const min = +(next?.dataset.level || 0);
         const max = prev ? Math.min(+prev.dataset.level + 1, 3) : 0;
-        const steps = Math.max(0, Math.round((ev.clientX - startX) / 30));
+        const steps = Math.max(0, Math.round((ev.clientX - startX) / 45));
         if (place(next, Math.min(min + steps, max))) lockY = ev.clientY;
       }
     }
@@ -145,6 +157,7 @@ function drag(e, li, list) {
     followPlace();
   };
   const end = () => {
+    stopDwell();
     removeEventListener('pointermove', move);
     removeEventListener('pointerup', end);
     removeEventListener('pointercancel', end);

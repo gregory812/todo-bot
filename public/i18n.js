@@ -202,7 +202,7 @@
     tourNameText: ['Нажатие сворачивает и разворачивает подзадачи, а у дела без них открывает редактор. Левая четверть не реагирует.', 'Натискання згортає й розгортає підзавдання, а у справи без них відкриває редактор. Ліва чверть не реагує.', 'Tap to collapse or expand subtasks; a task without them opens the editor. The left quarter ignores taps.'],
     tourNameTextEdit: ['Нажатие открывает редактор названия и описания. Левая четверть не реагирует.', 'Натискання відкриває редактор назви й опису. Ліва чверть не реагує.', 'Tap to edit the name and description. The left quarter ignores taps.'],
     tourDrag: ['Перетаскивание', 'Перетягування', 'Dragging'],
-    tourDragText: ['Тяните за название или место правее (на телефоне сначала удержите). Зона 1 — верхний уровень, зона 2 — второй, правее — по месту; наведите на дело, чтобы сделать подзадачей. Без перетаскивания: нажмите ≡ или долго держите «+».', 'Тягніть за назву або місце правіше (на телефоні спершу утримайте). Зона 1 — верхній рівень, зона 2 — другий, правіше — за місцем; наведіть на справу, щоб зробити підзавданням. Без перетягування: натисніть ≡ або довго тримайте «+».', 'Drag by the name or anywhere to its right (on a phone, hold first). Zone 1 is the top level, zone 2 the second, further right places freely; hover over a task to make a subtask. Without dragging: tap ≡ or hold “+”.'],
+    tourDragText: ['Тяните за название или место правее (на телефоне сначала удержите). Зона 1 — верхний уровень, зона 2 — второй, правее — по месту; задержитесь на середине дела, чтобы сделать подзадачей. Без перетаскивания: нажмите ≡ или долго держите «+».', 'Тягніть за назву або місце правіше (на телефоні спершу утримайте). Зона 1 — верхній рівень, зона 2 — другий, правіше — за місцем; затримайтеся на середині справи, щоб зробити підзавданням. Без перетягування: натисніть ≡ або довго тримайте «+».', 'Drag by the name or anywhere to its right (on a phone, hold first). Zone 1 is the top level, zone 2 the second, further right places freely; rest on the middle of a task to make a subtask. Without dragging: tap ≡ or hold “+”.'],
     tourSettings: ['Настройки дела', 'Налаштування справи', 'Task settings'],
     tourSettingsText: ['Нажатие открывает редактор названия и описания: музыка, пауза, удаление. Долгое нажатие сразу открывает все настройки: повтор, дату и время; туда же ведёт кнопка подтверждения, пока ничего не изменено.', 'Натискання відкриває редактор назви й опису: музика, пауза, видалення. Довге натискання одразу відкриває всі налаштування: повтор, дату й час; туди ж веде кнопка підтвердження, поки нічого не змінено.', 'Tap for the editor of the name and description: music, pause, delete. Hold to open all settings at once: repeat, date and time; the confirm button leads there too while nothing is changed.'],
     tourSettingsTextEdit: ['Все настройки дела: название, описание, повтор, дата и время, пауза, удаление.', 'Усі налаштування справи: назва, опис, повтор, дата й час, пауза, видалення.', 'All settings of the task: name, description, repeat, date and time, pause, delete.'],
@@ -366,7 +366,7 @@
 • Галочка — отметить дело. Мигает следующее по очереди.
 • Название — свернуть или развернуть подзадачи; дело без них открывает редактор. Левая четверть названия не реагирует на нажатие.
 • Название и всё правее него, включая кнопки, — перетащить (на телефоне удержать).
-• При перетаскивании: зона 1 — верхний уровень, зона 2 — второй, правая часть — по месту; наведите на дело, чтобы сделать подзадачей.
+• При перетаскивании: зона 1 — верхний уровень, зона 2 — второй, правая часть — по месту; задержитесь на середине дела, чтобы сделать подзадачей.
 • Кнопка настроек дела — редактор под строкой: название и описание, копирование текста, музыка, пауза, удаление. Пока ничего не изменено, его кнопка подтверждения открывает все настройки: пауза, удаление, повтор через 1–7 дней или по дням недели, дата и время, отключение расписания, дублирование.
 • ▾ у дела — свернуть подзадачи. ⊟ у даты сворачивает или разворачивает все. Ещё одна кнопка там же скрывает дела на паузе. Обе функции отключаются в ⚙.
 • + у дела — дело того же уровня или подзадача в начало или конец. Если поле пустое, кнопка открывает строку ввода прямо в дереве.
@@ -411,7 +411,7 @@ Ctrl+Enter — подзадача в начало (внизу: в начало)
 • Позначка — відмітити справу. Блимає наступна за чергою.
 • Назва — згорнути або розгорнути підзавдання; справа без них відкриває редактор. Ліва чверть назви не реагує на натискання.
 • Назва й усе правіше від неї, включно з кнопками, — перетягнути (на телефоні утримати).
-• Під час перетягування: зона 1 — верхній рівень, зона 2 — другий, права частина — за місцем; наведіть на справу, щоб зробити підзавданням.
+• Під час перетягування: зона 1 — верхній рівень, зона 2 — другий, права частина — за місцем; затримайтеся на середині справи, щоб зробити підзавданням.
 • Кнопка налаштувань справи — редактор під рядком: назва та опис, копіювання тексту, музика, пауза, видалення. Поки нічого не змінено, його кнопка підтвердження відкриває всі налаштування: пауза, видалення, повтор через 1–7 днів або за днями тижня, дата й час, вимкнення розкладу, дублювання.
 • ▾ біля справи — згорнути підзавдання. ⊟ біля дати згортає або розгортає все. Ще одна кнопка там само ховає справи на паузі. Обидві функції вимикаються в ⚙.
 • + біля справи — справа того ж рівня або підзавдання на початок чи в кінець. Якщо поле порожнє, кнопка відкриває рядок введення прямо в дереві.
@@ -456,7 +456,7 @@ In the list: ✅ done today, 👉 next task, time in brackets.
 • Checkbox — mark a task done. The next one in line blinks.
 • Name — collapses or expands the subtasks; a task without them opens its editor. The left quarter of the name ignores taps.
 • The name and everything to its right, buttons included — drag (on a phone, hold first).
-• While dragging: zone 1 is the top level, zone 2 the second, the right part places freely; hover over a task to make a subtask.
+• While dragging: zone 1 is the top level, zone 2 the second, the right part places freely; rest on the middle of a task to make a subtask.
 • Task settings button — opens the editor under the row: name and description, copy text, music, pause, delete. While nothing is changed, its confirm button opens all settings: repeat every 1–7 days, on weekdays or days of the month, date and time, turn the schedule off, duplicate.
 • ▾ next to a task — collapse subtasks. ⊟ by the date collapses or expands all. Another button there hides paused tasks. Both can be turned off in ⚙.
 • + next to a task — a task on the same level, or a subtask at the start or end. If the field is empty, the button opens a typing row right in the tree.
