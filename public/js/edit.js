@@ -58,17 +58,18 @@ function saveEdit() {
   const note = $('editNote').value;
   if (name !== edited.name || note !== (edited.note || '')) return send('rename', { id: edited.id, name, note });
 }
-// The confirm button of the editor: while nothing is changed it leads to all the settings of the task.
+// The confirm button of the editor. When a tap on a name folds, an unchanged editor leads with it
+// to all the settings of the task.
 const edits = () => $('editName').value.trim() !== edited.name || $('editNote').value !== (edited.note || '');
 function markSave() {
-  const more = !edits();
+  const more = features.tapMode !== 'edit' && !edits();
   const label = t(more ? 'configure' : 'save');
   $('editSave').classList.toggle('more', more);
   Object.assign($('editSave'), { title: label, ariaLabel: label });
 }
 for (const id of ['editName', 'editNote']) $(id).addEventListener('input', markSave);
 $('editSave').onclick = () => {
-  if (edits()) return saveEdit();
+  if (features.tapMode === 'edit' || edits()) return saveEdit();
   const { id } = edited;
   closeEdit(); // may draw a newer list, so the task is looked up after it
   const task = shownTasks.find((x) => x.id === id);

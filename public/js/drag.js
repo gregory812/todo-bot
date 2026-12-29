@@ -179,6 +179,8 @@ function holdToDrag(li, list) {
   li.onpointerdown = (e) => {
     dragged = false;
     if (e.button !== 0 || dragging || draft || e.target.closest('.guard')) return;
+    // in this mode a long press on the settings button opens the settings instead
+    if (features.tapMode !== 'edit' && e.target.closest('.repeat')) return;
     // past days are read-only; on a future day a move changes only the plan of that day
     if (offset < 0) return;
     const mouse = e.pointerType === 'mouse';

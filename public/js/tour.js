@@ -25,6 +25,7 @@ function demoRow() {
   li.append(el('input', { type: 'checkbox' }), el('span', { className: 'name', textContent: t('example') }),
     el('button', { className: 'grip', textContent: '≡' }), el('button', { className: 'repeat settings', innerHTML: repeatIcon({}) }),
     el('button', { className: 'plus', textContent: '+' }));
+  if (features.tapMode !== 'edit') li.append(li.querySelector('.repeat')); // as in the real rows
   $('list').replaceChildren(li);
 }
 function showStep() {
@@ -35,7 +36,9 @@ function showStep() {
   const r = node.getBoundingClientRect();
   Object.assign($('spot').style, { left: r.left - 4 + 'px', top: r.top - 4 + 'px', width: r.width + 8 + 'px', height: r.height + 8 + 'px' });
   $('tipTitle').textContent = t(title);
-  $('tipText').textContent = t(text);
+  // two texts depend on what a tap on a name does
+  const old = features.tapMode === 'edit' && (text === 'tourNameText' || text === 'tourSettingsText');
+  $('tipText').textContent = t(old ? `${text}Edit` : text);
   $('tipCount').textContent = step + 1 + ' / ' + steps.length;
   $('tourBack').disabled = !step;
   $('tourNext').textContent = t(step === steps.length - 1 ? 'done' : 'next');

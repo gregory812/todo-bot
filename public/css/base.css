@@ -382,3 +382,6 @@ dialog .row{align-items:center}
 #timesToggle{min-width:34px;height:30px;padding:0;border:1px solid var(--line);border-radius:8px;font-size:14px}
 #timesToggle[hidden]{display:none}
 #timesToggle[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+#options .opt[hidden]{display:none}
+/* holding the settings button must not select text or open the menu of the phone */
+li>.repeat{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}

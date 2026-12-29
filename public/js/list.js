@@ -132,6 +132,34 @@ function toast(text, parent = document.body) { // inside an open dialog it is no
   parent.append(note);
   setTimeout(() => note.remove(), 1800);
 }
+// A long press on a button; a short tap still clicks it. Moving the finger cancels both.
+function holdButton(button, action) {
+  button.onpointerdown = (e) => {
+    if (e.button !== 0 || draft) return;
+    let held = false;
+    const eat = (ev) => { ev.preventDefault(); ev.stopPropagation(); };
+    const timer = setTimeout(() => {
+      if (!button.isConnected) return;
+      held = true;
+      tg.HapticFeedback?.impactOccurred('medium');
+      action();
+    }, 400);
+    const stop = () => {
+      clearTimeout(timer);
+      removeEventListener('pointermove', move);
+      removeEventListener('pointerup', stop);
+      removeEventListener('pointercancel', stop);
+      if (!held) return;
+      // the click of the released finger must not press anything, in the row or in the opened window
+      addEventListener('click', eat, true);
+      setTimeout(() => removeEventListener('click', eat, true), 100);
+    };
+    const move = (ev) => { if (Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) >= 8) stop(); };
+    addEventListener('pointermove', move);
+    addEventListener('pointerup', stop);
+    addEventListener('pointercancel', stop);
+  };
+}
 // Check marks the server has not answered yet, by task id. A list drawn in the meantime
 // (an answer to an earlier request) must not take them back.
 const checking = new Map();
@@ -149,14 +177,17 @@ function buildRow(task, day, list) {
   const box = el('input', { type: 'checkbox', checked: done, ariaLabel: task.name,
     onchange: () => { tg.HapticFeedback?.impactOccurred('light'); li.classList.toggle('done', box.checked); if (box.checked) celebrate(task.level, box); showMascot(li, box.checked); checking.set(task.id, { day, checked: box.checked, waiting: (checking.get(task.id)?.waiting || 0) + 1 }); send('toggle', { id: task.id }, new Promise((shown) => setTimeout(shown, 250))); } });
   const name = el('span', { className: task.note ? 'name noted' : 'name', textContent: task.name });
-  // A tap on the name folds or unfolds the subtasks; a task without them opens its editor.
+  // Two ways, chosen in the settings. 'fold': a tap on the name folds or unfolds the subtasks, and
+  // the settings button stands at the edge. 'edit': a tap opens the editor, the button all settings.
+  const folding = features.tapMode !== 'edit';
   // Dead zone: the left quarter of the name ignores taps, so a missed checkbox does nothing.
   name.onclick = (e) => {
     const left = li.getBoundingClientRect().left + name.offsetLeft;
     if (e.clientX <= left + name.offsetWidth / 4) return;
+    if (!folding) return openEdit(task);
     const fold = li.querySelector('.fold');
     if (fold) fold.click();
-    else openEdit(task);
+    else if (features.leafTap !== 'none') openEdit(task);
   };
   holdToDrag(li, list);
   // while the mascot dances, a tap where the name stands untransformed still works
@@ -165,7 +196,8 @@ function buildRow(task, day, list) {
     if (e.clientX - li.getBoundingClientRect().left > name.offsetLeft + name.offsetWidth / 4) name.onclick(e);
   });
   const kind = el('button', { className: task.daily || task.date || task.time ? 'repeat on' : 'repeat settings',
-    title: t('configure'), innerHTML: repeatIcon(task), onclick: () => openEdit(task) });
+    title: t('configure'), innerHTML: repeatIcon(task), onclick: () => (folding ? openEdit : openRepeat)(task) });
+  if (folding) holdButton(kind, () => openRepeat(task)); // a long press: all settings at once
   if (task.cooldown) {
     kind.classList.add('cooling');
     kind.wait = task.cooldown;
@@ -176,7 +208,7 @@ function buildRow(task, day, list) {
   guard.append(box);
   // on a past day a tap on the name of a task without subtasks copies its text
   if (day < 0) name.onclick = async () => {
-    const fold = li.querySelector('.fold');
+    const fold = folding && li.querySelector('.fold');
     if (fold) fold.click();
     else toast(t(await copyText(task.name) ? 'textCopied' : 'failed'));
   };
@@ -187,7 +219,8 @@ function buildRow(task, day, list) {
     kind.classList.add('timed');
     kind.append(el('span', { className: 'doneAt', textContent: task.done_at }));
   }
-  li.append(guard, name, grip, kind, copy || plus);
+  // at the edge the button does not split the part of the row that can be dragged
+  li.append(guard, name, grip, ...(folding ? [copy || plus, kind] : [kind, copy || plus]));
   return li;
 }
 function render(data) {
@@ -213,7 +246,7 @@ function render(data) {
     treeStyle = data.treeStyle;
     drawTree();
   }
-  for (const name of ['fold', 'pausedButton', 'grip', 'mascot', 'tapPlaces', 'plus']) if (data[name] !== undefined) features[name] = data[name];
+  for (const name of ['fold', 'pausedButton', 'grip', 'mascot', 'tapPlaces', 'plus', 'tapMode', 'leafTap']) if (data[name] !== undefined) features[name] = data[name];
   if (data.mascot && !calm()) Dancer.load(); // ready before the first checkbox
   if (data.feedback !== undefined) $('feedbackOpen').hidden = !data.feedback;
   if (data.toured === false && !offered) { // first opening: offer the tour once, after the list is drawn

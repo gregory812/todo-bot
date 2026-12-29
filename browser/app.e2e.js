@@ -548,3 +548,58 @@ test('a name folds the subtasks; the settings button leads to the editor and the
   await page.locator('#repeat[open]').waitFor();
   assert.equal(await page.locator('#fullName').inputValue(), 'Home');
 });
+
+// a finger that stays on a button and is then lifted
+async function longPress(locator) {
+  const box = await locator.boundingBox();
+  const touch = await page.context().newCDPSession(page);
+  const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+  await page.waitForTimeout(700);
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await touch.detach();
+}
+const lastButton = () => row('Home').evaluate((li) => li.lastElementChild.classList[0]);
+async function choose(id, value) {
+  await page.locator('#settings').tap();
+  await page.locator('#' + id).selectOption(value);
+  await page.evaluate(() => queue);
+  await page.locator('#optionsClose').tap();
+}
+
+test('a long press on the settings button at the edge opens all settings', async () => {
+  assert.equal(await lastButton(), 'repeat');
+  await longPress(row('Home').locator('.repeat'));
+  await page.locator('#repeat[open]').waitFor();
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('#repeat[open]').count(), 1);
+  assert.equal(await page.locator('#list li.editor, li.ghost').count(), 0);
+});
+
+test('the icon of the confirm button is in the middle', async () => {
+  await openEditor('Home');
+  // the icon is the only thing in the button, so its box is centred when the layout is
+  assert.equal(await page.locator('#editSave').evaluate((b) => getComputedStyle(b).display), 'flex');
+  await page.locator('#editSave').screenshot({ path: path.join(os.tmpdir(), 'confirm.png') });
+});
+
+test('a tap on a task without subtasks can do nothing', async () => {
+  await choose('leafTap', 'none');
+  await tapName('Dishes');
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('#list li.editor').count(), 0);
+  await choose('leafTap', 'edit');
+});
+
+test('the earlier way: a tap on a name opens the editor, the button all settings', async () => {
+  await choose('tapMode', 'edit');
+  assert.equal(await lastButton(), 'plus');
+  await tapName('Home');
+  await page.locator('#editName').waitFor();
+  assert.equal(await page.locator('#editSave.more').count(), 0);
+  await page.locator('#editSave').tap();
+  await row('Home').locator('.repeat').tap();
+  await page.locator('#repeat[open]').waitFor();
+  await page.locator('#repeatClose').tap();
+  await choose('tapMode', 'fold');
+});

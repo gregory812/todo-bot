@@ -39,6 +39,9 @@ function fillOptions() {
   setCheckStyle(checkStyle);
   fill('chatList', ['full', 'app'].map((v) => [v, t(`chatList_${v}`)]), chatList);
   fill('treeStyle', ['square', 'corner', 'round'].map((v) => [v, t(`tree_${v}`)]), treeStyle);
+  fill('tapMode', ['fold', 'edit'].map((v) => [v, t(`tapMode_${v}`)]), features.tapMode);
+  fill('leafTap', ['edit', 'none'].map((v) => [v, t(`leafTap_${v}`)]), features.leafTap);
+  $('leafTap').parentElement.hidden = features.tapMode === 'edit';
   $('zoneTint').value = zoneTint;
   $('zoneTint').nextElementSibling.textContent = zoneTint;
   $('notify').checked = notify;
@@ -74,6 +77,7 @@ for (const [id, other] of [['plus', 'tapPlaces'], ['tapPlaces', 'plus']]) {
   };
 }
 $('treeStyle').onchange = () => send('settings', { treeStyle: $('treeStyle').value });
+for (const id of ['tapMode', 'leafTap']) $(id).onchange = () => send('settings', { [id]: $(id).value });
 $('chatList').onchange = () => {
   sentFolded = JSON.stringify([...folds.now]);
   send('settings', { chatList: $('chatList').value, folded: [...folds.now] });

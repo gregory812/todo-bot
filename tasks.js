@@ -208,6 +208,8 @@ function cleanSettings(data) {
   // the time of the morning summary, '' = off
   if (data.digest === '' || /^(0[6-9]|1[0-2]):(00|30)$/.test(data.digest)) out.digest = data.digest;
   for (const flag of ['notify', 'fold', 'pausedButton', 'grip', 'mascot', 'tapPlaces', 'plus', 'tipSound']) if (typeof data[flag] === 'boolean') out[flag] = data[flag];
+  if (['fold', 'edit'].includes(data.tapMode)) out.tapMode = data.tapMode;
+  if (['edit', 'none'].includes(data.leafTap)) out.leafTap = data.leafTap;
   if (['full', 'app'].includes(data.chatList)) out.chatList = data.chatList;
   // the collapsed tasks of today, for the list in the chat
   if (Array.isArray(data.folded)) out.folded = data.folded.filter((x) => typeof x === 'string' && x.length <= 64).slice(0, 500);
