@@ -74,7 +74,12 @@ html{scroll-padding-top:56px}
 #list li.slot[data-level="1"]{--slot:20 156 156}
 #list li.slot[data-level="2"]{--slot:55 138 221}
 #list li.slot[data-level="3"]{--slot:139 114 216}
-/* by brightness: a level fades along its row, and the next one begins as this one ends */
+/* by brightness: every level is one even shade, paler the deeper it is */
+#list[data-slots=flat] li.slot{--slot:42 157 92;--fill:.24}
+#list[data-slots=flat] li.slot[data-level="1"]{--edge:.8;--fill:.16}
+#list[data-slots=flat] li.slot[data-level="2"]{--edge:.6;--fill:.09}
+#list[data-slots=flat] li.slot[data-level="3"]{--edge:.45;--fill:.03}
+/* gradient: a level fades along its row, and the next one begins as this one ends */
 #list[data-slots=light] li.slot{--slot:42 157 92;--from:.44;--to:.33}
 #list[data-slots=light] li.slot[data-level="1"]{--edge:.82;--from:.33;--to:.22}
 #list[data-slots=light] li.slot[data-level="2"]{--edge:.64;--from:.22;--to:.11}

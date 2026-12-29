@@ -610,7 +610,7 @@ test('the earlier way: a tap on a name opens the editor, the button all settings
   await choose('tapMode', 'fold');
 });
 
-test('the places for a new task are colored by level, by hue or by brightness', async () => {
+test('the places for a new task are colored by level, by hue, by brightness or by a gradient', async () => {
   // the look of one place of every level on the screen
   const looks = async () => {
     await page.locator('#add').tap();
@@ -630,5 +630,9 @@ test('the places for a new task are colored by level, by hue or by brightness', 
   assert.equal(light[0][0], light[1][0]);
   assert.match(light[0][2], /linear-gradient/);
   assert.notEqual(light[0][2], light[1][2]);
+  await choose('slotColor', 'flat');
+  const flat = await looks();
+  assert.equal(flat[0][2], 'none');
+  assert.notEqual(flat[0][1], flat[1][1]);
   await choose('slotColor', 'hue');
 });
