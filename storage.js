@@ -36,7 +36,12 @@ module.exports = function openStorage(dbFile, keyHex) {
   const putDay = sql.prepare('INSERT OR REPLACE INTO log (user, day, tasks) VALUES (?, ?, ?)');
   const dropDay = sql.prepare('DELETE FROM log WHERE user = ? AND day = ?');
 
-  const saveUser = (id, { log, ...data }) => putUser.run(id, seal(data, id));
+  // the history is not part of the user row; a spread does not read a lazy "log", so saving never loads it
+  const saveUser = (id, user) => {
+    const data = { ...user };
+    delete data.log;
+    putUser.run(id, seal(data, id));
+  };
   // writes one history day, or removes it if it is no longer in the log
   const saveDay = (id, day, tasks) => {
     if (tasks) putDay.run(id, day, seal(tasks, `${id}/${day}`));
@@ -52,12 +57,16 @@ module.exports = function openStorage(dbFile, keyHex) {
     return row ? unseal(row.data, `${id}/history`) : null;
   };
 
-  function loadUser(id) {
+  // the current list and settings, without the history
+  const loadData = (id) => {
     const row = getUser.get(id);
-    if (!row) return null;
-    const log = Object.fromEntries(getDays.all(id).map((d) => [d.day, unseal(d.tasks, `${id}/${d.day}`)]));
-    return { ...unseal(row.data, id), log };
-  }
+    return row ? unseal(row.data, id) : null;
+  };
+  const loadLog = (id) => Object.fromEntries(getDays.all(id).map((d) => [d.day, unseal(d.tasks, `${id}/${d.day}`)]));
+  const loadUser = (id) => {
+    const data = loadData(id);
+    return data && { ...data, log: loadLog(id) };
+  };
 
   // fail at startup on a wrong key, not on the first request
   const sample = sql.prepare("SELECT id, data FROM users WHERE data LIKE 'v1:%' LIMIT 1").get();
@@ -122,5 +131,5 @@ module.exports = function openStorage(dbFile, keyHex) {
     }
   }
 
-  return { loadHistory, saveHistory, loadUser, saveUser, saveDay, replaceLog, importJson, userIds };
+  return { loadHistory, saveHistory, loadUser, loadData, loadLog, saveUser, saveDay, replaceLog, importJson, userIds };
 };

@@ -36,7 +36,7 @@ async function reportNewUser(user, lang) {
 }
 
 function statsText() {
-  const users = otherUsers().map((id) => db[id] || storage.loadUser(id));
+  const users = otherUsers().map((id) => db[id] || storage.loadData(id));
   const since = (days) => new Date(Date.now() - (days - 1) * 86400000).toISOString().slice(0, 10);
   const count = (field, days) => users.filter((u) => u[field] >= since(days)).length;
   const tasks = users.reduce((sum, u) => sum + u.tasks.length, 0);

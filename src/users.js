@@ -7,6 +7,30 @@ const { cfg, BUILD, file, TZ, ADMIN_ID } = require('./config');
 const storage = openStorage(file('tasks.db'), process.env.DATA_KEY || cfg.DATA_KEY);
 const db = {}; // users loaded from the database since the start
 const save = (user) => storage.saveUser(user, db[user]);
+
+// The history takes most of the memory, so it is read on first use and dropped when not used.
+// Every change of it is written to the database at once, so dropping loses nothing.
+const LOG_IDLE = 10 * 60 * 1000;
+const logs = new Map(); // user -> { log, usedAt }
+const forgetLog = (user) => logs.delete(user);
+const dropIdleLogs = (now = Date.now()) => {
+  for (const [user, entry] of logs) if (now - entry.usedAt >= LOG_IDLE) logs.delete(user);
+};
+setInterval(dropIdleLogs, 60 * 1000).unref();
+
+// u.log looks like an ordinary field; it is not enumerable, so copying or saving the user does not load it
+function lazyLog(user, u) {
+  const set = (log) => logs.set(user, { log, usedAt: Date.now() });
+  Object.defineProperty(u, 'log', {
+    get() {
+      const entry = logs.get(user) || set(storage.loadLog(user)).get(user);
+      entry.usedAt = Date.now();
+      return entry.log;
+    },
+    set,
+  });
+  return u;
+}
 let shift = 0; // day shift used to preview other dates
 
 // Time zone of the user being served. All task processing is synchronous, so one variable is enough:
@@ -24,7 +48,7 @@ const validZone = (tz) => {
 
 // switches to the user's zone; a zone sent by the Mini App is remembered for the chat
 function useZone(user, tz) {
-  const u = (db[user] ||= storage.loadUser(user) || { tasks: [] });
+  const u = (db[user] ||= lazyLog(user, storage.loadData(user) || { tasks: [] }));
   if (validZone(tz) && u.tz !== tz) { u.tz = tz; save(user); }
   zone = validZone(u.tz) ? u.tz : TZ;
 }
@@ -80,4 +104,4 @@ const prefs = (u) => ({ keep: keepDays(u), backup: backupEvery(u), build: BUILD,
 // The future is built from the current list, the past from the latest snapshot for that day.
 const dayAt = (days) => { shift = days; const d = today(); shift = 0; return d; };
 
-module.exports = { storage, db, save, useZone, currentZone, setShift, greet, today, localTime, tr, backupEvery, keepDays, prefs, dayAt, shifted, tipEvery, tipIdle, tipsOf };
+module.exports = { storage, db, save, useZone, currentZone, setShift, greet, today, localTime, tr, backupEvery, keepDays, prefs, dayAt, shifted, forgetLog, dropIdleLogs, tipEvery, tipIdle, tipsOf };

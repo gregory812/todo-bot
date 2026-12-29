@@ -4,7 +4,7 @@ const { formatter } = require('../dates');
 const { cleanTips, cleanSettings, cleanPlans, cleanMonthdays, EARLY } = require('../tasks');
 const { TOKEN } = require('./config');
 const { TIP_COUNT, NAME_LIMIT } = require('../public/i18n');
-const { storage, db, save, useZone, currentZone, today, backupEvery, keepDays, prefs, tipsOf } = require('./users');
+const { storage, db, save, useZone, currentZone, today, backupEvery, keepDays, prefs, tipsOf, forgetLog } = require('./users');
 const { list, historyOf } = require('./list');
 const { tg } = require('./telegram');
 
@@ -23,8 +23,8 @@ function makeBackup(user, manual) {
     if (u.backupAt && (Date.parse(day) - Date.parse(u.backupAt)) / 86400000 < every) return null;
   }
   const tasks = list(user);
-  const log = u.log || {};
-  if (!manual && !tasks.length && !Object.keys(log).length && !u.tips?.length) return null;
+  // the history is read only when it is needed: this check runs for every user again and again
+  if (!manual && !tasks.length && !u.tips?.length && !Object.keys(u.log).length) return null;
   const p = prefs(u);
   const settings = {
     backup: p.backup, lang: u.lang, checkStyle: p.checkStyle, treeStyle: u.treeStyle, notify: p.notify, fold: p.fold,
@@ -34,7 +34,8 @@ function makeBackup(user, manual) {
   };
   const hash = crypto.createHash('sha256').update(JSON.stringify([tasks, u.tips, settings, u.plans])).digest('hex');
   if (!manual && hash === u.backupHash) return null; // nothing changed since the last one
-  const json = JSON.stringify({ version: 1, date: day, timezone: currentZone(), keep: keepDays(u), settings, tips: tipsOf(u) || undefined, tipsSeen: u.tips && TIP_COUNT, plans: u.plans, tasks, log }, null, 1);
+  const json = JSON.stringify({ version: 1, date: day, timezone: currentZone(), keep: keepDays(u), settings, tips: tipsOf(u) || undefined, tipsSeen: u.tips && TIP_COUNT, plans: u.plans, tasks, log: u.log }, null, 1);
+  if (!manual) forgetLog(user); // a round over all users must not keep every history in memory
   return { day, hash, json };
 }
 
