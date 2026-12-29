@@ -30,3 +30,23 @@ test('the history is read on first use and survives being dropped', (t) => {
   assert.equal(read.mock.callCount(), 2);
   assert.deepEqual(storage.loadUser('1').log['2026-01-01'], day);
 });
+
+test('the undo steps are dropped when idle and read again from the database', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'todo-'));
+  for (const name of ['storage.js', 'tasks.js', 'dates.js', 'src', 'public']) {
+    fs.cpSync(path.join(__dirname, '..', name), path.join(dir, name), { recursive: true });
+  }
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
+  Object.assign(process.env, { BOT_TOKEN: 'x', DATA_KEY: 'a'.repeat(64) });
+  const { storage } = require(path.join(dir, 'src', 'users'));
+  const { historyOf, dropIdleHistories } = require(path.join(dir, 'src', 'list'));
+  storage.saveHistory('1', { undo: [{ tasks: '[]' }], redo: [] });
+  const read = t.mock.method(storage, 'loadHistory');
+
+  assert.equal(historyOf('1').undo.length, 1);
+  historyOf('1');
+  assert.equal(read.mock.callCount(), 1);
+  dropIdleHistories(Date.now() + 3600000);
+  assert.equal(historyOf('1').undo.length, 1);
+  assert.equal(read.mock.callCount(), 2);
+});

@@ -13,6 +13,11 @@ const { setChatLang, enqueue } = require('./telegram');
 const { seen, reportNewUser, userStatsData } = require('./stats');
 const { sendFeedback } = require('./feedback');
 const { searchTasks } = require('./search');
+const { createLimit } = require('./limit');
+
+const requestLimit = createLimit({ burst: 60, perSecond: 2 });
+// separate and stricter: the daily quota of the translation service is shared by all users
+const translateLimit = createLimit({ burst: 20, perSecond: 20 / 60 });
 
 // Make sure the request really comes from Telegram
 function userFrom(initData) {
@@ -59,6 +64,7 @@ const startWeb = () => http.createServer((req, res) => {
       try {
         const user = userFrom(JSON.parse(body).initData);
         if (!user) return res.writeHead(401).end();
+        if (!requestLimit.take(user)) return res.writeHead(429).end();
         subscribe(user, res);
       } catch (e) { console.error(e.message); res.writeHead(400).end(); }
     });
@@ -73,6 +79,8 @@ const startWeb = () => http.createServer((req, res) => {
         const data = JSON.parse(body);
         const user = userFrom(data.initData);
         if (!user) return res.writeHead(401).end();
+        const limit = data.action === 'translate' ? translateLimit : requestLimit;
+        if (!limit.take(user)) return res.writeHead(429).end();
         if (data.action === 'list') {
           const code = JSON.parse(new URLSearchParams(data.initData).get('user')).language_code;
           if (greet(user, code)) {

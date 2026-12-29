@@ -8,6 +8,7 @@ const { storage, db, save, useZone, currentZone, today, backupEvery, keepDays, p
 const { list, historyOf } = require('./list');
 const { tg } = require('./telegram');
 const { PRIORITY } = require('./sendqueue');
+const { createExpiringMap } = require('./expiring');
 
 // Backup: a plain JSON file with the user's own data, sent to their chat
 const BACKUP_HOUR = 9; // automatic backups are sent after this hour, user's local time
@@ -69,7 +70,8 @@ async function autoBackup() {
 
 // Restore: the user sends a backup file back and confirms the replacement
 const MAX_BACKUP = 5 * 1024 * 1024;
-const pending = new Map(); // user -> parsed backup waiting for confirmation
+// user -> parsed backup waiting for confirmation; dropped if not answered, it can take megabytes
+const pending = createExpiringMap(30 * 60 * 1000);
 
 // A file from the chat is untrusted: only known fields with expected values get into the list
 // (the Mini App puts some of them into HTML)

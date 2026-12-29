@@ -74,7 +74,7 @@ async function post(action, extra, asked, drawAfter, change) {
   };
   try {
     const r = await fetch('/api', { method: 'POST', signal: abort.signal, body: JSON.stringify({ initData: tg.initData, tz, action, offset: asked, ...extra }) });
-    if (!r.ok) throw new Error(t(r.status === 401 ? 'reopen' : 'serverError'));
+    if (!r.ok) throw new Error(t(r.status === 401 ? 'reopen' : r.status === 429 ? 'tooMany' : 'serverError'));
     const data = await r.json();
     await drawAfter;
     settle();

@@ -74,9 +74,21 @@ function view(user) {
   return { tasks: current.map((t) => ({ pausedUnmarked: pausedUnmarked(t),  id: t.id, name: t.name, daily: t.daily, every: t.every, weekdays: t.weekdays, monthdays: t.monthdays, cooldown: shifted() ? undefined : cooldown(t, day), level: t.level, deferred: paused.has(t.id), date: t.date, time: t.time, early: t.early, note: t.note, done: isDone(t, day), done_at: isDone(t, day) ? t.done_at : undefined })) };
 }
 
-// Undo/redo history, stored in the database so that it survives a restart
-const history = {};
-const historyOf = (user) => (history[user] ||= storage.loadHistory(user) || { undo: [], redo: [] });
-onRollback((user) => delete history[user]);
+// Undo/redo history, stored in the database so that it survives a restart.
+// Every change of it is written at once, so an unused copy is dropped from memory.
+// Do not keep the returned object across an await.
+const HISTORY_IDLE = 10 * 60 * 1000;
+const histories = new Map(); // user -> { history, usedAt }
+function historyOf(user) {
+  let entry = histories.get(user);
+  if (!entry) histories.set(user, entry = { history: storage.loadHistory(user) || { undo: [], redo: [] } });
+  entry.usedAt = Date.now();
+  return entry.history;
+}
+const dropIdleHistories = (now = Date.now()) => {
+  for (const [user, entry] of histories) if (now - entry.usedAt >= HISTORY_IDLE) histories.delete(user);
+};
+setInterval(dropIdleHistories, 60 * 1000).unref();
+onRollback((user) => histories.delete(user));
 
-module.exports = { list, movesUntil, futureTasks, change, remember, view, historyOf };
+module.exports = { list, movesUntil, futureTasks, change, remember, view, historyOf, dropIdleHistories };

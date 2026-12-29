@@ -163,6 +163,7 @@
     error: ['Ошибка: {m} (строка {n})', 'Помилка: {m} (рядок {n})', 'Error: {m} (line {n})'],
     reopen: ['Закройте и откройте список из бота.', 'Закрийте та відкрийте список із бота.', 'Close the list and open it from the bot again.'],
     serverError: ['Ошибка сервера.', 'Помилка сервера.', 'Server error.'],
+    tooMany: ['Слишком частые запросы. Подождите несколько секунд.', 'Занадто часті запити. Зачекайте кілька секунд.', 'Too many requests. Wait a few seconds.'],
     noResponse: ['Сервер не отвечает. Проверьте интернет и откройте список снова.', 'Сервер не відповідає. Перевірте інтернет і відкрийте список знову.', 'The server is not responding. Check your connection and reopen the list.'],
     failed: ['Не удалось выполнить.', 'Не вдалося виконати.', 'The action failed.'],
     daysShort: ['дн', 'дн', 'd'],
