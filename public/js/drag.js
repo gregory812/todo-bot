@@ -196,6 +196,13 @@ function holdToDrag(li, list) {
     const start = (clientY) => {
       stop();
       dragged = true;
+      // the list may have been redrawn while the finger was held: the pressed row is then gone
+      if (!li.isConnected) {
+        // touch events still go to the removed row, so the page has to be kept still from there
+        li.addEventListener('touchmove', (ev) => ev.preventDefault(), { passive: false });
+        li = [...list.children].find((x) => x.dataset.id === li.dataset.id);
+        if (!li) return;
+      }
       drag({ preventDefault() {}, clientX: e.clientX, clientY }, li, list);
     };
     const check = (ev) => {
