@@ -6,6 +6,7 @@ const { remind } = require('./src/reminders');
 const { sendTips } = require('./src/advice');
 const { sendDigests } = require('./src/digest');
 const { copyDatabase } = require('./src/dbcopy');
+const { compressHistory } = require('./src/compress');
 
 startWeb();
 bot();
@@ -19,3 +20,4 @@ sendDigests();
 setInterval(sendDigests, 60 * 1000);
 copyDatabase();
 setInterval(copyDatabase, 60 * 60 * 1000);
+compressHistory();

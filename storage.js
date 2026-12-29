@@ -2,6 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 const { DatabaseSync } = require('node:sqlite');
 
 // Task data is encrypted with AES-256-GCM. The owner (user id, history day) is authenticated too,
@@ -12,18 +13,23 @@ module.exports = function openStorage(dbFile, keyHex) {
       + `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`);
   }
   const key = Buffer.from(keyHex, 'hex');
-  const seal = (value, owner) => {
+  // v1: encrypted JSON. v2: the same, compressed before encryption (the history, which takes most of the disk).
+  const encrypt = (version, bytes, owner) => {
     const iv = crypto.randomBytes(12);
     const cipher = crypto.createCipheriv('aes-256-gcm', key, iv).setAAD(Buffer.from(owner));
-    const data = Buffer.concat([cipher.update(JSON.stringify(value)), cipher.final()]);
-    return 'v1:' + Buffer.concat([iv, cipher.getAuthTag(), data]).toString('base64');
+    const data = Buffer.concat([cipher.update(bytes), cipher.final()]);
+    return version + ':' + Buffer.concat([iv, cipher.getAuthTag(), data]).toString('base64');
   };
+  const seal = (value, owner) => encrypt('v1', Buffer.from(JSON.stringify(value)), owner);
+  const sealPacked = (value, owner) => encrypt('v2', zlib.deflateRawSync(JSON.stringify(value)), owner);
   const unseal = (text, owner) => {
-    if (!text.startsWith('v1:')) return JSON.parse(text); // saved before encryption
+    const packed = text.startsWith('v2:');
+    if (!packed && !text.startsWith('v1:')) return JSON.parse(text); // saved before encryption
     const raw = Buffer.from(text.slice(3), 'base64');
     const decipher = crypto.createDecipheriv('aes-256-gcm', key, raw.subarray(0, 12), { authTagLength: 16 })
       .setAAD(Buffer.from(owner)).setAuthTag(raw.subarray(12, 28));
-    return JSON.parse(Buffer.concat([decipher.update(raw.subarray(28)), decipher.final()]));
+    const data = Buffer.concat([decipher.update(raw.subarray(28)), decipher.final()]);
+    return JSON.parse(packed ? zlib.inflateRawSync(data) : data);
   };
 
   const sql = new DatabaseSync(dbFile);
@@ -50,14 +56,14 @@ module.exports = function openStorage(dbFile, keyHex) {
   };
   // writes one history day, or removes it if it is no longer in the log
   const saveDay = (id, day, tasks) => {
-    if (tasks) putDay.run(id, day, seal(tasks, `${id}/${day}`));
+    if (tasks) putDay.run(id, day, sealPacked(tasks, `${id}/${day}`));
     else dropDay.run(id, day);
   };
 
   // undo and redo steps live in their own table, so ordinary saves do not rewrite them
   const getHistory = sql.prepare('SELECT data FROM history WHERE user = ?');
   const putHistory = sql.prepare('INSERT OR REPLACE INTO history (user, data) VALUES (?, ?)');
-  const saveHistory = (id, history) => putHistory.run(id, seal(history, `${id}/history`));
+  const saveHistory = (id, history) => putHistory.run(id, sealPacked(history, `${id}/history`));
   const loadHistory = (id) => {
     const row = getHistory.get(id);
     return row ? unseal(row.data, `${id}/history`) : null;
@@ -83,11 +89,11 @@ module.exports = function openStorage(dbFile, keyHex) {
   // encrypt rows written before encryption was added
   function encryptPlain() {
     const users = sql.prepare("SELECT id, data FROM users WHERE data NOT LIKE 'v1:%'").all();
-    const days = sql.prepare("SELECT user, day, tasks FROM log WHERE tasks NOT LIKE 'v1:%'").all();
+    const days = sql.prepare("SELECT user, day, tasks FROM log WHERE tasks NOT GLOB 'v[12]:*'").all();
     if (!users.length && !days.length) return;
     sql.exec('BEGIN');
     for (const u of users) putUser.run(u.id, seal(JSON.parse(u.data), u.id));
-    for (const d of days) putDay.run(d.user, d.day, seal(JSON.parse(d.tasks), `${d.user}/${d.day}`));
+    for (const d of days) putDay.run(d.user, d.day, sealPacked(JSON.parse(d.tasks), `${d.user}/${d.day}`));
     sql.exec('COMMIT');
     sql.exec('VACUUM');
   }
@@ -158,5 +164,52 @@ module.exports = function openStorage(dbFile, keyHex) {
     return true;
   }
 
-  return { copyTo, loadHistory, saveHistory, loadUser, loadData, loadLog, saveUser, saveDay, replaceLog, importJson, userIds };
+  // Compresses history rows written by earlier versions, a few at a time. "from" is where the previous
+  // call stopped; returns null when there is nothing left.
+  const oldRows = [
+    { select: sql.prepare("SELECT rowid AS row, user, day, tasks AS text FROM log WHERE rowid > ? AND tasks GLOB 'v1:*' ORDER BY rowid LIMIT ?"),
+      update: sql.prepare('UPDATE log SET tasks = ? WHERE rowid = ?'), owner: (r) => `${r.user}/${r.day}` },
+    { select: sql.prepare("SELECT rowid AS row, user, data AS text FROM history WHERE rowid > ? AND data GLOB 'v1:*' ORDER BY rowid LIMIT ?"),
+      update: sql.prepare('UPDATE history SET data = ? WHERE rowid = ?'), owner: (r) => `${r.user}/history` },
+  ];
+  function compressOld(from = { table: 0, row: 0 }, limit = 200) {
+    const { select, update, owner } = oldRows[from.table];
+    const rows = select.all(from.row, limit);
+    if (!rows.length) return from.table + 1 < oldRows.length ? { table: from.table + 1, row: 0, count: 0 } : null;
+    let count = 0;
+    sql.exec('BEGIN');
+    try {
+      for (const r of rows) {
+        let value;
+        try {
+          value = unseal(r.text, owner(r));
+        } catch (e) {
+          console.warn('History row cannot be read, left as it is: ' + e.message);
+          continue;
+        }
+        update.run(sealPacked(value, owner(r)), r.row);
+        count++;
+      }
+      sql.exec('COMMIT');
+    } catch (e) {
+      sql.exec('ROLLBACK');
+      throw e;
+    }
+    return { table: from.table, row: rows.at(-1).row, count };
+  }
+
+  // Gives the space freed by compression back to the disk. VACUUM needs about twice the size of the data
+  // while it runs; returns false if there is no room (the freed space is then reused by new data).
+  const pragma = (name) => Object.values(sql.prepare('PRAGMA ' + name).get())[0];
+  const mostlyUsed = () => pragma('freelist_count') * 4 < pragma('page_count');
+  function shrink(freeBytes) {
+    const used = (pragma('page_count') - pragma('freelist_count')) * pragma('page_size');
+    const { bavail, bsize } = fs.statfsSync(path.dirname(path.resolve(dbFile)));
+    if ((freeBytes ?? bavail * bsize) < 2 * used + RESERVE) return false;
+    sql.exec('VACUUM');
+    sql.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+    return true;
+  }
+
+  return { compressOld, shrink, mostlyUsed, copyTo, loadHistory, saveHistory, loadUser, loadData, loadLog, saveUser, saveDay, replaceLog, importJson, userIds };
 };
