@@ -296,6 +296,21 @@ test('a task never moves when its "+" is tapped', async () => {
   assert.equal(await page.locator('#list li.editor').count(), 0);
 });
 
+test('the editor is lifted above the on-screen keyboard', async () => {
+  await openEditor('Dishes');
+  // a short list: the editor is put low on the screen, as in a long one
+  await page.evaluate(() => { document.querySelector('#list').style.paddingTop = '400px'; });
+  await page.locator('#editName').tap();
+  const bottom = async () => { const b = await page.locator('#list li.editor').boundingBox(); return b.y + b.height; };
+  try {
+    await page.setViewportSize({ width: 390, height: 420 }); // the keyboard has opened
+    const footer = async () => (await page.locator('footer').boundingBox()).y;
+    await until(async () => (await bottom()) <= await footer(), 'the keyboard covers the editor');
+  } finally {
+    await page.setViewportSize({ width: 390, height: 760 });
+  }
+});
+
 test('the first task stays when places are shown at the start of the list', async () => {
   await page.evaluate(() => scrollTo(0, 0));
   const first = page.locator('#list li[data-id]').first();

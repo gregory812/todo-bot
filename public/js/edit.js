@@ -28,6 +28,7 @@ function openRow(task) {
   li.append($('edit'));
   $('edit').show();
   document.activeElement?.blur(); // the keyboard opens only when a field is tapped
+  tall = Math.max(innerHeight, visualViewport?.height || 0);
   // counts as a row being typed: the list is not redrawn, a tap elsewhere saves
   draft = {
     li,
@@ -39,6 +40,8 @@ function openRow(task) {
 }
 function closeEdit() {
   if (!draft?.editor) return $('edit').close();
+  clearTimeout(lifting);
+  document.body.style.paddingBottom = '';
   closePick(); // the places shown around the editor go with it
   const { li } = draft;
   draft = null;
@@ -51,6 +54,34 @@ function closeEdit() {
   held = null;
   if (waiting) render(waiting);
 }
+// The on-screen keyboard must not cover the editor in the tree: once a field is tapped,
+// the editor is lifted to stand right above the keyboard.
+let tall = 0; // the height of the screen without the keyboard
+let lifting;
+function liftEditor() {
+  const field = document.activeElement;
+  if (!draft?.editor || !field?.matches('#editName, #editNote')) return;
+  const view = window.visualViewport;
+  // not every phone tells the height of the keyboard: then it is taken for half of the screen
+  const seen = view && view.height < tall - 120 ? view.offsetTop + view.height : tall / 2;
+  // where the page shrinks above the keyboard, the bottom panel stands on top of it
+  const limit = Math.min(seen, document.querySelector('footer').getBoundingClientRect().top) - 8;
+  const box = draft.li.getBoundingClientRect();
+  if (box.bottom <= limit) return;
+  // the top stays under the header; in a too low space the tapped field matters more
+  const under = document.querySelector('.head').getBoundingClientRect().bottom;
+  const by = Math.max(Math.min(box.bottom - limit, box.top - under), field.getBoundingClientRect().bottom - limit);
+  document.body.style.paddingBottom = tall + 'px'; // room to lift even the last rows
+  scrollBy(0, by);
+}
+// the keyboard slides in: wait until the height stops changing
+function liftSoon(delay) {
+  if (!matchMedia('(pointer: coarse)').matches) return; // no on-screen keyboard
+  clearTimeout(lifting);
+  lifting = setTimeout(liftEditor, delay);
+}
+for (const id of ['editName', 'editNote']) $(id).addEventListener('focus', () => liftSoon(600));
+window.visualViewport?.addEventListener('resize', () => liftSoon(150));
 function saveEdit() {
   const name = $('editName').value.trim();
   if (!name) return $('editName').focus();
