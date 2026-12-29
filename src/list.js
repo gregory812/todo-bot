@@ -1,6 +1,6 @@
 // The task list of a user: changes, daily snapshots and the undo history
 const { prune, isDone, pausedIds, applyChange, applyMoves, cooldown } = require('../tasks');
-const { storage, db, save, today, localTime, keepDays, dayAt, shifted } = require('./users');
+const { storage, db, save, today, localTime, keepDays, dayAt, shifted, atomic, onRollback } = require('./users');
 
 function list(user) {
   const u = db[user]; // loaded by useZone()
@@ -18,16 +18,18 @@ function mergePlans(user) {
   const day = today();
   const due = Object.keys(u.plans || {}).filter((d) => d <= day);
   if (!due.length) return;
-  const before = JSON.stringify(u.tasks);
-  applyMoves(u.tasks, movesUntil(u, day));
-  for (const d of due) delete u.plans[d];
-  if (JSON.stringify(u.tasks) !== before) {
-    const h = historyOf(user);
-    h.undo.push({ tasks: before });
-    h.redo = [];
-    storage.saveHistory(user, h);
-  }
-  save(user);
+  atomic(user, () => {
+    const before = JSON.stringify(u.tasks);
+    applyMoves(u.tasks, movesUntil(u, day));
+    for (const d of due) delete u.plans[d];
+    if (JSON.stringify(u.tasks) !== before) {
+      const h = historyOf(user);
+      h.undo.push({ tasks: before });
+      h.redo = [];
+      storage.saveHistory(user, h);
+    }
+    save(user);
+  });
 }
 
 // The list as a future day shows it, on a copy.
@@ -40,23 +42,25 @@ function change(user, data, planDate) {
 }
 
 function remember(user) {
-  const u = db[user];
-  const day = today();
-  const log = (u.log ||= {});
-  const days = Object.keys(log).sort();
-  const last = days.filter((d) => d < day).at(-1);
-  // do not duplicate identical days, so the file does not bloat
-  if (last && JSON.stringify(log[last]) === JSON.stringify(u.tasks)) delete log[day];
-  else log[day] = structuredClone(u.tasks);
-  if (keepDays(u)) { // keep the last of the older ones: the stored period starts from it
-    const cutoff = dayAt(-keepDays(u));
-    for (const old of days.filter((d) => d < cutoff).slice(0, -1)) {
-      delete log[old];
-      storage.saveDay(user, old);
+  atomic(user, () => {
+    const u = db[user];
+    const day = today();
+    const log = (u.log ||= {});
+    const days = Object.keys(log).sort();
+    const last = days.filter((d) => d < day).at(-1);
+    // do not duplicate identical days, so the file does not bloat
+    if (last && JSON.stringify(log[last]) === JSON.stringify(u.tasks)) delete log[day];
+    else log[day] = structuredClone(u.tasks);
+    if (keepDays(u)) { // keep the last of the older ones: the stored period starts from it
+      const cutoff = dayAt(-keepDays(u));
+      for (const old of days.filter((d) => d < cutoff).slice(0, -1)) {
+        delete log[old];
+        storage.saveDay(user, old);
+      }
     }
-  }
-  storage.saveDay(user, day, log[day]);
-  save(user);
+    storage.saveDay(user, day, log[day]);
+    save(user);
+  });
 }
 
 function view(user) {
@@ -73,5 +77,6 @@ function view(user) {
 // Undo/redo history, stored in the database so that it survives a restart
 const history = {};
 const historyOf = (user) => (history[user] ||= storage.loadHistory(user) || { undo: [], redo: [] });
+onRollback((user) => delete history[user]);
 
 module.exports = { list, movesUntil, futureTasks, change, remember, view, historyOf };

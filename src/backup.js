@@ -4,7 +4,7 @@ const { formatter } = require('../dates');
 const { cleanTips, cleanSettings, cleanPlans, cleanMonthdays, EARLY } = require('../tasks');
 const { TOKEN } = require('./config');
 const { TIP_COUNT, NAME_LIMIT } = require('../public/i18n');
-const { storage, db, save, useZone, currentZone, today, backupEvery, keepDays, prefs, tipsOf, forgetLog } = require('./users');
+const { storage, db, save, useZone, currentZone, today, backupEvery, keepDays, prefs, tipsOf, forgetLog, atomic } = require('./users');
 const { list, historyOf } = require('./list');
 const { tg } = require('./telegram');
 const { PRIORITY } = require('./sendqueue');
@@ -129,23 +129,25 @@ async function readBackup(document) {
 }
 
 function restore(user, backup) {
-  useZone(user);
-  const before = JSON.stringify(list(user));
-  const u = db[user];
-  u.tasks = backup.tasks;
-  u.log = backup.log;
-  u.plans = backup.plans; // the old plans belong to the old list
-  Object.assign(u, backup.settings);
-  if (backup.tips !== undefined) { // otherwise the current ones stay
-    u.tips = backup.tips;
-    u.tipsSeen = backup.tipsSeen;
-  }
-  storage.replaceLog(user, u.log);
-  save(user);
-  const h = historyOf(user);
-  h.undo = [{ tasks: before }]; // the list can be brought back with the undo button
-  h.redo = [];
-  storage.saveHistory(user, h);
+  atomic(user, () => {
+    useZone(user);
+    const before = JSON.stringify(list(user));
+    const u = db[user];
+    u.tasks = backup.tasks;
+    u.log = backup.log;
+    u.plans = backup.plans; // the old plans belong to the old list
+    Object.assign(u, backup.settings);
+    if (backup.tips !== undefined) { // otherwise the current ones stay
+      u.tips = backup.tips;
+      u.tipsSeen = backup.tipsSeen;
+    }
+    storage.replaceLog(user, u.log);
+    save(user);
+    const h = historyOf(user);
+    h.undo = [{ tasks: before }]; // the list can be brought back with the undo button
+    h.redo = [];
+    storage.saveHistory(user, h);
+  });
 }
 
 module.exports = { autoBackup, sendBackup, pending, readBackup, restore };

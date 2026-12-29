@@ -36,6 +36,26 @@ function lazyLog(user, u) {
   });
   return u;
 }
+// Caches of a user's data kept in memory; other modules add their own
+const caches = [forgetLog];
+const onRollback = (forget) => caches.push(forget);
+
+// Runs a change of one user as a single transaction. If it fails, the database keeps the old data,
+// so the changed copy in memory is dropped and read again.
+function atomic(user, fn) {
+  try {
+    return storage.transaction(fn);
+  } catch (e) {
+    if (!storage.inTransaction()) { // only the outer call: inside it the changes are not rolled back yet
+      delete db[user];
+      for (const forget of caches) forget(user);
+      wake(user);
+      // other code expects a served user to stay loaded
+      try { useZone(user); } catch (again) { console.error('Reload failed: ' + again.message); }
+    }
+    throw e;
+  }
+}
 let shift = 0; // day shift used to preview other dates
 
 // Time zone of the user being served. All task processing is synchronous, so one variable is enough:
@@ -109,4 +129,4 @@ const prefs = (u) => ({ keep: keepDays(u), backup: backupEvery(u), build: BUILD,
 // The future is built from the current list, the past from the latest snapshot for that day.
 const dayAt = (days) => { shift = days; const d = today(); shift = 0; return d; };
 
-module.exports = { storage, db, save, useZone, currentZone, setShift, greet, today, localTime, tr, backupEvery, keepDays, prefs, dayAt, shifted, forgetLog, dropIdleLogs, tipEvery, tipIdle, tipsOf };
+module.exports = { storage, db, save, useZone, currentZone, setShift, greet, today, localTime, tr, backupEvery, keepDays, prefs, dayAt, shifted, forgetLog, atomic, onRollback, dropIdleLogs, tipEvery, tipIdle, tipsOf };

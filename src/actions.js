@@ -1,11 +1,14 @@
 // An action from the Mini App or the chat
 const { applyChange, cleanTips, cleanSettings, copyBlock, moveOf } = require('../tasks');
 const { TIP_COUNT } = require('../public/i18n');
-const { storage, db, save, useZone, today, localTime, prefs, dayAt } = require('./users');
+const { storage, db, save, useZone, today, localTime, prefs, dayAt, atomic } = require('./users');
 const { list, movesUntil, futureTasks, change, remember, view, historyOf } = require('./list');
 const { firstDay, editableIds, pastTasks, checkPast, restoreLog, findStep, otherDay } = require('./days');
 
-function apply(user, data) {
+// everything one action writes (the list, the history days, the undo steps) is saved together
+const apply = (user, data) => atomic(user, () => act(user, data));
+
+function act(user, data) {
   useZone(user, data.tz);
   const offset = Math.min(Math.max(Math.trunc(data.offset) || 0, -36500), 365);
   if (data.action === 'settings') {

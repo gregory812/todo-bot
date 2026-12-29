@@ -130,17 +130,33 @@ module.exports = function openStorage(dbFile, keyHex) {
 
   const userIds = () => sql.prepare('SELECT id FROM users').all().map((u) => u.id);
 
+  // All or nothing: the writes made by fn are saved together or not at all. A call made inside
+  // another one joins it, so only the outer one commits. fn must be synchronous.
+  let depth = 0;
+  function transaction(fn) {
+    if (depth) return fn();
+    sql.exec('BEGIN');
+    depth = 1;
+    try {
+      const result = fn();
+      sql.exec('COMMIT');
+      return result;
+    } catch (e) {
+      // after some errors (a full disk, for example) SQLite has already rolled back by itself
+      try { sql.exec('ROLLBACK'); } catch {}
+      throw e;
+    } finally {
+      depth = 0;
+    }
+  }
+  const inTransaction = () => depth > 0;
+
   // replaces the whole history of a user
   function replaceLog(id, log) {
-    sql.exec('BEGIN');
-    try {
+    transaction(() => {
       sql.prepare('DELETE FROM log WHERE user = ?').run(id);
       for (const [day, tasks] of Object.entries(log)) saveDay(id, day, tasks);
-      sql.exec('COMMIT');
-    } catch (e) {
-      sql.exec('ROLLBACK');
-      throw e;
-    }
+    });
   }
 
   // Writes a consistent copy of the database to dest, replacing the previous one only when the new one is ready.
@@ -211,5 +227,5 @@ module.exports = function openStorage(dbFile, keyHex) {
     return true;
   }
 
-  return { compressOld, shrink, mostlyUsed, copyTo, loadHistory, saveHistory, loadUser, loadData, loadLog, saveUser, saveDay, replaceLog, importJson, userIds };
+  return { transaction, inTransaction, compressOld, shrink, mostlyUsed, copyTo, loadHistory, saveHistory, loadUser, loadData, loadLog, saveUser, saveDay, replaceLog, importJson, userIds };
 };
