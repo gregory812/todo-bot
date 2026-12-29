@@ -11,8 +11,11 @@ const { PHONE_WIDTH, PC_WIDTH, textList } = require('./chatlist');
 const { sendBackup, pending, readBackup, restore } = require('./backup');
 const { pressReminder } = require('./reminders');
 const { searchTasks } = require('./search');
+const { createLimit } = require('./limit');
 const { formatter } = require('../dates');
 
+// messages and pressed buttons of one user; what is over the limit is skipped
+const chatLimit = createLimit({ burst: 30, perSecond: 1 });
 const taken = new Set(); // "Make it a task" buttons already pressed
 
 // q: the pressed button under a message (if any), m: the message itself
@@ -165,6 +168,11 @@ async function bot() {
         const m = q ? q.message : u.message;
         if (!m || m.chat.type !== 'private' || (!q && !m.text && !m.document && !(m.forward_origin && m.caption))) continue;
         const user = String(q ? q.from.id : m.from.id);
+        if (!chatLimit.take(user)) {
+          // the pressed button must stop showing that it is loading
+          if (q) tg('answerCallbackQuery', { callback_query_id: q.id }).catch(console.error);
+          continue;
+        }
         // not awaited: the next update must not wait; a command may have changed the list
         const from = q ? q.from : m.from;
         enqueue(user, async () => {
