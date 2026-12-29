@@ -1,4 +1,4 @@
-// Animated undo, redo and deletion
+// Animated undo, redo, adding and deletion
 // rows that kept their relative order (they were not "dragged")
 function stayed(a, b) {
   const m = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0));

@@ -233,6 +233,7 @@ footer .row{gap:8px}
 #edit .row{margin-top:8px;padding-top:8px}
 #edit .add{height:40px;border-radius:10px}
 #edit #editRemove{height:36px;border-radius:8px}
+#searchDialog .row{justify-content:center}
 #searchList{list-style:none;margin:8px 0 0;padding:0;max-height:50dvh;overflow-y:auto}
 #searchList button{box-sizing:border-box;display:flex;justify-content:space-between;gap:8px;width:100%;margin:0;padding:8px 2px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--text);font:inherit;text-align:left}
 #searchList span{min-width:0;overflow-wrap:anywhere}

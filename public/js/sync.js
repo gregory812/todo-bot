@@ -75,7 +75,7 @@ async function post(action, extra, asked, drawAfter) {
     if (draft && !data.same) {
       held = data; // drawn when the new row is closed
     } else if (!dragging && !data.same && !(action === 'toggle' && sending > 1)) { // the last answer draws several checks
-      if (['undo', 'redo', 'delete'].includes(action)) await scrollAndReplay(data); // the changes are animated
+      if (['undo', 'redo', 'delete', 'add', 'duplicate'].includes(action)) await scrollAndReplay(data); // the changes are animated
       else render(data);
       version = data.version || version;
       shownOffset = asked;

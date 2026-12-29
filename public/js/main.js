@@ -17,6 +17,10 @@ $('newName').onkeydown = (e) => {
   if (sub && $('asSub').disabled) return;
   addAfter(sub, start, 0); // Alt: to the end of the group, Ctrl: to the start
 };
+// every press of a button is felt; the check marks and the long presses have vibrations of their own
+document.addEventListener('click', (e) => {
+  if (e.isTrusted && e.target.closest('button, summary')) tg.HapticFeedback?.impactOccurred('light');
+}, true);
 send('list').then(() => connect());
 // a hidden app closes its connection; on return it reconnects and checks the version
 document.addEventListener('visibilitychange', () => {

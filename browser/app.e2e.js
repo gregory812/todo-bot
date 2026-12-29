@@ -835,3 +835,22 @@ test('a deleted task leaves smoothly, as with undo', async () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
   }
 });
+
+test('a new task arrives smoothly, its buttons vibrate, "Close" of the search is in the middle', async () => {
+  await page.evaluate(() => {
+    window.felt = 0;
+    Telegram.WebApp.HapticFeedback.impactOccurred = () => { felt++; };
+  });
+  await page.locator('#searchOpen').tap();
+  assert.equal(await page.evaluate(() => felt), 1);
+  const middle = (selector) => page.locator(selector).evaluate((n) => { const r = n.getBoundingClientRect(); return r.left + r.width / 2; });
+  assert.ok(Math.abs(await middle('#searchClose') - await middle('#searchDialog')) < 1);
+  await page.locator('#searchClose').tap();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  try {
+    await addTask('Flies in');
+    assert.ok(await row('Flies in').evaluate((li) => li.getAnimations().length), 'no animation');
+  } finally {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+  }
+});
