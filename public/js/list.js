@@ -136,10 +136,15 @@ function buildRow(task, day, list) {
   const name = el('span', { className: task.note ? 'name noted' : 'name', textContent: task.name });
   // dead zone: the left quarter of the name ignores taps, so a missed checkbox does nothing
   name.onclick = (e) => {
-    const r = name.getBoundingClientRect();
-    if (e.clientX > r.left + r.width / 4) openEdit(task);
+    const left = li.getBoundingClientRect().left + name.offsetLeft;
+    if (e.clientX > left + name.offsetWidth / 4) openEdit(task);
   };
   holdToDrag(li, list);
+  // while the mascot dances, a tap where the name stands untransformed still opens the task
+  li.addEventListener('click', (e) => {
+    if (e.target !== li || !name.classList.contains('wall')) return;
+    if (e.clientX - li.getBoundingClientRect().left > name.offsetLeft + name.offsetWidth / 4) name.onclick(e);
+  });
   const kind = el('button', { className: task.daily || task.date || task.time ? 'repeat on' : 'repeat settings',
     title: t('configure'), innerHTML: repeatIcon(task), onclick: () => openRepeat(task) });
   if (task.cooldown) {

@@ -28,6 +28,8 @@ input[type=checkbox]:focus-visible{outline:2px solid #1f9d55;outline-offset:3px}
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .done .name{color:var(--mute);text-decoration:line-through}
 /* the wall behind the dancing mascot, with a line where it meets the floor */
+/* the turned text can lie over the checkbox: it takes no taps, the row passes them on (list.js) */
+.name.wall{pointer-events:none!important}
 .name.wall{background:
   linear-gradient(color-mix(in srgb,var(--accent) 45%,transparent) 0 0) left bottom/var(--wall) 2px no-repeat,
   linear-gradient(transparent,color-mix(in srgb,var(--accent) 16%,transparent)) left/var(--wall) 100% no-repeat;
