@@ -48,7 +48,7 @@ function showMascot(li, happy) {
     const box = $('list').querySelector(`li[data-id="${id}"]:not(.folded) input[type=checkbox]`);
     if (!box) return;
     const row = box.closest('li').getBoundingClientRect();
-    return { left: box.getBoundingClientRect().right, top: row.top, bottom: row.bottom, height: row.height };
+    return { text: box.closest('li').querySelector('.name'), left: box.getBoundingClientRect().right, top: row.top, bottom: row.bottom, height: row.height };
   });
 }
 

@@ -413,6 +413,7 @@
     run++;
     clearTimeout(timer);
     cancelAnimationFrame(frame);
+    clearWall();
     renderer?.domElement.remove();
   }
 
@@ -431,6 +432,25 @@
     const far = model ? model.front - z : 7.06;
     camera.position.set(x + Math.sin(turn) * far, model ? 0 : 1.35, z + Math.cos(turn) * far);
     camera.rotation.set(0, turn, 0);
+    return turn;
+  }
+
+  // the text of the task is a wall behind the figure: it turns and shifts in step with the camera
+  let wall; // the element that is turned now
+  function turnWall(element, turn, feet) {
+    if (element !== wall) clearWall(); // redrawing the list replaces the element
+    wall = element;
+    if (!wall) return;
+    wall.classList.add('wall');
+    wall.style.transformOrigin = `${feet}px 50%`; // the axis goes through the place of the figure
+    // the far perspective keeps a long text inside the screen
+    wall.style.transform = `perspective(${wall.offsetWidth * 3}px) translateX(${Math.sin(turn) * 16}px) rotateY(${-turn * 0.5}rad)`;
+  }
+  function clearWall() {
+    if (!wall) return;
+    wall.classList.remove('wall');
+    wall.style.transform = wall.style.transformOrigin = '';
+    wall = null;
   }
 
   // picks the next dance and sizes the canvas of the given height for it
@@ -500,10 +520,11 @@
     const side = Math.random() < 0.5 ? -1 : 1;
     const length = model ? model.duration : 5.4 / SPEED;
     play((x, s) => {
-      swing(clamp(s / length), side);
+      const turn = swing(clamp(s / length), side);
       follow();
+      turnWall(rect.text, turn, height * 0.45 - 8); // 8px is between the checkbox and the text
       canvas.style.transform = `translateX(${x}px)`;
-    });
+    }, clearWall);
   }
 
   // dances on a stage as large as the box, again and again after a rest until stop(), and each time the camera
@@ -518,7 +539,7 @@
       const canvas = prepareStage(box.clientWidth, box.clientHeight);
       canvas.style.position = 'absolute';
       canvas.style.left = '0';
-      canvas.style.top = -box.clientHeight * 0.08 + 'px'; // a little above the buttons: there is free place
+      canvas.style.top = -box.clientHeight * 0.02 + 'px';
       box.append(canvas);
       // every shot is shown once in a random order before any of them comes again
       if (!shots.length) shots = SHOTS.map((_, i) => i).sort(() => Math.random() - 0.5);
