@@ -173,7 +173,8 @@ function openMove(id) {
       for (let level = max; level >= +(below?.dataset.level ?? 0); level--) {
         if (gap === origin && level === task.level) continue; // where it stands now
         const node = moveSlot(id, below?.dataset.id, level);
-        if (below) below.before(node);
+        if (gap === origin && level > task.level) row.before(node); // its line must not cross the task
+        else if (below) below.before(node);
         else $('list').append(node);
         nodes.push(node);
       }
