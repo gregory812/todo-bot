@@ -417,3 +417,7 @@ footer .add,footer .history{height:44px}
 /* the task being moved, with its subtasks */
 #list li.carried{background-color:color-mix(in srgb,var(--accent) 30%,var(--bg))!important;border-radius:8px}
 li>.plus.held{background:color-mix(in srgb,var(--accent) 25%,transparent);border-radius:8px}
+/* the list goes under the bottom panel, its check boxes too */
+footer{z-index:5}
+/* two equal halves: the gap between them is under the middle of the row of icons */
+#repeat .row.confirm>button{flex:1 1 0;min-width:0;padding:0}

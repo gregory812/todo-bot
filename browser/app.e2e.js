@@ -950,3 +950,20 @@ test('a task is moved without dragging: by the handle, by a long press on "+" an
   await places.first().tap();
   await kept([0, 0]);
 });
+
+test('the list stays under the bottom panel, the buttons of the task window are centred', async () => {
+  for (let i = 0; i < 20; i++) await page.evaluate((n) => send('add', { name: `Long ${n}` }), i);
+  // a check box scrolled behind the panel must not show through it or take its taps
+  assert.ok(await page.evaluate(() => {
+    const panel = document.querySelector('footer').getBoundingClientRect();
+    const box = [...document.querySelectorAll('#list label.guard')].at(-8);
+    const r = box.getBoundingClientRect();
+    scrollBy(0, r.top - panel.top - 4);
+    const now = box.getBoundingClientRect();
+    return !!document.elementFromPoint(now.left + now.width / 2, now.top + now.height / 2).closest('footer');
+  }), 'the check box is over the panel');
+  await page.evaluate(() => scrollTo(0, 0));
+  await openSettings('Home');
+  const [done, cancel] = await Promise.all(['#saveDays', '#repeatClose'].map((id) => page.locator(id).boundingBox()));
+  assert.ok(Math.abs(done.width - cancel.width) < 1, 'the two buttons differ');
+});
