@@ -785,3 +785,26 @@ test('mascot: the name is struck only after the dance', async () => {
     await page.locator('#optionsClose').tap();
   }
 });
+
+test('mascot: the letters fly back with the looks of the highlighted task', async () => {
+  const box = row('Dishes').locator('input[type=checkbox]');
+  const saved = page.waitForResponse((r) => r.request().postData()?.includes('"toggle"'));
+  await box.tap();
+  await saved;
+  await page.locator('#settings').tap();
+  await page.locator('#mascot').tap();
+  await page.locator('#optionsClose').tap();
+  await until(() => page.evaluate(() => features.mascot), 'the mascot is not on');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  try {
+    await box.tap();
+    assert.equal(await page.locator('.letters').evaluate((n) => getComputedStyle(n).fontWeight), '700');
+    await until(async () => !(await page.locator('.letters').count()), 'the letters did not go away');
+    assert.equal(await row('Dishes').locator('.name').evaluate((n) => getComputedStyle(n).fontWeight), '700');
+  } finally {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.locator('#settings').tap();
+    await page.locator('#mascot').tap();
+    await page.locator('#optionsClose').tap();
+  }
+});

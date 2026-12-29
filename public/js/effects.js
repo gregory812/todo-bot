@@ -110,27 +110,42 @@ function deal(count) {
     side: random(-25, 25), turn: random(40, 110) * (Math.random() < 0.5 ? -1 : 1) }));
 }
 
-// the row, the name and its letters as they stand before anything moves
-function scene(id) {
+// how the name and its letters look with the given classes on the row; the row is left as it was
+function measure(li, name, classes) {
+  const was = li.className;
+  for (const [mark, on] of Object.entries(classes)) li.classList.toggle(mark, on);
+  const row = li.getBoundingClientRect();
+  const found = findLetters(name, row);
+  const box = name.getBoundingClientRect();
+  const { font, fontSize, letterSpacing, color, opacity } = getComputedStyle(name);
+  const x = box.left - row.left;
+  const width = Math.min(box.width, Math.max(0, ...found.map((l) => l.x + l.width)) - x + 2);
+  li.className = was;
+  return { found, width, font, fontSize: parseFloat(fontSize), letterSpacing, color, opacity: +opacity,
+    x, y: box.top - row.top, height: box.height, row: row.height };
+}
+
+// the row, the name and its letters before anything moves; "classes" tells how the letters are to look,
+// "marked" is the name with the mark on it
+function scene(id, classes = { done: false }) {
   const find = () => $('list').querySelector(`li[data-id="${id}"]:not(.folded, .editing)`);
   const li = find();
   if (!li) return;
   const name = li.querySelector('.name');
-  const row = li.getBoundingClientRect();
-  const found = findLetters(name, row);
-  if (!found.length) return;
-  const box = name.getBoundingClientRect();
-  const width = Math.min(box.width, Math.max(...found.map((l) => l.x + l.width)) - (box.left - row.left) + 2);
-  const { font, fontSize, letterSpacing } = getComputedStyle(name);
-  // the color of the name without the mark and with it
-  const was = li.classList.contains('done');
-  const [color, mute] = [false, true].map((done) => {
-    li.classList.toggle('done', done);
-    return getComputedStyle(name).color;
+  const look = measure(li, name, classes);
+  if (!look.found.length) return;
+  const marked = measure(li, name, { done: true, next: false });
+  return { ...look, find, name, marked, mute: marked.color };
+}
+
+// how the row will look once its mark is taken off, known before the server answers
+function unmarked(id) {
+  if ($('list').classList.contains('view')) return { done: false }; // nothing is highlighted on other days
+  const tasks = shownTasks.map((task) => {
+    const done = task.id === id ? false : checking.get(task.id)?.checked ?? task.done;
+    return { ...task, done, deferred: task.done && !done ? !!task.pausedUnmarked : task.deferred };
   });
-  li.classList.toggle('done', was);
-  return { find, name, row, found, width, font, fontSize: parseFloat(fontSize), letterSpacing, color, mute,
-    x: box.left - row.left, y: box.top - row.top, height: box.height };
+  return { done: false, next: nextTask(tasks) === id, deferred: !!tasks.find((task) => task.id === id)?.deferred };
 }
 
 // a span for a letter, placed where it stands in the name; "drop" is the way down to the bottom line of the row
@@ -158,8 +173,8 @@ function clipUnderHead(layer, top) {
 
 // 'dance': a layer exactly over the name, turned together with the wall of the mascot, with the letters,
 // a wall of its own for the moments without the mascot, and the lines of the strike
-function overlay(id) {
-  const at = scene(id);
+function overlay(id, classes) {
+  const at = scene(id, classes);
   if (!at) return;
   const layer = el('div', { className: 'letters', ariaHidden: 'true' });
   Object.assign(layer.style, { font: at.font, letterSpacing: at.letterSpacing, color: at.color,
@@ -173,15 +188,15 @@ function overlay(id) {
     way = { text: at.name.textContent, letters: deal(at.found.length) };
     fallen.set(id, way);
   }
-  const falling = at.found.map((l, i) => makeLetter(layer, { left: at.x, top: at.y, row: at.row.height }, l, way.letters[i]));
+  const falling = at.found.map((l, i) => makeLetter(layer, { left: at.x, top: at.y, row: at.row }, l, way.letters[i]));
   // one line of the strike for every line of the text
   const rows = new Map();
-  for (const l of at.found) {
+  for (const l of at.marked.found) { // where the text will be once it is struck
     const line = rows.get(Math.round(l.y)) || { from: l.x, to: l.x, y: l.y + l.height * 0.55 };
     line.to = l.x + l.width;
     rows.set(Math.round(l.y), line);
   }
-  const thick = Math.max(1, at.fontSize / 15);
+  const thick = Math.max(1, at.marked.fontSize / 15);
   const strikes = [...rows.values()].map((line) => {
     const node = el('b');
     Object.assign(node.style, { left: line.from - at.x + 'px', top: line.y - at.y - thick / 2 + 'px',
@@ -253,24 +268,31 @@ function fallBehind(id) {
 // the mark is taken off: the line is wiped off and the letters fly from the floor back to the wall,
 // the last fallen one first. "left" is where they were if the dance was not over
 function raiseLetters(id, left) {
-  const act = overlay(id);
+  const look = unmarked(id);
+  const act = overlay(id, look);
   if (!act) return;
   letters = act;
   const struck = left ? left.struck : true;
   const from = act.falling.map((f, i) => (left ? left.times[i] : f.land + BOUNCE));
   const ready = struck ? 0.3 : 0; // the line goes first
   const flight = Math.max(...act.falling.map((f, i) => (1 - f.turnAt) * STAGGER + from[i]));
+  const paused = act.opacity < 1; // a paused name is pale and gray
   run(act, (s) => {
     const since = s - ready, back = since - flight;
     const shown = struck ? clamp01(s / 0.25) : 1;
     act.falling.forEach((f, i) => {
-      place(f, Math.max(0, from[i] - Math.max(0, since - (1 - f.turnAt) * STAGGER)));
-      f.node.style.opacity = back < 0 ? shown : 0;
+      const t = Math.max(0, from[i] - Math.max(0, since - (1 - f.turnAt) * STAGGER));
+      place(f, t);
+      const home = 1 - clamp01(t / (f.land + BOUNCE)); // 0 on the floor, 1 in its place
+      f.node.style.opacity = back < 0 ? shown * (1 - (1 - act.opacity) * home) : 0;
+      f.node.style.filter = paused ? `grayscale(${home})` : '';
     });
     for (const node of act.strikes) node.style.transform = `scaleX(${struck ? 1 - clamp01(s / 0.2) : 0})`;
     act.wall.style.opacity = Math.min(struck ? s / 0.15 : 1, 1 - clamp01(back / 0.2));
     // the struck name melts away, and in the end the letters in their places give way to the name itself
     act.name.style.color = back >= 0 ? '' : struck ? faded(act.mute, 1 - s / 0.25) : 'transparent';
+    // the name that takes over from the letters looks as they do, even if the server has not answered yet
+    if (back >= 0) for (const [mark, on] of Object.entries(look)) act.name.parentElement.classList.toggle(mark, on);
     return back >= 0.2;
   });
 }
@@ -280,7 +302,7 @@ function raiseLetters(id, left) {
 function dropLetters(id) {
   const at = scene(id);
   if (!at) return;
-  const { row, found, name, color, width, find } = at;
+  const { found, name, color, width, find } = at;
   const layer = el('div', { className: 'letters', ariaHidden: 'true' });
   Object.assign(layer.style, { font: at.font, color, letterSpacing: at.letterSpacing });
   // the wall is as wide as the text itself, as behind the mascot
@@ -289,7 +311,7 @@ function dropLetters(id) {
   wall.style.setProperty('--wall', width + 'px');
   layer.append(wall);
   const ways = deal(found.length);
-  const falling = found.map((l, i) => makeLetter(layer, { left: 0, top: 0, row: row.height }, l, ways[i]));
+  const falling = found.map((l, i) => makeLetter(layer, { left: 0, top: 0, row: at.row }, l, ways[i]));
   document.body.append(layer);
   letters = { id, layer, name };
 

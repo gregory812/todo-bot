@@ -64,7 +64,10 @@ function view(user) {
   if (!shifted() && db[user].tasks === current && !('copy' in db[user])) remember(user);
   const day = today();
   const paused = pausedIds(current, day);
-  return { tasks: current.map((t) => ({ id: t.id, name: t.name, daily: t.daily, every: t.every, weekdays: t.weekdays, monthdays: t.monthdays, cooldown: shifted() ? undefined : cooldown(t, day), level: t.level, deferred: paused.has(t.id), date: t.date, time: t.time, early: t.early, note: t.note, done: isDone(t, day), done_at: isDone(t, day) ? t.done_at : undefined })) };
+  // whether a finished task will be paused once its mark is taken off: the page shows it ahead of the answer
+  const pausedUnmarked = (t) => (isDone(t, day)
+    && pausedIds(current.map((x) => (x === t ? { ...t, done_on: null } : x)), day).has(t.id)) || undefined;
+  return { tasks: current.map((t) => ({ pausedUnmarked: pausedUnmarked(t),  id: t.id, name: t.name, daily: t.daily, every: t.every, weekdays: t.weekdays, monthdays: t.monthdays, cooldown: shifted() ? undefined : cooldown(t, day), level: t.level, deferred: paused.has(t.id), date: t.date, time: t.time, early: t.early, note: t.note, done: isDone(t, day), done_at: isDone(t, day) ? t.done_at : undefined })) };
 }
 
 // Undo/redo history, stored in the database so that it survives a restart
