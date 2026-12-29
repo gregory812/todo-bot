@@ -6,7 +6,7 @@ const { list } = require('./list');
 const LIMIT = 50;
 const plain = (text) => String(text || '').toLocaleLowerCase('ru').replace(/ё/g, 'е').trim();
 
-// [{ name, status: 'open' | 'planned' | 'done', date, offset }], finished ones from the newest
+// [{ id, name, status: 'open' | 'planned' | 'done', date, offset }], finished ones from the newest
 function searchTasks(user, tz, text) {
   useZone(user, tz);
   const wanted = plain(text);
@@ -16,7 +16,7 @@ function searchTasks(user, tz, text) {
   const matches = (t) => plain(t.name).includes(wanted) || plain(t.note).includes(wanted);
   const found = new Map(); // the same task on the same day is listed once
   const add = (t, status, date) => found.set(`${t.id}@${date || ''}`, {
-    name: t.name, status, date, offset: date ? Math.round((Date.parse(date) - Date.parse(day)) / 86400000) : 0,
+    id: t.id, name: t.name, status, date, offset: date ? Math.round((Date.parse(date) - Date.parse(day)) / 86400000) : 0,
   });
   for (const t of tasks.filter(matches)) {
     if (isDone(t, day)) add(t, 'done', day);

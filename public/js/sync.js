@@ -38,20 +38,31 @@ async function connect(wait = 3000) {
 }
 
 let queue = Promise.resolve(); // requests go one by one, so their answers cannot overtake each other
-function send(action, extra = {}) {
+// "drawAfter" holds back the drawing of the answer, not the request: requests keep the order of the taps.
+function send(action, extra = {}, drawAfter) {
   const asked = offset; // the day on the screen at the moment of the action
   sending++;
-  return (queue = queue.then(() => post(action, extra, asked)));
+  return (queue = queue.then(() => post(action, extra, asked, drawAfter)));
 }
-async function post(action, extra, asked) {
+async function post(action, extra, asked, drawAfter) {
   // only today's list on the screen may be confirmed as unchanged
   if (action === 'list' && !asked && !shownOffset) extra = { version, ...extra };
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), 20000);
+  let waiting = action === 'toggle';
+  // the check mark has its answer: from now on the list of the server is shown
+  const settle = () => {
+    if (!waiting) return;
+    waiting = false;
+    const mark = checking.get(extra.id);
+    if (mark && --mark.waiting <= 0) checking.delete(extra.id);
+  };
   try {
     const r = await fetch('/api', { method: 'POST', signal: abort.signal, body: JSON.stringify({ initData: tg.initData, tz, action, offset: asked, ...extra }) });
     if (!r.ok) throw new Error(t(r.status === 401 ? 'reopen' : 'serverError'));
     const data = await r.json();
+    await drawAfter;
+    settle();
     if (draft && !data.same) {
       held = data; // drawn when the new row is closed
     } else if (!dragging && !data.same && !(action === 'toggle' && sending > 1)) { // the last answer draws several checks
@@ -67,6 +78,7 @@ async function post(action, extra, asked) {
       ? t('noResponse') : t('failed') + ' ' + e.message;
     return false;
   } finally {
+    settle();
     clearTimeout(timer);
     sending--;
   }

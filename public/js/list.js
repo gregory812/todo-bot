@@ -30,8 +30,9 @@ function drawTree(list = $('list')) {
       }
       line(x + radius, mid, `${11 - radius}px`, width); // turn towards the checkbox
     }
-    if (below > level) line(level * 22 + 10, '100%', width, 'calc(50% - 12px)');
-    rows[i].style.background = layers.join(',');
+    // under the editor the line starts below its frame, not inside it
+    if (below > level) line(level * 22 + 10, '100%', width, tall ? '5px' : 'calc(50% - 12px)');
+    rows[i].style.setProperty('--lines', layers.join(','));
     open[level] = true;
     open.length = level + 1;
     below = level;
@@ -116,16 +117,22 @@ function toast(text, parent = document.body) { // inside an open dialog it is no
   parent.append(note);
   setTimeout(() => note.remove(), 1800);
 }
+// Check marks the server has not answered yet, by task id. A list drawn in the meantime
+// (an answer to an earlier request) must not take them back.
+const checking = new Map();
+
 // one row of the list of the day "day" (0 = today)
 function buildRow(task, day, list) {
-  const li = el('li', { className: (task.done ? 'done' : '') + (task.deferred ? ' deferred' : '') + (task.editable ? ' editable' : '') });
+  const mark = checking.get(task.id);
+  const done = mark && mark.day === day ? mark.checked : task.done;
+  const li = el('li', { className: (done ? 'done' : '') + (task.deferred ? ' deferred' : '') + (task.editable ? ' editable' : '') });
   li.dataset.id = task.id;
   li.dataset.level = task.level;
   li.style.paddingLeft = task.level * 22 + 'px';
   const plus = el('button', { textContent: '+', className: 'plus', title: t('addAfter'),
     onclick: (e) => openPick(task, e.currentTarget) });
-  const box = el('input', { type: 'checkbox', checked: task.done, ariaLabel: task.name,
-    onchange: () => { tg.HapticFeedback?.impactOccurred('light'); li.classList.toggle('done', box.checked); if (box.checked) celebrate(task.level, box); showMascot(li, box.checked); setTimeout(() => send('toggle', { id: task.id }), 250); } });
+  const box = el('input', { type: 'checkbox', checked: done, ariaLabel: task.name,
+    onchange: () => { tg.HapticFeedback?.impactOccurred('light'); li.classList.toggle('done', box.checked); if (box.checked) celebrate(task.level, box); showMascot(li, box.checked); checking.set(task.id, { day, checked: box.checked, waiting: (checking.get(task.id)?.waiting || 0) + 1 }); send('toggle', { id: task.id }, new Promise((shown) => setTimeout(shown, 250))); } });
   const name = el('span', { className: task.note ? 'name noted' : 'name', textContent: task.name });
   // dead zone: the left quarter of the name ignores taps, so a missed checkbox does nothing
   name.onclick = (e) => {

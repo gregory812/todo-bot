@@ -76,6 +76,13 @@ footer .add{width:48px;height:42px;flex:none;padding:0;font-size:26px;line-heigh
 footer .history{width:40px;flex:none;font-size:22px;border:1px solid var(--line);border-radius:10px;color:var(--text)}
 footer .history:disabled{opacity:.3;cursor:default}
 :root{--tree:color-mix(in srgb,var(--mute) 45%,transparent)}
+/* the tree lines lie over the separator of the row (1px below it), so they stay unbroken */
+:where(#list li){position:relative}
+#list li::before{content:"";position:absolute;inset:0 0 -1px;pointer-events:none;background:var(--lines,none)}
+/* the task found by the search */
+#list li.found{animation:found 1.2s ease-in-out 2;border-radius:8px}
+@keyframes found{50%{background-color:color-mix(in srgb,var(--accent) 35%,var(--bg))}}
+@media (prefers-reduced-motion:reduce){#list li.found{animation:none;background:color-mix(in srgb,var(--accent) 25%,var(--bg))}}
 #list.picking{--tree:color-mix(in srgb,var(--mute) 45%,var(--text))}
 li.target{background-color:color-mix(in srgb,var(--accent) 22%,var(--bg))!important}
 li .grip{touch-action:auto;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -220,7 +227,7 @@ footer .row{gap:8px}
 #searchList span{min-width:0;overflow-wrap:anywhere}
 #searchList small{flex:none;opacity:.6}
 #searchOpen,#tipsOpen{min-width:34px;height:30px;border:1px solid var(--line);border-radius:8px}
-#tipList{max-height:45dvh;overflow-y:auto;margin:0;padding:0;list-style:none}
+#tipList{max-height:30dvh;overflow-y:auto;margin:0;padding:0;list-style:none}
 /* the buttons sit near the edges of the window, leaving more room for the text */
 .tipsBox{position:relative;margin:0 -12px 8px -10px}
 /* phones hide their own scrollbars, so the list has one that is always on the screen */
@@ -243,6 +250,11 @@ li.tipGhost>span{flex:1;white-space:pre-wrap;overflow-wrap:anywhere}
 li.tipGhost>button{flex:none;min-width:26px;padding:0;color:var(--mute)}
 li.tipGhost>.handle{font-size:18px}
 #tipNew{box-sizing:border-box;width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);resize:vertical}
+/* one built-in advice with buttons to leaf through, above the notes; the height is fixed so the buttons stay put */
+.advice{margin-bottom:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+#adviceText{height:6.5em;overflow-y:auto;margin:0 0 6px}
+.advice>div{display:flex;align-items:center;justify-content:space-between;color:var(--mute)}
+.advice button{min-width:56px;height:32px;border:1px solid var(--line);border-radius:8px;font-size:20px;color:var(--accent)}
 .opt{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px}
 .opt select{flex:none;max-width:55%;font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text)}
 dialog .opt input[type=checkbox]{padding:0;flex:none}

@@ -48,11 +48,11 @@
   <div class="dateRow"><input type="date" id="date" data-tl="date" aria-label="Дата"><input type="time" id="time" data-tl="time" aria-label="Время"><button class="add" id="saveDate" data-tl="assign" title="Назначить" aria-label="Назначить">✓</button></div>
   <label class="opt"><span data-t="earlyTitle"></span><select id="early"></select></label>
   <div class="row bar">
-    <button class="add" id="duplicate" data-tl="duplicate">⧉</button>
     <button class="add combo" id="fullMusic" data-tl="musicFind"><span>🎵<sup>✨</sup></span></button>
     <button class="add" id="defer"></button>
     <button class="add danger" id="remove" data-tl="remove" title="Удалить" aria-label="Удалить"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 3h4M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
     <button class="add" id="noRepeat" data-tl="disable">⊘</button>
+    <button class="add" id="duplicate" data-tl="duplicate">⧉</button>
   </div>
   <div class="row confirm">
     <button class="add" id="saveDays" data-t="done">Готово</button>
@@ -120,6 +120,10 @@
 </dialog>
 <dialog id="tips">
   <p class="title" data-t="tips"></p>
+  <div class="advice">
+    <p id="adviceText" aria-live="polite"></p>
+    <div><button type="button" id="adviceBack" data-tl="back">‹</button><span id="adviceCount"></span><button type="button" id="adviceNext" data-tl="next">›</button></div>
+  </div>
   <div class="tipsBox"><ul id="tipList"></ul><div id="tipBar" aria-hidden="true"><i></i></div></div>
   <textarea id="tipNew" data-tp="tipPlaceholder" maxlength="300" rows="2"></textarea>
   <div class="row"><button class="add" id="tipAdd" data-t="add"></button><button id="tipsClose" data-t="close"></button></div>

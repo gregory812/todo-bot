@@ -18,7 +18,7 @@ function drag(e, li, list) {
   Object.assign(ghost.style, {
     left: rect.left - 8 + 'px', top: rect.top + 'px', width: rect.width + 16 + 'px',
   });
-  ghost.style.background = ''; // copy without the lines
+  ghost.style.removeProperty('--lines'); // copy without the lines
   document.body.append(ghost);
   li.classList.add('drag');
   tg.HapticFeedback?.impactOccurred('medium');

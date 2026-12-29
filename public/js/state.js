@@ -8,14 +8,45 @@ let tips = null; // the user's notes; null until changed, then the built-in advi
 let tipEvery = 7; // days between tips in the chat (hours are parts of a day), 0 = off
 let tipIdle = 3; // the same for tips sent while the user is away
 let tipSound = false; // tips arrive silently unless the sound is turned on
-const shownTips = () => tips ?? Array.from({ length: I18N.TIP_COUNT }, (x, i) => t(`tip${i + 1}`));
+const builtInTips = () => Array.from({ length: I18N.TIP_COUNT }, (x, i) => t(`tip${i + 1}`));
+// The saved list holds what the bot sends to the chat: the user's notes and the built-in advice.
+// The window shows them apart, so here the advice is told by its text in any language.
+let allBuiltIn;
+function isBuiltIn(text) {
+  allBuiltIn ??= new Set(I18N.LANGS.flatMap((l) => {
+    const say = I18N.translator(l);
+    return Array.from({ length: I18N.TIP_COUNT }, (x, i) => say(`tip${i + 1}`));
+  }));
+  return allBuiltIn.has(text);
+}
+const notes = () => (tips || []).filter((text) => !isBuiltIn(text));
+const keptAdvice = () => (tips ? tips.filter(isBuiltIn) : builtInTips());
+// the built-in advice is shown one at a time, in a new random order for every opening
+let adviceOrder = [];
+let adviceAt = 0;
+function shuffleAdvice() {
+  adviceOrder = Array.from({ length: I18N.TIP_COUNT }, (x, i) => i);
+  for (let i = adviceOrder.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [adviceOrder[i], adviceOrder[j]] = [adviceOrder[j], adviceOrder[i]];
+  }
+  showAdvice(0);
+}
+function showAdvice(at) {
+  adviceAt = (at + adviceOrder.length) % adviceOrder.length;
+  $('adviceText').textContent = t(`tip${adviceOrder[adviceAt] + 1}`);
+  $('adviceText').scrollTop = 0;
+  $('adviceCount').textContent = `${adviceAt + 1} / ${adviceOrder.length}`;
+}
+$('adviceBack').onclick = () => showAdvice(adviceAt - 1);
+$('adviceNext').onclick = () => showAdvice(adviceAt + 1);
 function fillTips() {
-  $('tipList').replaceChildren(...shownTips().map((text, i) => {
+  $('tipList').replaceChildren(...notes().map((text, i) => {
     const remove = el('button', { textContent: '✕', ariaLabel: t('remove') });
     // the first tap asks, the second one deletes
     remove.onclick = () => {
       if (remove.textContent === '✕') remove.textContent = t('remove') + '?';
-      else saveTips(shownTips().filter((x, j) => j !== i));
+      else saveTips(notes().filter((x, j) => j !== i));
     };
     const li = el('li');
     const handle = el('button', { type: 'button', className: 'handle', textContent: '≡', title: t('holdToDrag'), ariaLabel: t('holdToDrag') });
@@ -93,7 +124,7 @@ function dragTip(e, li) {
     clearInterval(scroll);
     ghost.remove();
     li.classList.remove('moving');
-    const old = shownTips();
+    const old = notes();
     const order = [...list.children].map((row) => +row.dataset.index);
     if (order.some((from, to) => from !== to)) saveTips(order.map((from) => old[from]));
   };
@@ -103,7 +134,7 @@ function dragTip(e, li) {
   addEventListener('pointercancel', end);
 }
 async function saveTips(list) {
-  await send('settings', { tips: list });
+  await send('settings', { tips: [...list, ...keptAdvice()] });
   fillTips();
 }
 let zoneTint = 5; // brightness of the highlighted drag zone, %
@@ -123,6 +154,7 @@ let sentFolded = '[]'; // the collapsed tasks of today that the server knows
 let music = { styles: [], custom: '' };
 const features = { fold: true, pausedButton: true, grip: true, mascot: false, tapPlaces: true, plus: true }; // optional functions, switched in the settings
 let shownTasks = []; // tasks of the last drawn list
+let flashed = null; // the task just found by the search
 // what is collapsed and whether paused tasks are hidden is remembered on this device
 // Past days, today and future days are folded independently.
 const FOLD_KEYS = { past: 'collapsedPast', now: 'collapsed', future: 'collapsedFuture' };
@@ -189,6 +221,7 @@ function arrange(list, tasks, folded) {
     const hidden = foldedAt !== Infinity || (hiding && idle[i]) || dropped(i);
     li.classList.toggle('folded', hidden);
     li.classList.remove('next');
+    li.classList.toggle('found', task.id === flashed);
     li.querySelector('.fold')?.remove();
     if (!hidden) {
       let count = 0; // subtasks that folding would hide

@@ -222,9 +222,11 @@ test('statistics dialog', async () => {
 test('advice: a new one goes to the top and can be dragged', async () => {
   const texts = () => page.locator('#tipList span').allTextContents();
   await page.locator('#tipsOpen').tap();
-  await page.locator('#tipNew').fill('My rule');
-  await page.locator('#tipAdd').tap();
-  await until(async () => (await texts())[0] === 'My rule', 'the new tip is not first');
+  for (const text of ['Another rule', 'My rule']) {
+    await page.locator('#tipNew').fill(text);
+    await page.locator('#tipAdd').tap();
+    await until(async () => (await texts())[0] === text, 'the new tip is not first');
+  }
   const from = await page.locator('#tipList .handle').nth(0).boundingBox();
   const to = await page.locator('#tipList li').nth(1).boundingBox();
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
@@ -324,6 +326,11 @@ test('tree lines: the chosen corners are drawn and remembered', async () => {
 
 test('the tips have a scrollbar, and "Close" is level with "Add"', async () => {
   await page.locator('#tipsOpen').tap();
+  for (let i = 0; i < 15; i++) { // enough notes to scroll
+    await page.locator('#tipNew').fill(`Note ${i}`);
+    await page.locator('#tipAdd').tap();
+    await page.locator('#tipList span', { hasText: `Note ${i}` }).first().waitFor();
+  }
   const thumb = page.locator('#tipBar i');
   await thumb.waitFor();
   const was = (await thumb.boundingBox()).y;
@@ -482,4 +489,33 @@ test('the "+" of tasks can be hidden, but never together with the places on tap'
 test('no errors on the page', async () => {
   assert.equal(await page.locator('#error').textContent(), '');
   assert.deepEqual(errors, []);
+});
+
+test('built-in advice is leafed through one at a time, apart from the notes', async () => {
+  await page.locator('#tipsOpen').tap();
+  const first = await page.locator('#adviceText').textContent();
+  await page.locator('#adviceNext').tap();
+  assert.notEqual(await page.locator('#adviceText').textContent(), first);
+  await page.locator('#adviceBack').tap();
+  assert.equal(await page.locator('#adviceText').textContent(), first);
+  assert.equal(await page.locator('#tipList span', { hasText: first }).count(), 0);
+});
+
+test('a found task is shown even inside a collapsed branch', async () => {
+  await row('Home').locator('.fold').tap();
+  await page.locator('#searchOpen').tap();
+  await page.locator('#searchText').fill('dish');
+  await page.locator('#searchList button', { hasText: 'Dishes' }).tap();
+  await page.locator('#list li.found', { hasText: 'Dishes' }).waitFor();
+});
+
+test('a check mark stays while an earlier answer is drawn', async () => {
+  const boxes = page.locator('#list li[data-id] input[type=checkbox]');
+  await page.evaluate(() => {
+    const boxes = document.querySelectorAll('#list li[data-id] input[type=checkbox]');
+    send('list'); // its answer comes before the check mark is sent
+    boxes[0].click();
+  });
+  await page.evaluate(() => queue);
+  assert.equal(await boxes.nth(0).isChecked(), true);
 });

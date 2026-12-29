@@ -67,13 +67,13 @@ $('fullMusic').onclick = () => {
   $('editName').value = $('fullName').value;
   $('musicFind').onclick();
 };
-$('tipsOpen').onclick = () => { fillTips(); $('tips').showModal(); };
+$('tipsOpen').onclick = () => { shuffleAdvice(); fillTips(); $('tips').showModal(); };
 $('tipsClose').onclick = () => $('tips').close();
 $('tipAdd').onclick = async () => {
   const text = $('tipNew').value.trim();
   if (!text) return;
-  if (shownTips().length >= I18N.TIP_LIMIT) return toast(t('tipsFull'));
-  await saveTips([text, ...shownTips()]);
+  if (notes().length + keptAdvice().length >= I18N.TIP_LIMIT) return toast(t('tipsFull'));
+  await saveTips([text, ...notes()]);
   $('tipNew').value = '';
   $('tipList').scrollTop = 0;
 };
