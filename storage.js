@@ -41,7 +41,8 @@ module.exports = function openStorage(dbFile, keyHex) {
   sql.exec('PRAGMA journal_size_limit = 8388608'); // do not let the WAL file stay large
   sql.exec(`CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, data TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS history (user TEXT PRIMARY KEY, data TEXT NOT NULL);
-    CREATE TABLE IF NOT EXISTS log (user TEXT NOT NULL, day TEXT NOT NULL, tasks TEXT NOT NULL, PRIMARY KEY (user, day));`);
+    CREATE TABLE IF NOT EXISTS log (user TEXT NOT NULL, day TEXT NOT NULL, tasks TEXT NOT NULL, PRIMARY KEY (user, day));
+    CREATE TABLE IF NOT EXISTS outbox (id INTEGER PRIMARY KEY AUTOINCREMENT, user TEXT NOT NULL, data TEXT NOT NULL);`);
   const getUser = sql.prepare('SELECT data FROM users WHERE id = ?');
   const getDays = sql.prepare('SELECT day, tasks FROM log WHERE user = ?');
   const putUser = sql.prepare('INSERT OR REPLACE INTO users (id, data) VALUES (?, ?)');
@@ -68,6 +69,22 @@ module.exports = function openStorage(dbFile, keyHex) {
     const row = getHistory.get(id);
     return row ? unseal(row.data, `${id}/history`) : null;
   };
+
+  // messages that are not sent yet, so that a restart does not lose them
+  const putOutbox = sql.prepare('INSERT INTO outbox (user, data) VALUES (?, ?)');
+  const dropOutbox = sql.prepare('DELETE FROM outbox WHERE id = ?');
+  const addOutbox = (user, value) => Number(putOutbox.run(user, seal(value, `${user}/outbox`)).lastInsertRowid);
+  const removeOutbox = (id) => { dropOutbox.run(id); };
+  // a row that cannot be read is removed
+  const loadOutbox = () => sql.prepare('SELECT id, user, data FROM outbox ORDER BY id').all().flatMap((row) => {
+    try {
+      return [{ id: row.id, ...unseal(row.data, `${row.user}/outbox`) }];
+    } catch (e) {
+      console.warn('Unsent message cannot be read, removed: ' + e.message);
+      removeOutbox(row.id);
+      return [];
+    }
+  });
 
   // the current list and settings, without the history
   const loadData = (id) => {
@@ -227,5 +244,5 @@ module.exports = function openStorage(dbFile, keyHex) {
     return true;
   }
 
-  return { transaction, inTransaction, compressOld, shrink, mostlyUsed, copyTo, loadHistory, saveHistory, loadUser, loadData, loadLog, saveUser, saveDay, replaceLog, importJson, userIds };
+  return { addOutbox, removeOutbox, loadOutbox, transaction, inTransaction, compressOld, shrink, mostlyUsed, copyTo, loadHistory, saveHistory, loadUser, loadData, loadLog, saveUser, saveDay, replaceLog, importJson, userIds };
 };

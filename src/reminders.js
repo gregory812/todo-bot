@@ -1,7 +1,7 @@
 // Reminders about tasks with a time
 const { due, dueEarly, isDone } = require('../tasks');
 const { createJob } = require('./schedule');
-const { storage, db, save, useZone, currentZone, today, localTime, tr, dayAt } = require('./users');
+const { storage, db, save, useZone, currentZone, today, localTime, tr, dayAt, atomic } = require('./users');
 const { list } = require('./list');
 const { apply } = require('./actions');
 const { tg } = require('./telegram');
@@ -123,17 +123,35 @@ function remindPlan(user) {
   return { zone: currentZone(), minutes: [...minutes], at };
 }
 
+// A reminder is kept in the database until Telegram has answered
+function post({ id, message }) {
+  // not through the queue of the user: his commands must not wait behind a mailing
+  return tg('sendMessage', message, PRIORITY.reminder)
+    .catch((e) => console.error(e.message)) // refused: not repeated
+    .then(() => storage.removeOutbox(id))
+    .catch((e) => console.error('Outbox: ' + e.message));
+}
+
+// at the start: what the previous run did not send; an old reminder is of no use
+function resendReminders(now = Date.now()) {
+  for (const item of storage.loadOutbox()) {
+    if (now - item.at > HOUR) storage.removeOutbox(item.id);
+    else post(item);
+  }
+}
+
 const remind = createJob({
   users: () => storage.userIds(),
   run(user) {
-    for (const reminder of takeReminders(user)) {
-      const message = reminderMessage(user, reminder);
-      // not through the queue of the user: his commands must not wait behind a mailing
-      tg('sendMessage', message, PRIORITY.reminder).catch((e) => console.error(e.message));
-    }
+    // marked as sent and put into the outbox together: one is never saved without the other
+    const items = atomic(user, () => takeReminders(user).map((reminder) => {
+      const item = { at: Date.now(), message: reminderMessage(user, reminder) };
+      return { ...item, id: storage.addOutbox(user, item) };
+    }));
+    items.forEach(post);
   },
   plan: remindPlan,
   failed: (e) => console.error('Reminder failed: ' + e.message),
 });
 
-module.exports = { remind, pressReminder };
+module.exports = { remind, resendReminders, pressReminder };
