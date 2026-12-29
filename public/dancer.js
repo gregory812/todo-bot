@@ -91,7 +91,6 @@
     camera.updateProjectionMatrix();
     model.duration = dance.duration;
     model.aspect = (dance.right - dance.left) / model.height;
-    model.middle = -dance.left / (dance.right - dance.left); // where the figure stands on the canvas
   }
 
   function build() {
@@ -437,19 +436,30 @@
 
   // the text of the task is a wall behind the figure: it turns and shifts in step with the camera
   let wall; // the element that is turned now
-  function turnWall(element, turn, feet) {
+  // the wall is as wide as the text itself: a short word makes a short wall, a wrapped text takes the whole width;
+  // measured before the element is turned
+  function textWidth(element) {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const right = Math.max(...Array.from(range.getClientRects(), (r) => r.right));
+    const box = element.getBoundingClientRect();
+    return Math.min(box.width, right - box.left + 2); // 2px is the padding of the text
+  }
+  function turnWall(element, turn, width) {
     if (element !== wall) clearWall(); // redrawing the list replaces the element
     wall = element;
     if (!wall) return;
     wall.classList.add('wall');
-    wall.style.transformOrigin = `${feet}px 50%`; // the axis goes through the place of the figure
+    wall.style.setProperty('--wall', width + 'px');
+    wall.style.transformOrigin = `${width / 2}px 50%`; // the axis goes through the figure in the middle of the wall
     // the far perspective keeps a long text inside the screen
-    wall.style.transform = `perspective(${wall.offsetWidth * 3}px) translateX(${Math.sin(turn) * 16}px) rotateY(${-turn * 0.5}rad)`;
+    wall.style.transform = `perspective(${Math.max(300, width * 3)}px) translateX(${Math.sin(turn) * 16}px) rotateY(${-turn * 0.5}rad)`;
   }
   function clearWall() {
     if (!wall) return;
     wall.classList.remove('wall');
     wall.style.transform = wall.style.transformOrigin = '';
+    wall.style.removeProperty('--wall');
     wall = null;
   }
 
@@ -464,7 +474,6 @@
       Object.assign(camera, { left: -half, right: half });
       camera.updateProjectionMatrix();
       model.aspect = 2 * half / model.height;
-      model.middle = 0.5 - model.pivot / (2 * half);
     }
     swing(0, 1);
     const width = Math.round(height * (model ? model.aspect : 1));
@@ -505,11 +514,15 @@
     if (!rect) return;
     const height = Math.round(rect.height); // never taller than the row, the feet stand on its bottom line
     const { canvas, width } = prepare(height);
+    let measured, across = 0; // the text element and the width of its text
     const follow = () => {
       rect = getRect() || rect; // a row that is gone leaves the mascot where it was
+      // redrawing the list replaces the element, the new one is not turned yet
+      if (rect.text && rect.text !== measured) across = textWidth(measured = rect.text);
       const top = rect.bottom - height * (model ? 1 : 0.95);
-      // rect.left is the right edge of the checkbox: the figure stands next to it
-      canvas.style.left = rect.left + height * 0.45 - width * (model ? model.middle : 0.25) + 'px';
+      // rect.left is the right edge of the checkbox, 8px before the text: the figure stands in the middle of the text
+      const middle = across ? 8 + across / 2 : height * 0.45;
+      canvas.style.left = rect.left + middle - width / 2 + 'px';
       canvas.style.top = top + 'px';
       // it goes under the pinned header together with its row
       const head = document.querySelector('.head').getBoundingClientRect().bottom;
@@ -522,7 +535,7 @@
     play((x, s) => {
       const turn = swing(clamp(s / length), side);
       follow();
-      turnWall(rect.text, turn, height * 0.45 - 8); // 8px is between the checkbox and the text
+      turnWall(rect.text, turn, across);
       canvas.style.transform = `translateX(${x}px)`;
     }, clearWall);
   }
