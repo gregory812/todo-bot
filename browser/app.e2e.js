@@ -654,3 +654,25 @@ test('a finger that drifts a little still makes a long press', async () => {
   await longPress(row('Home').locator('.repeat'), 10);
   await page.locator('#repeat[open]').waitFor();
 });
+
+test('tasks are colored by level, except while the places are shown, and it can be turned off', async () => {
+  const image = () => row('Home').evaluate((li) => getComputedStyle(li).backgroundImage);
+  for (const color of ['hue', 'huedim', 'huefade', 'flat', 'light']) {
+    await choose('slotColor', color);
+    assert.match(await image(), /linear-gradient/, color);
+  }
+  await choose('slotColor', 'hue');
+  await page.locator('#add').tap();
+  await page.locator('#list li.slot').first().waitFor();
+  assert.equal(await image(), 'none');
+  await page.reload();
+  await row('Home').waitFor();
+  await page.locator('#settings').tap();
+  await page.locator('#tint').tap();
+  await page.evaluate(() => queue);
+  await page.locator('#optionsClose').tap();
+  assert.equal(await image(), 'none');
+  await page.locator('#settings').tap();
+  await page.locator('#tint').tap();
+  await page.evaluate(() => queue);
+});
