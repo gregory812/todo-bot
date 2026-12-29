@@ -163,7 +163,7 @@ let digest = ''; // the time of the morning summary, '' = off
 let chatList = 'full'; // the list in the chat: 'full', or 'app' with collapsed tasks
 let sentFolded = '[]'; // the collapsed tasks of today that the server knows
 let music = { styles: [], custom: '' };
-const features = { fold: true, pausedButton: true, grip: true, mascot: false, tapPlaces: true, plus: true,
+const features = { zones: true, fold: true, pausedButton: true, grip: true, mascot: false, tapPlaces: true, plus: true,
   tapMode: 'fold', leafTap: 'edit', slotColor: 'hue', backdrop: true }; // optional functions, switched in the settings
 let shownTasks = []; // tasks of the last drawn list
 let flashed = null; // the task just found by the search

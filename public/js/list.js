@@ -256,7 +256,7 @@ function render(data) {
     treeStyle = data.treeStyle;
     drawTree();
   }
-  for (const name of ['fold', 'pausedButton', 'grip', 'mascot', 'tapPlaces', 'plus', 'tapMode', 'leafTap', 'slotColor', 'backdrop']) if (data[name] !== undefined) features[name] = data[name];
+  for (const name of ['fold', 'pausedButton', 'grip', 'mascot', 'tapPlaces', 'plus', 'tapMode', 'leafTap', 'slotColor', 'backdrop', 'zones']) if (data[name] !== undefined) features[name] = data[name];
   $('list').dataset.slots = features.slotColor;
   document.body.classList.toggle('backdrop', features.backdrop);
   paintHeader();

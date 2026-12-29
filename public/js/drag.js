@@ -72,10 +72,10 @@ function drag(e, li, list) {
   zones.children[1].style.flex = '0 0 ' + zoneWidth[1] + '%';
   const first = area.width * zoneWidth[0] / 100;
   const second = first + area.width * zoneWidth[1] / 100;
-  document.body.append(zones);
+  if (features.zones) document.body.append(zones); // without them the whole width places freely
   let zone = -1;
   const setZone = (x) => {
-    const current = x - area.left < first ? 0 : x - area.left < second ? 1 : 2;
+    const current = !features.zones ? 2 : x - area.left < first ? 0 : x - area.left < second ? 1 : 2;
     if (current === zone) return;
     zone = current;
     lockY = null;

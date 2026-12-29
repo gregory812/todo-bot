@@ -209,6 +209,7 @@ footer .row{gap:8px}
   background:rgb(37 130 210/var(--tint,5%));transition:top .12s}
 /* blue, so that a zone is not confused with the green future place of the task */
 .zones>div.active:not(:last-child){background:rgb(37 130 210/var(--tint,5%));color:#2582d2} /* the free zone stays plain */
+.slider[hidden]{display:none}
 .slider{display:flex;align-items:center;gap:8px;margin:8px 0}
 .slider input{flex:1;min-width:0;accent-color:#2eb667}
 .slider output{width:2em;text-align:right}
