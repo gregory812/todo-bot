@@ -70,6 +70,7 @@ const NAME_BACK = [0.9, 1.4]; // 'uncheck': seconds, the wall goes and the name 
 const G = 500; // px/s², the pull on a falling letter
 const BOUNCE = 0.16; // seconds
 const STAGGER = 0.45; // seconds between the first and the last letter that comes off or flies back
+const RAISE_SPEED = 2; // how much faster the letters fly back than they fell
 const fallen = new Map(); // task id -> how its letters fell, so that they fly back the same way
 
 function stopLetters() {
@@ -277,7 +278,8 @@ function raiseLetters(id, left) {
   const ready = struck ? 0.3 : 0; // the line goes first
   const flight = Math.max(...act.falling.map((f, i) => (1 - f.turnAt) * STAGGER + from[i]));
   const paused = act.opacity < 1; // a paused name is pale and gray
-  run(act, (s) => {
+  run(act, (seconds) => {
+    const s = seconds * RAISE_SPEED;
     const since = s - ready, back = since - flight;
     const shown = struck ? clamp01(s / 0.25) : 1;
     act.falling.forEach((f, i) => {
