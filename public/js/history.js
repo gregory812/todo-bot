@@ -61,6 +61,7 @@ function glideTo(target) {
 let replaying = Promise.resolve();
 function scrollAndReplay(data) {
   replaying = replaying.then(async () => {
+    data = { ...data, tasks: withPending(data.tasks) };
     const top = changeTop(data);
     if (top !== null) await glideTo(scrollY + top - innerHeight * 0.4);
     if (draft) held = data; // a field was opened in the meantime

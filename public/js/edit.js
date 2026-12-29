@@ -137,7 +137,7 @@ $('editPause').onclick = async () => {
 };
 $('editRemove').onclick = () => {
   closeEdit();
-  send('delete', { id: edited.id });
+  removeTask(edited.id);
 };
 $('edit').onkeydown = (e) => {
   if (e.key === 'Escape') return closeEdit();

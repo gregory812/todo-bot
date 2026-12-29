@@ -854,3 +854,40 @@ test('a new task arrives smoothly, its buttons vibrate, "Close" of the search is
     await page.emulateMedia({ reducedMotion: 'reduce' });
   }
 });
+
+test('a task is added and deleted without waiting for the server', async () => {
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  await page.route('**/api', async (route) => { await gate; await route.continue(); });
+  try {
+    await addTask('Instant'); // shown although no answer has come
+    await openEditor('Instant');
+    await page.locator('#editRemove').tap();
+    await hides('Instant');
+    await addTask('Stays');
+  } finally {
+    release();
+  }
+  await until(() => page.evaluate(() => !sending), 'the requests are not answered');
+  await page.unroute('**/api');
+  await page.reload();
+  await shows('Stays');
+  assert.ok(!(await names()).includes('Instant'));
+});
+
+test('a change the server has not taken is rolled back', async () => {
+  await addTask('Keep me');
+  await until(() => page.evaluate(() => !sending), 'the task is not saved');
+  await page.route('**/api', (route) => route.fulfill({ status: 500 }));
+  try {
+    await page.evaluate(() => removeTask(shownTasks.find((x) => x.name === 'Keep me').id));
+    await until(() => page.evaluate(() => !sending), 'no answer');
+    await shows('Keep me');
+    await page.evaluate(() => addTask({ name: 'Never saved' }));
+    await until(() => page.evaluate(() => !sending), 'no answer');
+    await hides('Never saved');
+    assert.match(await page.locator('#error').textContent(), /Never saved/);
+  } finally {
+    await page.unroute('**/api');
+  }
+});

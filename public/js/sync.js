@@ -46,21 +46,27 @@ function checkDay() {
 }
 setInterval(checkDay, 15000);
 
+// Tasks added or deleted here that the server has not answered yet, in the order of the taps:
+// { day, apply(tasks), revert(tasks) }. A list drawn in the meantime keeps these changes.
+let unanswered = [];
+const withPending = (tasks) => unanswered.reduce((list, x) => (x.day === offset ? x.apply(list) : list), tasks);
+
 let queue = Promise.resolve(); // requests go one by one, so their answers cannot overtake each other
 // "drawAfter" holds back the drawing of the answer, not the request: requests keep the order of the taps.
-function send(action, extra = {}, drawAfter) {
+function send(action, extra = {}, drawAfter, change) {
   const asked = offset; // the day on the screen at the moment of the action
   sending++;
-  return (queue = queue.then(() => post(action, extra, asked, drawAfter)));
+  return (queue = queue.then(() => post(action, extra, asked, drawAfter, change)));
 }
-async function post(action, extra, asked, drawAfter) {
+async function post(action, extra, asked, drawAfter, change) {
   // only today's list on the screen may be confirmed as unchanged
   if (action === 'list' && !asked && !shownOffset) extra = { version, ...extra };
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), 20000);
   let waiting = action === 'toggle';
-  // the check mark has its answer: from now on the list of the server is shown
+  // the change has its answer: from now on the list of the server is shown
   const settle = () => {
+    unanswered = unanswered.filter((x) => x !== change);
     if (!waiting) return;
     waiting = false;
     const mark = checking.get(extra.id);
@@ -85,6 +91,7 @@ async function post(action, extra, asked, drawAfter) {
   } catch (e) {
     $('error').textContent = e.name === 'AbortError'
       ? t('noResponse') : t('failed') + ' ' + e.message;
+    if (unanswered.includes(change)) takeBack(change);
     return false;
   } finally {
     settle();

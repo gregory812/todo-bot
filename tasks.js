@@ -275,13 +275,17 @@ function cleanPlans(plans) {
       .map((m) => ({ id: m.id, parents: ids(m.parents), after: ids(m.after), before: ids(m.before) }))]));
 }
 
-function applyChange(tasks, { action, id, name, daily, sub, beforeId, parentId, level: wanted, atStart, every, weekdays, monthdays, date, time, note, early }, day, planDate, now) {
+const UUID = /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/;
+
+function applyChange(tasks, { action, id, name, daily, sub, beforeId, parentId, level: wanted, atStart, newId, every, weekdays, monthdays, date, time, note, early }, day, planDate, now) {
   const clean = String(name || '').replace(/[\r\n]+/g, ' ').trim().slice(0, NAME_LIMIT);
   const i = tasks.findIndex((t) => t.id === id);
   const task = tasks[i];
 
   if (action === 'add' && clean) {
-    const item = { id: crypto.randomUUID(), name: clean, daily: !!daily, done_on: null, level: 0 };
+    // the app shows a new task before the answer, so it names it itself
+    const free = UUID.test(newId || '') && !tasks.some((t) => t.id === newId);
+    const item = { id: free ? newId : crypto.randomUUID(), name: clean, daily: !!daily, done_on: null, level: 0 };
     if (/^([01]\d|2[0-3]):[0-5]\d$/.test(time || '')) item.time = time;
     if (/^\d{4}-\d{2}-\d{2}$/.test(date || '') && date > day) Object.assign(item, { daily: false, date });
     if (typeof note === 'string' && note.trim()) item.note = note.trim().slice(0, 2000);

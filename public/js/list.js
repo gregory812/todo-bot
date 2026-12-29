@@ -271,10 +271,11 @@ function render(data) {
   $('undo').disabled = !data.canUndo;
   $('redo').disabled = !data.canRedo;
     const list = $('list');
-    list.replaceChildren(...data.tasks.map((task) => buildRow(task, offset, list)));
-    shownTasks = data.tasks;
+    const tasks = withPending(data.tasks);
+    list.replaceChildren(...tasks.map((task) => buildRow(task, offset, list)));
+    shownTasks = tasks;
     applyView();
     forgetNearby();
     if ($('options').open) fillOptions();
-    if (!data.tasks.length) list.append(el('li', { className: 'empty', textContent: t('empty') }));
+    if (!tasks.length) list.append(el('li', { className: 'empty', textContent: t('empty') }));
 }

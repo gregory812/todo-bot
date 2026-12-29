@@ -73,7 +73,7 @@ function openRepeat(task) {
     innerHTML: task.deferred ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>' });
   const act = async (action) => { $('repeat').close(); await saveFields(); send(action, { id: task.id }); };
   $('defer').onclick = () => act('defer');
-  $('remove').onclick = () => { $('repeat').close(); send('delete', { id: task.id }); };
+  $('remove').onclick = () => { $('repeat').close(); removeTask(task.id); };
   $('fullName').value = task.name;
   $('fullNote').value = task.note || '';
   $('every').replaceChildren(...[1, 2, 3, 4, 5, 6, 7].map((n) => el('button', {

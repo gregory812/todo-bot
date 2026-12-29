@@ -304,3 +304,13 @@ test('a monthly task stays in the list until it is done', () => {
   const old = prune([task('old', 0, { daily: true, monthdays: [5], done_on: '2026-11-05' })], '2026-12-28');
   assert.equal(planned(old[0], '2026-12-28'), false);
 });
+
+test('a new task takes the id given by the app, unless it is wrong or taken', () => {
+  const { applyChange } = require('../tasks');
+  const newId = '123e4567-e89b-42d3-a456-426614174000';
+  const tasks = [];
+  for (const id of [newId, newId, 'wrong']) applyChange(tasks, { action: 'add', name: 'A', newId: id }, '2026-01-01');
+  assert.equal(tasks[0].id, newId);
+  assert.equal(new Set(tasks.map((t) => t.id)).size, 3);
+  assert.notEqual(tasks[2].id, 'wrong');
+});

@@ -12,16 +12,85 @@ function openNext(id, wanted) {
   const task = shownTasks.find((x) => x.id === rows[i]?.dataset.id);
   if (task) startDraft(task, task.level < level, false);
 }
+// Adding and deleting do not wait for the server: the list changes at once
+// randomUUID is missing in older web views
+const newTaskId = () => crypto.randomUUID?.() || '10000000-1000-4000-8000-100000000000'.replace(/[018]/g,
+  (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16));
+// the index after the task at "i" and all its subtasks
+function branchEnd(tasks, i) {
+  let end = i + 1;
+  while (end < tasks.length && tasks[end].level > tasks[i].level) end++;
+  return end;
+}
+// the list as it is on the screen, with other tasks
+const redraw = (tasks) => scrollAndReplay({ tasks, min: minOffset, canUndo: !$('undo').disabled, canRedo: !$('redo').disabled });
+// Shows the change and sends it. "drawn" resolves when the list shows it,
+// "answered" tells whether the server has taken it.
+function sendAtOnce(action, data, change) {
+  change.day = offset;
+  unanswered.push(change);
+  const drawn = redraw(shownTasks);
+  // the answer must not replace the rows while they are still moving
+  const moved = new Promise((done) => setTimeout(done, calm() ? 0 : 750));
+  return { drawn, answered: send(action, data, moved, change) };
+}
+// the server has not taken the change: the list goes back, and is read again later
+function takeBack(change) {
+  unanswered = unanswered.filter((x) => x !== change);
+  version = '';
+  if (change.name) $('error').textContent += ` «${change.name}»`; // the typed text is not lost silently
+  if (change.day === offset && !dragging) redraw(change.revert(shownTasks));
+  sync(5000);
+}
+// the same place in the list as the server chooses
+function addChange({ name, sub, atStart, id }, newId) {
+  const date = offset > 0 ? new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(Date.now() + offset * 86400000) : undefined;
+  return {
+    name,
+    apply(tasks) {
+      if (tasks.some((x) => x.id === newId)) return tasks;
+      const i = tasks.findIndex((x) => x.id === id);
+      const parent = tasks[i];
+      const item = { id: newId, name, daily: false, done: false, date, editable: offset > 0, deferred: !!(sub && parent?.deferred),
+        level: parent ? Math.min(parent.level + (sub ? 1 : 0), 3) : 0 };
+      const at = !parent ? (atStart ? 0 : tasks.length) : sub && atStart ? i + 1 : branchEnd(tasks, i);
+      return [...tasks.slice(0, at), item, ...tasks.slice(at)];
+    },
+    revert: (tasks) => tasks.filter((x) => x.id !== newId),
+  };
+}
+// a task goes away together with its subtasks
+function removeTask(id) {
+  let removed = [], after; // what is gone and the task above it, to put it back
+  const change = {
+    apply(tasks) {
+      const i = tasks.findIndex((x) => x.id === id);
+      if (i < 0) return tasks;
+      const end = branchEnd(tasks, i);
+      removed = tasks.slice(i, end);
+      after = tasks[i - 1]?.id;
+      return [...tasks.slice(0, i), ...tasks.slice(end)];
+    },
+    revert(tasks) {
+      if (!removed.length || tasks.some((x) => x.id === id)) return tasks;
+      const at = tasks.findIndex((x) => x.id === after) + 1;
+      return [...tasks.slice(0, at), ...removed, ...tasks.slice(at)];
+    },
+  };
+  sendAtOnce('delete', { id }, change);
+}
 // Adds a task. With "step" (it was typed and entered with Enter) a computer goes on:
 // a row for one more task opens under the new one, "step" levels lower than it.
 async function addTask(data, step) {
-  const before = new Set(shownTasks.map((x) => x.id));
   const day = offset;
-  if (!(await send('add', data)) || step === undefined || !matchMedia('(pointer: fine)').matches) return;
-  // nothing else may have been opened while the server was answering
+  const id = newTaskId();
+  const { drawn } = sendAtOnce('add', { ...data, newId: id }, addChange(data, id));
+  if (step === undefined || !matchMedia('(pointer: fine)').matches) return;
+  await drawn;
+  // nothing else may have been opened while the screen was moving
   if (draft || pick || offset !== day || document.querySelector('dialog[open]')) return;
-  const added = shownTasks.find((x) => !before.has(x.id));
-  if (added) openNext(added.id, added.level + step);
+  const added = shownTasks.find((x) => x.id === id);
+  if (added) openNext(id, added.level + step);
 }
 // without a task the row goes to the start or the end of the whole list
 function startDraft(task, sub, atStart) {
