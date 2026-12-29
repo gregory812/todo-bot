@@ -617,7 +617,7 @@ test('the places for a new task are colored by level, by hue or by brightness', 
     await page.locator('#list li.slot').first().waitFor();
     const found = await page.locator('#list li.slot').evaluateAll((all) => Object.fromEntries(all.map((li) => {
       const s = getComputedStyle(li.querySelector('button'));
-      return [li.dataset.level, [s.color, s.backgroundColor]];
+      return [li.dataset.level, [s.color, s.backgroundColor, s.backgroundImage]];
     })));
     await page.reload();
     await row('Home').waitFor();
@@ -628,6 +628,7 @@ test('the places for a new task are colored by level, by hue or by brightness', 
   await choose('slotColor', 'light');
   const light = await looks();
   assert.equal(light[0][0], light[1][0]);
-  assert.notEqual(light[0][1], light[1][1]);
+  assert.match(light[0][2], /linear-gradient/);
+  assert.notEqual(light[0][2], light[1][2]);
   await choose('slotColor', 'hue');
 });

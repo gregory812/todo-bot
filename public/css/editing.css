@@ -74,10 +74,12 @@ html{scroll-padding-top:56px}
 #list li.slot[data-level="1"]{--slot:20 156 156}
 #list li.slot[data-level="2"]{--slot:55 138 221}
 #list li.slot[data-level="3"]{--slot:139 114 216}
-#list[data-slots=light] li.slot{--slot:42 157 92;--fill:.24}
-#list[data-slots=light] li.slot[data-level="1"]{--edge:.8;--fill:.16}
-#list[data-slots=light] li.slot[data-level="2"]{--edge:.6;--fill:.09}
-#list[data-slots=light] li.slot[data-level="3"]{--edge:.45;--fill:.03}
+/* by brightness: a level fades along its row, and the next one begins as this one ends */
+#list[data-slots=light] li.slot{--slot:42 157 92;--from:.44;--to:.33}
+#list[data-slots=light] li.slot[data-level="1"]{--edge:.82;--from:.33;--to:.22}
+#list[data-slots=light] li.slot[data-level="2"]{--edge:.64;--from:.22;--to:.11}
+#list[data-slots=light] li.slot[data-level="3"]{--edge:.46;--from:.11;--to:.01}
+#list[data-slots=light] li.slot button{background:linear-gradient(90deg,rgb(var(--slot) / var(--from)),rgb(var(--slot) / var(--to)));color:color-mix(in srgb,rgb(var(--slot)) 65%,var(--text))}
 #list li.slot svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #edit .tools>.add:disabled{opacity:.35}
 #list li.draft input{flex:1;min-width:0;font:inherit;padding:6px 8px;border:1px solid var(--accent);border-radius:8px;background:var(--bg);color:var(--text);user-select:text;-webkit-user-select:text}
