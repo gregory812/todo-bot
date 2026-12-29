@@ -553,6 +553,12 @@ test('the "+" of tasks can be hidden, but never together with the places on tap'
   assert.equal(await page.locator('#tapPlaces').isChecked(), true);
   await page.locator('#optionsClose').tap();
   assert.equal(await page.locator('#list .plus:visible').count(), 0);
+  // the same on a future day, where the editor of any task offers the places
+  await turnDay(1);
+  await onDay(1);
+  assert.equal(await page.locator('#list .plus:visible').count(), 0);
+  await openEditor('Home');
+  await page.locator('#list li.slot').first().waitFor();
 });
 
 test('no errors on the page', async () => {

@@ -279,8 +279,7 @@ dialog .opt input[type=checkbox]{padding:0;flex:none}
 li.folded{display:none}
 #list li{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #list.nogrip .grip{display:none}
-/* on a future day a task that cannot be edited has no tap places, so its "+" stays */
-#list.noplus:not(.future) .plus,#list.noplus.future li.editable .plus{display:none}
+#list.noplus .plus{display:none}
 #list.view li>.fold,#list.view li>.copy{pointer-events:auto}
 #list li>.copy{opacity:1;visibility:visible;filter:none;color:var(--accent);font-size:20px;min-width:36px}
 .toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);z-index:20;background:var(--text);color:var(--bg);padding:8px 14px;border-radius:10px;white-space:nowrap}
