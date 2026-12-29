@@ -638,5 +638,9 @@ test('the places for a new task are colored by level, by hue or brightness, even
   const turning = await looks();
   assert.match(turning[0][2], /linear-gradient/);
   assert.notEqual(turning[0][2], turning[1][2]);
+  await choose('slotColor', 'huedim');
+  const fading = await looks();
+  assert.match(fading[0][2], /linear-gradient/);
+  assert.notEqual(fading[0][0], fading[1][0]);
   await choose('slotColor', 'hue');
 });

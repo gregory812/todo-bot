@@ -42,7 +42,7 @@ function fillOptions() {
   fill('tapMode', ['fold', 'edit'].map((v) => [v, t(`tapMode_${v}`)]), features.tapMode);
   fill('leafTap', ['edit', 'none'].map((v) => [v, t(`leafTap_${v}`)]), features.leafTap);
   $('leafTap').parentElement.hidden = features.tapMode === 'edit';
-  fill('slotColor', ['hue', 'huefade', 'flat', 'light'].map((v) => [v, t(`slotColor_${v}`)]), features.slotColor);
+  fill('slotColor', ['hue', 'huedim', 'huefade', 'flat', 'light'].map((v) => [v, t(`slotColor_${v}`)]), features.slotColor);
   $('zoneTint').value = zoneTint;
   $('zoneTint').nextElementSibling.textContent = zoneTint;
   $('notify').checked = notify;
