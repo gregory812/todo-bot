@@ -210,7 +210,7 @@ function buildRow(task, day, list) {
     drawCooldown(kind);
   }
   const grip = el('button', { className: 'grip', textContent: '≡', title: t('holdToDrag') });
-  const guard = el('span', { className: 'guard' });
+  const guard = el('label', { className: 'guard' }); // a tap around the box checks it too
   guard.append(box);
   // on a past day a tap on the name of a task without subtasks copies its text
   if (day < 0) name.onclick = async () => {

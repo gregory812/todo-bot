@@ -86,7 +86,7 @@ async function post(action, extra, asked, drawAfter, change) {
       version = data.version || version;
       shownOffset = asked;
     }
-    $('error').textContent = '';
+    if (!$('error').dataset.keep) $('error').textContent = '';
     return true;
   } catch (e) {
     $('error').textContent = e.name === 'AbortError'

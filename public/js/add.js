@@ -38,7 +38,10 @@ function sendAtOnce(action, data, change) {
 function takeBack(change) {
   unanswered = unanswered.filter((x) => x !== change);
   version = '';
-  if (change.name) $('error').textContent += ` «${change.name}»`; // the typed text is not lost silently
+  if (change.name) { // the typed text is not lost silently: the message stays until it is tapped
+    $('error').textContent += ` «${change.name}»`;
+    $('error').dataset.keep = '1';
+  }
   if (change.day === offset && !dragging) redraw(change.revert(shownTasks));
   sync(5000);
 }

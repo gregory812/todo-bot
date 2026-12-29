@@ -46,7 +46,13 @@ footer{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1p
 .row{display:flex;gap:8px}
 #text{flex:1;min-width:0;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}
 .add{background:var(--accent);color:var(--tg-theme-button-text-color,#fff);border-radius:10px;padding:0 16px}
-#error{color:#d33;margin:0} /* while empty it must not push the sticky header down */
+/* a message over the bottom panel, seen at any scroll position; while empty it takes no room
+   (but stays in the page, so that screen readers announce it) */
+#error{position:fixed;left:10px;right:10px;bottom:calc(68px + env(safe-area-inset-bottom));z-index:30;margin:0;
+  padding:10px 36px 10px 14px;border:1px solid #d64545;border-radius:10px;background:var(--bg);color:var(--text);cursor:pointer}
+#error::after{content:"✕";position:absolute;right:14px;top:10px;color:var(--mute)}
+#error:empty{padding:0;border:0}
+#error:empty::after{content:none}
 li button{min-width:30px;padding:0 4px}
 .plus{font-size:24px;color:var(--accent)}
 dialog{width:min(92vw,420px);border:1px solid var(--line);border-radius:14px;padding:16px;
@@ -395,3 +401,16 @@ dialog .row{align-items:center}
 /* holding the settings button must not select text or open the menu of the phone */
 li>.repeat{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 li>.repeat.held{background:color-mix(in srgb,var(--accent) 25%,transparent);border-radius:8px}
+
+/* Areas for a finger that are larger than what is drawn */
+label.guard{padding:0 11px;margin:0 -11px;position:relative;z-index:1;cursor:pointer}
+#list li>button,.head button{position:relative}
+#list li>button::after,.head button::after,#repeat .choices button::after,#repeat .row.bar>button::after,
+.field>.copyText::after{content:"";position:absolute;inset:-2px -3px}
+#list li>button::after{inset:-1px -3px}
+.head button::after{inset:-7px -3px}
+#list #edit .field>.copyText::after,#repeat .field>.copyText::after{inset:-7px}
+#repeat .choices button,#repeat .row.bar>button{position:relative}
+#repeat .choices button::after,#repeat .row.bar>button::after{inset:-2px}
+footer .add,footer .history{height:44px}
+#monthBox summary{padding:8px 0}

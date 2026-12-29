@@ -34,6 +34,7 @@ const params = new URLSearchParams({ auth_date: String(Math.floor(Date.now() / 1
 const secret = crypto.createHmac('sha256', 'WebAppData').update('x').digest();
 params.set('hash', crypto.createHmac('sha256', secret).update([...params].map(([k, v]) => `${k}=${v}`).sort().join('\n')).digest('hex'));
 const TELEGRAM = `window.Telegram = { WebApp: { initData: ${JSON.stringify(String(params))}, ready() {}, expand() {}, openLink() {},
+  BackButton: { isVisible: false, show() { this.isVisible = true; }, hide() { this.isVisible = false; }, onClick(f) { this.press = f; } },
   HapticFeedback: { impactOccurred() {}, selectionChanged() {}, notificationOccurred() {} } } };`;
 
 // today's list and yesterday's history, in the format that the server imports on the first start
@@ -890,4 +891,24 @@ test('a change the server has not taken is rolled back', async () => {
   } finally {
     await page.unroute('**/api');
   }
+});
+
+test('the "back" button closes what is open, and the targets for a finger are wide', async () => {
+  const shown = () => page.evaluate(() => Telegram.WebApp.BackButton.isVisible);
+  const back = () => page.evaluate(() => Telegram.WebApp.BackButton.press());
+  await until(async () => !(await shown()), 'the button is shown with nothing open');
+  await openSettings('Home');
+  await until(shown, 'no button');
+  await back();
+  await until(async () => !(await page.locator('#repeat[open]').count()), 'the window is open');
+  await openEditor('Home');
+  await back();
+  await until(async () => !(await page.locator('li.editor').count()) && !(await shown()), 'the editor is open');
+
+  // a tap next to the check box checks the task
+  const box = row('Dishes').locator('input[type=checkbox]');
+  const was = await box.isChecked();
+  const r = await box.boundingBox();
+  await page.touchscreen.tap(r.x - 8, r.y + r.height / 2);
+  await until(async () => (await box.isChecked()) !== was, 'the tap did not check');
 });
