@@ -153,7 +153,7 @@ let chatList = 'full'; // the list in the chat: 'full', or 'app' with collapsed 
 let sentFolded = '[]'; // the collapsed tasks of today that the server knows
 let music = { styles: [], custom: '' };
 const features = { fold: true, pausedButton: true, grip: true, mascot: false, tapPlaces: true, plus: true,
-  tapMode: 'fold', leafTap: 'edit', slotColor: 'hue', tint: true }; // optional functions, switched in the settings
+  tapMode: 'fold', leafTap: 'edit', slotColor: 'hue' }; // optional functions, switched in the settings
 let shownTasks = []; // tasks of the last drawn list
 let flashed = null; // the task just found by the search
 // what is collapsed and whether paused tasks are hidden is remembered on this device
@@ -197,8 +197,6 @@ function arrange(list, tasks, folded) {
   list.classList.toggle('nogrip', !features.grip);
   list.classList.toggle('noplus', !features.plus);
   list.classList.toggle('times', showTimes);
-  list.classList.toggle('tinted', features.tint); // the background of a task by its level
-  list.dataset.slots = features.slotColor;
   const rows = new Map([...list.children].filter((x) => x.dataset.id).map((x) => [x.dataset.id, x]));
   // the next task blinks only today: past and future days are not for checking off
   const next = list.classList.contains('view') ? null : nextTask(tasks);

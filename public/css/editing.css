@@ -69,43 +69,30 @@ html{scroll-padding-top:56px}
 /* "+" of a task: the free places in the tree, one of them is tapped */
 #list li.slot{scroll-margin-bottom:80px}
 #list li.slot button{flex:1;display:flex;align-items:center;gap:8px;min-height:36px;margin:3px 0;padding:0 10px;border:1.5px dashed rgb(var(--slot) / var(--edge,1));border-radius:10px;background:rgb(var(--slot) / var(--fill,.12));color:rgb(var(--slot));font:inherit;text-align:left}
-/* the colour tells the level of a task, and of the one a place would get: by hue or by brightness */
-#list li[data-level]{--slot:46 166 92}
-#list li[data-level="1"]{--slot:20 156 156}
-#list li[data-level="2"]{--slot:55 138 221}
-#list li[data-level="3"]{--slot:139 114 216}
+/* the colour of a place tells the level the new task will get: by hue or by brightness */
+#list li.slot{--slot:46 166 92}
+#list li.slot[data-level="1"]{--slot:20 156 156}
+#list li.slot[data-level="2"]{--slot:55 138 221}
+#list li.slot[data-level="3"]{--slot:139 114 216}
 /* by brightness: every level is one even shade, paler the deeper it is */
-#list[data-slots=flat] li[data-level]{--slot:42 157 92;--fill:.24}
-#list[data-slots=flat] li[data-level="1"]{--edge:.8;--fill:.16}
-#list[data-slots=flat] li[data-level="2"]{--edge:.6;--fill:.09}
-#list[data-slots=flat] li[data-level="3"]{--edge:.45;--fill:.03}
+#list[data-slots=flat] li.slot{--slot:42 157 92;--fill:.24}
+#list[data-slots=flat] li.slot[data-level="1"]{--edge:.8;--fill:.16}
+#list[data-slots=flat] li.slot[data-level="2"]{--edge:.6;--fill:.09}
+#list[data-slots=flat] li.slot[data-level="3"]{--edge:.45;--fill:.03}
 /* gradient: a level fades along its row, and the next one begins as this one ends */
-#list[data-slots=light] li[data-level]{--slot:42 157 92;--from:.44;--to:.33}
-#list[data-slots=light] li[data-level="1"]{--edge:.82;--from:.33;--to:.22}
-#list[data-slots=light] li[data-level="2"]{--edge:.64;--from:.22;--to:.11}
-#list[data-slots=light] li[data-level="3"]{--edge:.46;--from:.11;--to:.01}
+#list[data-slots=light] li.slot{--slot:42 157 92;--from:.44;--to:.33}
+#list[data-slots=light] li.slot[data-level="1"]{--edge:.82;--from:.33;--to:.22}
+#list[data-slots=light] li.slot[data-level="2"]{--edge:.64;--from:.22;--to:.11}
+#list[data-slots=light] li.slot[data-level="3"]{--edge:.46;--from:.11;--to:.01}
 #list[data-slots=light] li.slot button{background:linear-gradient(90deg,rgb(var(--slot) / var(--from)),rgb(var(--slot) / var(--to)));color:color-mix(in srgb,rgb(var(--slot)) 65%,var(--text))}
 /* hue gradient: a level turns along its row into the hue the next one begins with */
-#list[data-slots=huefade] li[data-level]{--next:20 156 156}
-#list[data-slots=huefade] li[data-level="1"]{--next:55 138 221}
-#list[data-slots=huefade] li[data-level="2"]{--next:139 114 216}
-#list[data-slots=huefade] li[data-level="3"]{--next:200 90 180}
+#list[data-slots=huefade] li.slot{--next:20 156 156}
+#list[data-slots=huefade] li.slot[data-level="1"]{--next:55 138 221}
+#list[data-slots=huefade] li.slot[data-level="2"]{--next:139 114 216}
+#list[data-slots=huefade] li.slot[data-level="3"]{--next:200 90 180}
 #list[data-slots=huefade] li.slot button{background:linear-gradient(90deg,rgb(var(--slot) / .22),rgb(var(--next) / .22));color:color-mix(in srgb,rgb(var(--slot)) 75%,var(--text))}
 /* fading hues: every level keeps its hue and gets paler towards the end of the row */
 #list[data-slots=huedim] li.slot button{background:linear-gradient(90deg,rgb(var(--slot) / .32),rgb(var(--slot) / .02));color:color-mix(in srgb,rgb(var(--slot)) 70%,var(--text))}
-/* the same colours behind the tasks, paler, from the indent of the level to the end of the row;
-   while the places for a new task are shown, the tasks give them the stage */
-#list li[data-level="0"]{--in:0px}
-#list li[data-level="1"]{--in:22px}
-#list li[data-level="2"]{--in:44px}
-#list li[data-level="3"]{--in:66px}
-#list.tinted:not(.picking) li[data-id]:not(.drag){--a:.11;--b:.11;--to-color:var(--slot);
-  background-image:linear-gradient(90deg,rgb(var(--slot) / var(--a)),rgb(var(--to-color) / var(--b)));
-  background-repeat:no-repeat;background-position:right;background-size:calc(100% - var(--in)) 100%}
-#list.tinted[data-slots=huedim]:not(.picking) li[data-id]:not(.drag){--a:.18;--b:.01}
-#list.tinted[data-slots=huefade]:not(.picking) li[data-id]:not(.drag){--to-color:var(--next)}
-#list.tinted[data-slots=flat]:not(.picking) li[data-id]:not(.drag){--a:calc(var(--fill) * .7);--b:calc(var(--fill) * .7)}
-#list.tinted[data-slots=light]:not(.picking) li[data-id]:not(.drag){--a:calc(var(--from) * .55);--b:calc(var(--to) * .55)}
 #list li.slot svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #edit .tools>.add:disabled{opacity:.35}
 #list li.draft input{flex:1;min-width:0;font:inherit;padding:6px 8px;border:1px solid var(--accent);border-radius:8px;background:var(--bg);color:var(--text);user-select:text;-webkit-user-select:text}
