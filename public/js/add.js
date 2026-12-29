@@ -82,6 +82,27 @@ function removeTask(id) {
   };
   sendAtOnce('delete', { id }, change);
 }
+// puts a task with its subtasks before the task "beforeId" (to the end without it), at the given level
+function moveBranch(tasks, id, beforeId, level) {
+  const i = tasks.findIndex((x) => x.id === id);
+  if (i < 0) return tasks;
+  const end = branchEnd(tasks, i);
+  const delta = level - tasks[i].level;
+  const block = tasks.slice(i, end).map((x) => ({ ...x, level: x.level + delta }));
+  const rest = [...tasks.slice(0, i), ...tasks.slice(end)];
+  const j = rest.findIndex((x) => x.id === beforeId);
+  const at = j < 0 ? rest.length : j;
+  return [...rest.slice(0, at), ...block, ...rest.slice(at)];
+}
+function moveTask(id, beforeId, level) {
+  const i = shownTasks.findIndex((x) => x.id === id);
+  if (i < 0) return;
+  const was = { beforeId: shownTasks[branchEnd(shownTasks, i)]?.id, level: shownTasks[i].level };
+  sendAtOnce('place', { id, beforeId, level }, {
+    apply: (tasks) => moveBranch(tasks, id, beforeId, level),
+    revert: (tasks) => moveBranch(tasks, id, was.beforeId, was.level),
+  });
+}
 // Adds a task. With "step" (it was typed and entered with Enter) a computer goes on:
 // a row for one more task opens under the new one, "step" levels lower than it.
 async function addTask(data, step) {

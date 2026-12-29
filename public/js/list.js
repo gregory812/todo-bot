@@ -209,7 +209,10 @@ function buildRow(task, day, list) {
     kind.wait = task.cooldown;
     drawCooldown(kind);
   }
-  const grip = el('button', { className: 'grip', textContent: '≡', title: t('holdToDrag') });
+  // a tap on the handle offers places to move to, holding it drags
+  const grip = el('button', { className: 'grip', textContent: '≡', title: t('gripHint'), ariaLabel: t('move'),
+    onclick: () => openMove(task.id) });
+  if (day >= 0) holdButton(plus, () => openMove(task.id)); // a long press on "+": the same
   const guard = el('label', { className: 'guard' }); // a tap around the box checks it too
   guard.append(box);
   // on a past day a tap on the name of a task without subtasks copies its text
@@ -230,6 +233,7 @@ function buildRow(task, day, list) {
   return li;
 }
 function render(data) {
+  const moving = pick?.move && pick.day === offset ? pick.move : null; // the places are shown again
   closePick();
   if (draft?.editor) closeEdit();
   collapsed = folds[offset < 0 ? 'past' : offset > 0 ? 'future' : 'now'];
@@ -278,4 +282,5 @@ function render(data) {
     forgetNearby();
     if ($('options').open) fillOptions();
     if (!tasks.length) list.append(el('li', { className: 'empty', textContent: t('empty') }));
+    if (moving) openMove(moving);
 }

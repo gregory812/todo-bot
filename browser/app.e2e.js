@@ -912,3 +912,41 @@ test('the "back" button closes what is open, and the targets for a finger are wi
   await page.touchscreen.tap(r.x - 8, r.y + r.height / 2);
   await until(async () => (await box.isChecked()) !== was, 'the tap did not check');
 });
+
+test('a task is moved without dragging: by the handle, by a long press on "+" and from its settings', async () => {
+  await addTask('Mover');
+  await until(() => page.evaluate(() => !sending), 'not saved');
+  const at = () => page.evaluate(() => { const i = shownTasks.findIndex((x) => x.name === 'Mover'); return [i, shownTasks[i].level]; });
+  const places = page.locator('#list li.slot button');
+  // the server keeps what the screen shows
+  const kept = async (expected) => {
+    await until(() => page.evaluate(() => !sending), 'not saved');
+    await page.reload();
+    await row('Home').waitFor();
+    assert.deepEqual(await at(), expected);
+  };
+
+  await row('Mover').locator('.grip').tap();
+  await places.first().tap(); // the start of the list
+  assert.deepEqual(await at(), [0, 0]);
+  await kept([0, 0]);
+
+  await row('Mover').locator('.grip').tap();
+  await row('Mover').locator('.grip').tap(); // a second tap cancels
+  assert.equal(await places.count(), 0);
+
+  await page.evaluate(() => send('settings', { plus: true }));
+  const plus = await row('Mover').locator('.plus').boundingBox();
+  await page.mouse.move(plus.x + plus.width / 2, plus.y + plus.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(450);
+  await page.mouse.up();
+  await places.last().tap(); // the end of the list
+  const end = await page.evaluate(() => shownTasks.length - 1);
+  await kept([end, 0]);
+
+  await openSettings('Mover');
+  await page.locator('#moveTask').tap();
+  await places.first().tap();
+  await kept([0, 0]);
+});

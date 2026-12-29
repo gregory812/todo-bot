@@ -74,6 +74,8 @@ function openRepeat(task) {
   const act = async (action) => { $('repeat').close(); await saveFields(); send(action, { id: task.id }); };
   $('defer').onclick = () => act('defer');
   $('remove').onclick = () => { $('repeat').close(); removeTask(task.id); };
+  // the edits are sent without waiting: the places are shown at once
+  $('moveTask').onclick = () => { $('repeat').close(); saveFields(); openMove(task.id); };
   $('fullName').value = task.name;
   $('fullNote').value = task.note || '';
   $('every').replaceChildren(...[1, 2, 3, 4, 5, 6, 7].map((n) => el('button', {

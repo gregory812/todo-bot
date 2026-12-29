@@ -186,7 +186,7 @@ footer .add:disabled{opacity:.3}
 #repeat .row.bar{gap:5px}
 #repeat .row.bar>button{flex:1 1 0;min-width:0;height:38px;margin:0;padding:0;border-radius:8px;font-size:18px}
 #repeat .row.bar>button[hidden]{display:none}
-#repeat .row.bar>#duplicate,#repeat .row.bar>#fullMusic{border:1px solid var(--line);background:none;color:var(--accent)}
+#repeat .row.bar>#duplicate,#repeat .row.bar>#fullMusic,#repeat .row.bar>#moveTask{border:1px solid var(--line);background:none;color:var(--accent)}
 /* repeat, date and time info is always muted */
 .repeat.on{opacity:.45}
 li.done>.repeat.on{opacity:.3}
@@ -414,3 +414,6 @@ label.guard{padding:0 11px;margin:0 -11px;position:relative;z-index:1;cursor:poi
 #repeat .choices button::after,#repeat .row.bar>button::after{inset:-2px}
 footer .add,footer .history{height:44px}
 #monthBox summary{padding:8px 0}
+/* the task being moved, with its subtasks */
+#list li.carried{background-color:color-mix(in srgb,var(--accent) 30%,var(--bg))!important;border-radius:8px}
+li>.plus.held{background:color-mix(in srgb,var(--accent) 25%,transparent);border-radius:8px}

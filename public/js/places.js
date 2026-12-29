@@ -50,6 +50,7 @@ function anchorRow() {
 function removeSlots() {
   if (!pick) return;
   const { nodes } = pick;
+  for (const row of $('list').querySelectorAll('li.carried')) row.classList.remove('carried');
   pick = null;
   $('list').classList.remove('picking');
   for (const node of nodes) node.remove();
@@ -148,13 +149,67 @@ function openAllSlots(anchor) {
   $('list').classList.add('picking');
   drawTree();
 }
+// Moving without dragging: every place where the task can go with its subtasks gets its own row
+function openMove(id) {
+  if (offset < 0) return; // past days are read-only
+  const at = shownTasks.findIndex((x) => x.id === id);
+  const row = [...$('list').children].find((x) => x.dataset.id === id);
+  if (at < 0 || !row) return;
+  keepStill(row, () => {
+    removeSlots();
+    const task = shownTasks[at];
+    const branch = shownTasks.slice(at, branchEnd(shownTasks, at));
+    const moved = new Set(branch.map((x) => x.id));
+    const depth = Math.max(...branch.map((x) => x.level)) - task.level; // levels below the task
+    const rows = visibleRows();
+    const others = rows.filter((x) => !moved.has(x.dataset.id));
+    const origin = rows.slice(0, rows.indexOf(row)).filter((x) => !moved.has(x.dataset.id)).length;
+    const nodes = [];
+    for (let gap = 0; gap <= others.length; gap++) {
+      const above = others[gap - 1], below = others[gap];
+      // no way into a collapsed branch: the task would be among the hidden ones
+      const closed = above && features.fold && collapsed.has(above.dataset.id) && above.querySelector('.fold');
+      const max = Math.min(above ? +above.dataset.level + (closed ? 0 : 1) : 0, 3 - depth); // the subtasks keep their levels
+      for (let level = max; level >= +(below?.dataset.level ?? 0); level--) {
+        if (gap === origin && level === task.level) continue; // where it stands now
+        const node = moveSlot(id, below?.dataset.id, level);
+        if (below) below.before(node);
+        else $('list').append(node);
+        nodes.push(node);
+      }
+    }
+    if (!nodes.length) return toast(t('nowhere'));
+    for (const x of $('list').children) x.classList.toggle('carried', moved.has(x.dataset.id));
+    pick = { nodes, anchor: row.querySelector('.grip'), move: id, day: offset };
+    $('list').classList.add('picking');
+    drawTree();
+  });
+}
+const MOVE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14M13 7l5 5-5 5"/></svg>';
+function moveSlot(id, beforeId, level) {
+  const li = el('li', { className: 'slot' });
+  li.dataset.level = level;
+  li.style.paddingLeft = level * 22 + 'px';
+  const button = el('button', { type: 'button', innerHTML: MOVE_ICON, ariaLabel: `${t('moveHere')}: ${t('level', { n: level + 1 })}`,
+    onclick: () => { keepStill(li.nextElementSibling || li.previousElementSibling, removeSlots); moveTask(id, beforeId, level); } });
+  button.append(el('span', { textContent: t('moveHere') }));
+  li.append(button);
+  return li;
+}
 // a tap elsewhere (or on the same "+" again) only closes the buttons
 document.addEventListener('click', (e) => {
   if (!pick || pick.nodes.some((node) => node.contains(e.target))) return;
+  // while moving, branches can be folded and unfolded: the places are then shown anew
+  if (pick.move && e.target.closest('.fold, #foldAll')) {
+    const { move } = pick;
+    removeSlots();
+    setTimeout(() => openMove(move));
+    return;
+  }
   // the places around an open editor stay while it is being used
   if (draft?.editor && (draft.li.contains(e.target) || e.target.closest('dialog'))) return;
   const same = e.target.closest('button') === pick.anchor;
-  const otherPlus = !same && e.target.closest('.plus, #add');
+  const otherPlus = !same && e.target.closest('.plus, #add, .grip');
   if (otherPlus) return; // another "+" replaces the places with its own at once
   closePick(e.target.closest('#list li[data-id]'));
   e.preventDefault();
