@@ -808,3 +808,16 @@ test('mascot: the letters fly back with the looks of the highlighted task', asyn
     await page.locator('#optionsClose').tap();
   }
 });
+
+test('the highlight fades away from a checked task', async () => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  try {
+    const box = row('Dishes').locator('input[type=checkbox]');
+    await box.tap();
+    await until(() => row('Dishes').evaluate((li) => !li.classList.contains('next') && li.getAnimations().length === 1), 'no fading');
+    await until(() => row('Dishes').evaluate((li) => !li.getAnimations().length), 'the fading does not end');
+    await box.tap();
+  } finally {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+  }
+});

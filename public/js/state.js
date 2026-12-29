@@ -202,6 +202,35 @@ function saveView() {
 }
 const visibleRows = () => [...$('list').children].filter((x) => x.dataset.id && !x.classList.contains('folded'));
 
+// Redrawing replaces the rows, so the highlight is followed by the task: it goes on blinking from
+// the same moment, and fades away, not vanishes, on the row that has lost it
+const PULSE = 2000, FADE = 700; // ms; PULSE is the period of the animation in base.css
+let lit; // the highlighted row: { id, row, since, day }
+const fades = new Map(); // id -> { from: the strength of the highlight, since }
+function glow(list, row) {
+  const now = performance.now(), id = row?.dataset.id;
+  if (lit && lit.day !== offset) { // another day is not a change of the highlight
+    lit = null;
+    fades.clear();
+  }
+  if (lit && lit.id !== id) {
+    const part = ((now - lit.since) % PULSE) / PULSE;
+    const x = part < 0.5 ? part * 2 : 2 - part * 2;
+    fades.set(lit.id, { from: 0.28 * x * x * (3 - 2 * x), since: now });
+  }
+  const since = lit && lit.id === id ? lit.since : now;
+  if (row && row !== lit?.row) row.style.animationDelay = `${since - now}ms`;
+  lit = id ? { id, row, since, day: offset } : null;
+  fades.delete(id);
+  for (const [other, fade] of fades) {
+    const li = list.querySelector(`li[data-id="${other}"]`);
+    if (now - fade.since >= FADE || !li) fades.delete(other);
+    else if (!calm() && li.animate && !li.fading) {
+      li.fading = li.animate([fade.from, 0].map((a) => ({ backgroundColor: `rgba(46,182,103,${a})`, borderRadius: '8px' })), FADE);
+      li.fading.currentTime = now - fade.since;
+    }
+  }
+}
 // hides collapsed branches and paused tasks, then redraws the lines and the blinking row
 // arranges the rows of a list element; "folded" is the set of collapsed tasks of its day
 function arrange(list, tasks, folded) {
@@ -249,6 +278,7 @@ function arrange(list, tasks, folded) {
     if (task.id === next) marked = hidden ? [...rows.values()].slice(0, i).reverse().find((x) => !x.classList.contains('folded')) : li;
   });
   marked?.classList.add('next');
+  if (list === $('list')) glow(list, marked); // a neighbour day drawn by a swipe is not counted
   if (hideUndone && tasks.length && undone.every(Boolean)) list.append(el('li', { className: 'empty none', textContent: t('noneDone') }));
   drawTree(list);
   return { idle, undone };
