@@ -64,9 +64,10 @@ function apply(user, data) {
   list(user);
   const day = offset ? dayAt(offset) : undefined; // the other day the change is made from
   if (planning) { // adding is always allowed
-    // every task can be moved on a future day: this changes only the plan of that day
+    // every task can be moved on a future day (this changes only the plan of that day),
+    // renamed and copied; the rest is for the tasks planned for that day
     const allowed = data.action === 'undo' || data.action === 'redo' ? findStep(h[data.action], day) >= 0
-      : data.action === 'add' || data.action === 'place' || editableIds(db[user].tasks, day).has(data.id);
+      : ['add', 'place', 'rename', 'duplicate'].includes(data.action) || editableIds(db[user].tasks, day).has(data.id);
     if (!allowed) return otherDay(user, offset);
     // only the time of a planned task can be set: it stays on its day
     if (data.action === 'schedule') data = { ...data, date: day };

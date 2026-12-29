@@ -210,6 +210,33 @@ test('past: a check mark can be set, removed and undone', async () => {
   await marked(false);
 });
 
+test('future: any task can be renamed and copied, but not deleted or timed', async () => {
+  await turnDay(1);
+  await onDay(1);
+  await openEditor('Home');
+  assert.equal(await page.locator('#editRemove').isVisible(), false);
+  await page.locator('#editName').fill('House');
+  await page.locator('#editSave').tap();
+  await shows('House');
+  await openSettings('House');
+  for (const id of ['#remove', '#time', '#early', '#monthBox', '#defer']) {
+    assert.equal(await page.locator(id).isVisible(), false, `${id} is shown`);
+  }
+  await page.locator('#fullNote').fill('About it');
+  await page.locator('#saveDays').tap();
+  await openSettings('House');
+  assert.equal(await page.locator('#fullNote').inputValue(), 'About it');
+  await page.locator('#duplicate').tap();
+  await until(async () => (await names()).filter((x) => x === 'House').length === 2, 'no copy');
+  // back as it was, for the tests that follow
+  for (let i = 0; i < 3; i++) {
+    const was = await page.evaluate(() => JSON.stringify(shownTasks));
+    await page.locator('#undo').tap();
+    await until(async () => (await page.evaluate(() => JSON.stringify(shownTasks))) !== was, 'undo did nothing');
+  }
+  await shows('Home');
+});
+
 test('calendar and swipe over the header', async () => {
   await page.locator('#today').tap();
   await page.locator('#calendar').waitFor();

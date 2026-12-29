@@ -18,6 +18,7 @@ const PLAY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 
 function openRow(task) {
   const label = t(task.deferred ? 'resume' : 'postpone');
   Object.assign($('editPause'), { title: label, ariaLabel: label, hidden: offset !== 0, innerHTML: task.deferred ? PLAY_ICON : PAUSE_ICON });
+  $('editRemove').hidden = offset > 0 && !task.editable;
   const row = [...$('list').children].find((x) => x.dataset.id === task.id);
   if (!row) return;
   const li = el('li', { className: 'editor' });

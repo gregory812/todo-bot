@@ -50,7 +50,7 @@ html{scroll-padding-top:56px}
 #list.view:not(.future) li>.name{pointer-events:auto}
 /* editing in the tree */
 #list li.editing{display:none}
-#list #edit #editPause[hidden]{display:none}
+#list #edit #editPause[hidden],#list #edit #editRemove[hidden]{display:none}
 #list li.editor{display:flow-root;scroll-margin-bottom:80px}
 #list #edit{position:static;display:flex;flex-wrap:wrap;gap:6px;width:100%;max-width:none;max-height:none;margin:4px 0;padding:8px;border:1px solid var(--accent);border-radius:12px;background:var(--bg);color:var(--text);box-shadow:none;opacity:1}
 #list #edit input,#list #edit textarea{width:100%;margin:0;user-select:text;-webkit-user-select:text}

@@ -146,11 +146,14 @@ li.next>.name{font-weight:700}
 #list.view.future li.editable>.name,#list.view.future li.editable>.grip,#list.view.future li.editable>.repeat{pointer-events:auto}
 /* any task can be dragged on a future day; its other controls work only if it is planned for that day */
 #list.view.future li{pointer-events:auto}
-#list.view.future li[data-id]:not(.editable)>:not(.grip,.fold,.plus){pointer-events:none}
+#list.view.future li[data-id]:not(.editable)>:not(.grip,.fold,.plus,.name,.repeat){pointer-events:none}
+#list.view.future li>.name,#list.view.future li>.repeat{pointer-events:auto}
 #list.view.future li>.grip{pointer-events:auto}
 /* in a future day the task settings offer only the time and deletion */
 #repeat.onlyDelete>p:not(.title,#dateTitle),#repeat.onlyDelete .choices,#repeat.onlyDelete #date,
-#repeat.onlyDelete #defer,#repeat.onlyDelete #saveDays,#repeat.onlyDelete #noRepeat{display:none}
+#repeat.onlyDelete #defer,#repeat.onlyDelete #noRepeat,#repeat.onlyDelete #monthBox{display:none}
+/* a task not planned for that day: only its name, description and a copy */
+#repeat.limited .dateRow,#repeat.limited #dateTitle,#repeat.limited>label.opt,#repeat.limited #remove{display:none}
 footer .add:disabled{opacity:.3}
 .repeat.settings svg{width:24px;height:24px;stroke:var(--mute);stroke-width:2}
 .row.top{margin:10px 0 0;padding:0 0 12px;border-top:0;border-bottom:1px solid var(--line)}

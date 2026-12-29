@@ -143,6 +143,7 @@ function openRepeat(task) {
   };
   $('dateTitle').textContent = t(offset > 0 ? 'time' : 'dateTime'); // a future day has only the time
   $('repeat').classList.toggle('onlyDelete', offset > 0);
+  $('repeat').classList.toggle('limited', offset > 0 && !task.editable);
   // not a text field, not even for a moment: the keyboard would flash or cover the settings.
   // An opening window focuses its first field by itself, so the fields are inert meanwhile.
   const fields = [$('fullName'), $('fullNote')];
