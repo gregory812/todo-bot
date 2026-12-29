@@ -1,4 +1,4 @@
-// Animated undo and redo
+// Animated undo, redo and deletion
 // rows that kept their relative order (they were not "dragged")
 function stayed(a, b) {
   const m = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0));
@@ -115,6 +115,7 @@ function replay(data) {
   for (const [id, old] of before) {
     if (after.has(id)) continue; // task that no longer exists
     const copy = old.node.cloneNode(true);
+    copy.dataset.check = $('list').dataset.check; // the copy is outside the list: the same checkbox style
     Object.assign(copy.style, { position: 'fixed', left: old.rect.left + 'px', top: old.rect.top + 'px',
       width: old.rect.width + 'px', pointerEvents: 'none' });
     document.body.append(copy);

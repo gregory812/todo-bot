@@ -821,3 +821,17 @@ test('the highlight fades away from a checked task', async () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
   }
 });
+
+test('a deleted task leaves smoothly, as with undo', async () => {
+  await addTask('Short lived');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  try {
+    await openEditor('Short lived');
+    await page.locator('#editRemove').tap();
+    await page.locator('body > li').waitFor(); // the copy of the row that fades away
+    await until(async () => !(await page.locator('body > li').count()), 'the copy stays on the screen');
+    await hides('Short lived');
+  } finally {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+  }
+});
