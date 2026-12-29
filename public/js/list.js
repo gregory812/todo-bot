@@ -132,19 +132,23 @@ function toast(text, parent = document.body) { // inside an open dialog it is no
   parent.append(note);
   setTimeout(() => note.remove(), 1800);
 }
-// A long press on a button; a short tap still clicks it. Moving the finger cancels both.
+// A long press on a button; a short tap still clicks it. A finger is never quite still, so it
+// may drift a little, and more once the press has counted; going further cancels.
 // The action waits for the finger to be lifted: a window opened under a finger that still
 // presses would take the touch, focus a text field and bring up the keyboard.
 function holdButton(button, action) {
+  let held = false;
+  // a press that has counted does not scroll the page any more: that would cancel it
+  button.addEventListener('touchmove', (e) => { if (held) e.preventDefault(); }, { passive: false });
   button.onpointerdown = (e) => {
+    held = false;
     if (e.button !== 0 || draft) return;
-    let held = false;
     const eat = (ev) => { ev.preventDefault(); ev.stopPropagation(); };
     const timer = setTimeout(() => {
       held = true;
       button.classList.add('held'); // the finger may be lifted now
       tg.HapticFeedback?.impactOccurred('medium');
-    }, 400);
+    }, 300);
     const stop = (ev) => {
       clearTimeout(timer);
       removeEventListener('pointermove', move);
@@ -156,7 +160,7 @@ function holdButton(button, action) {
       addEventListener('click', eat, true);
       setTimeout(() => { removeEventListener('click', eat, true); action(); }, 60);
     };
-    const move = (ev) => { if (Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) >= 8) stop(ev); };
+    const move = (ev) => { if (Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) > (held ? 40 : 16)) { held = false; stop(ev); } };
     addEventListener('pointermove', move);
     addEventListener('pointerup', stop);
     addEventListener('pointercancel', stop);

@@ -550,12 +550,17 @@ test('a name folds the subtasks; the settings button leads to the editor and the
 });
 
 // a finger that stays on a button and is then lifted
-async function longPress(locator) {
+async function longPress(locator, drift = 0) {
   const box = await locator.boundingBox();
   const touch = await page.context().newCDPSession(page);
   const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
-  await page.waitForTimeout(700);
+  // the finger slides a little soon after it lands and again later
+  for (const part of drift ? [0.5, 1] : []) {
+    await page.waitForTimeout(part < 1 ? 100 : 350);
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: point.x - drift * part, y: point.y + drift * part }] });
+  }
+  await page.waitForTimeout(drift ? 250 : 700);
   await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await touch.detach();
 }
@@ -643,4 +648,9 @@ test('the places for a new task are colored by level, by hue or brightness, even
   assert.match(fading[0][2], /linear-gradient/);
   assert.notEqual(fading[0][0], fading[1][0]);
   await choose('slotColor', 'hue');
+});
+
+test('a finger that drifts a little still makes a long press', async () => {
+  await longPress(row('Home').locator('.repeat'), 10);
+  await page.locator('#repeat[open]').waitFor();
 });
