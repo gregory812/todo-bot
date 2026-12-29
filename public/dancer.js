@@ -266,8 +266,10 @@
     camera.position.set(look.x + Math.sin(turn) * Math.cos(tilt) * far, look.y + Math.sin(tilt) * far, look.z + Math.cos(turn) * Math.cos(tilt) * far);
     camera.lookAt(look);
     camera.rotateZ(roll);
-    camera.zoom = zoom * 0.92;
-    camera.updateProjectionMatrix();
+    camera.zoom = zoom * 0.86;
+    // the picture is raised in the frame, more so in a view from above, where the floor goes down
+    const { width, height } = decor.size;
+    camera.setViewOffset(width, height, 0, height * ((model ? 0.14 : 0.04) + 0.08 * Math.max(0, tilt)), width, height); // updates the projection
     // the colors of the lamps go around the circle, the floor takes the color of one of them
     lamps.forEach((lamp, i) => { lamp.color.setHSL((s * 0.35 + i * 0.5) % 1, 1, 0.55); lamp.intensity = 0.9 + 0.3 * Math.sin(s * 11 + i * Math.PI); });
     floor.forEach((material) => material.color.copy(lamps[0].color));
@@ -285,6 +287,7 @@
     if (model) nextDance();
     if (!decor) dressStage();
     decor.group.visible = true;
+    decor.size = { width, height };
     if (model) {
       const half = model.height / 2;
       Object.assign(camera, { top: half, bottom: -half, left: -half * width / height, right: half * width / height, far: model.height * 12 });
@@ -301,6 +304,7 @@
     decor.group.visible = false;
     decor.lamps.forEach((lamp) => { lamp.intensity = 0; });
     camera.zoom = 1;
+    camera.clearViewOffset();
     if (model) {
       Object.assign(camera, { top: model.center.y + model.height / 2, bottom: model.center.y - model.height / 2, far: model.far });
       camera.position.set(0, 0, model.front);
@@ -418,11 +422,11 @@
     return { x: 0, opacity: clamp((model.duration - t) / 0.3) * clamp(t / 0.15), done: t >= model.duration };
   }
 
-  const ROOM = 1.5; // a turned figure is wider than one seen from the front
+  const ROOM = 2; // a turned figure is wider than one seen from the front
 
   // turns the camera a little to one side, then to the other, and back to the front; side is -1 or 1
   function swing(p, side) {
-    const turn = side * 0.5 * Math.sin(p * Math.PI * 2);
+    const turn = side * 1.4 * Math.sin(p * Math.PI * 2);
     const x = model ? model.pivot : 0, z = model ? model.center.z : 0; // the point the camera goes around
     const far = model ? model.front - z : 7.06;
     camera.position.set(x + Math.sin(turn) * far, model ? 0 : 1.35, z + Math.cos(turn) * far);
@@ -513,7 +517,8 @@
       // measured at each dance: the size of the box depends on the screen
       const canvas = prepareStage(box.clientWidth, box.clientHeight);
       canvas.style.position = 'absolute';
-      canvas.style.left = canvas.style.top = '0';
+      canvas.style.left = '0';
+      canvas.style.top = -box.clientHeight * 0.08 + 'px'; // a little above the buttons: there is free place
       box.append(canvas);
       // every shot is shown once in a random order before any of them comes again
       if (!shots.length) shots = SHOTS.map((_, i) => i).sort(() => Math.random() - 0.5);
