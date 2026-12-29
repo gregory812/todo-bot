@@ -141,6 +141,17 @@ let zoneTint = 5; // brightness of the highlighted drag zone, %
 let checkStyle = 'classic';
 let treeStyle = 'round'; // corners of the tree lines: square, corner (the lowest one is rounded), round
 const CHECK_STYLES = ['classic', 'square', 'blue', 'purple', 'gold', 'outline', 'cross', 'star', 'heart', 'dot', 'diamond', 'fire', 'red', 'pink', 'teal', 'indigo', 'graphite', 'sunset', 'ocean', 'rainbow', 'leaf', 'drop', 'dashed', 'double', 'minus', 'plus', 'exclaim', 'sparkle', 'flower', 'clover', 'note', 'sun', 'snow', 'lightning', 'rocket', 'party']; // the same list as in tasks.js
+// The header of Telegram itself gets the colour of the top of the app background, the same
+// mix as --sky in editing.css; without the background it has the colour of the theme again.
+function paintHeader() {
+  const theme = tg.themeParams || {};
+  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const bg = rgb(theme.bg_color || '#ffffff');
+  const accent = rgb(theme.button_color || '#2481cc');
+  const sky = '#' + bg.map((v, i) => Math.round(v + (accent[i] - v) * 0.11).toString(16).padStart(2, '0')).join('');
+  tg.setHeaderColor?.(features.backdrop ? sky : theme.header_bg_color || 'bg_color');
+}
+tg.onEvent?.('themeChanged', paintHeader);
 function setCheckStyle(name) {
   checkStyle = name;
   $('list').dataset.check = name;

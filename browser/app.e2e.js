@@ -663,8 +663,13 @@ test('the app has a background that can be turned off', async () => {
     await page.evaluate(() => queue);
     await page.locator('#optionsClose').tap();
   };
+  // the header of Telegram follows the top of the app
+  await page.evaluate(() => { tg.setHeaderColor = (color) => { window.header = color; }; });
+  const header = () => page.evaluate(() => window.header);
   assert.equal(await on(), true);
   await flip();
   assert.equal(await on(), false);
+  assert.equal(await header(), 'bg_color');
   await flip();
+  assert.equal(await header(), '#e7f1f9');
 });
