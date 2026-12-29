@@ -54,7 +54,7 @@ A personal to-do list in Telegram: a Mini App plus chat commands. Plain Node.js,
 | `ADMIN_ID` | Your Telegram ID (send `/id` to the bot); feedback goes there. Optional |
 | `DATA_KEY` | 64 hex characters, the encryption key |
 
-`BOT_TOKEN`, `WEBAPP_URL`, `ADMIN_ID` and `DATA_KEY` can also be set as environment variables. The port is taken from `SERVER_PORT` or `PORT` (default 3000). `MYMEMORY_EMAIL` (optional variable) is passed to the translation service.
+`BOT_TOKEN`, `WEBAPP_URL`, `ADMIN_ID` and `DATA_KEY` can also be set as environment variables. The port is taken from `SERVER_PORT` or `PORT` (default 3000). `MYMEMORY_EMAIL` (optional variable) is passed to the translation service. Each user may send it up to 1000 characters a day.
 
 **On [bot-hosting.net](https://bot-hosting.net/):** create a Node.js server (version 22.13+), upload the project files, create `config.json`, set `server.js` as the start file and start the server. Point `WEBAPP_URL` to an HTTPS address that leads to the server port.
 
@@ -158,7 +158,7 @@ The database is encrypted with AES-256-GCM, but whoever runs the server can read
 | `ADMIN_ID` | Ваш Telegram ID (отправьте боту `/id`), туда приходят отзывы. Необязательно |
 | `DATA_KEY` | 64 hex-символа, ключ шифрования |
 
-`BOT_TOKEN`, `WEBAPP_URL`, `ADMIN_ID` и `DATA_KEY` можно задать и переменными окружения. Порт берётся из `SERVER_PORT` или `PORT` (по умолчанию 3000). Необязательная переменная `MYMEMORY_EMAIL` передаётся сервису перевода.
+`BOT_TOKEN`, `WEBAPP_URL`, `ADMIN_ID` и `DATA_KEY` можно задать и переменными окружения. Порт берётся из `SERVER_PORT` или `PORT` (по умолчанию 3000). Необязательная переменная `MYMEMORY_EMAIL` передаётся сервису перевода. Каждый пользователь может отправить на перевод до 1000 символов в сутки.
 
 **На [bot-hosting.net](https://bot-hosting.net/):** создайте сервер Node.js (версия 22.13+), загрузите файлы проекта, создайте `config.json`, укажите `server.js` стартовым файлом и запустите. В `WEBAPP_URL` впишите HTTPS-адрес, ведущий на порт сервера.
 

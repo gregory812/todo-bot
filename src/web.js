@@ -97,7 +97,7 @@ const startWeb = () => http.createServer((req, res) => {
           : data.action === 'calendar' ? calendarInfo(user, data.tz)
           : data.action === 'stats' ? userStatsData(user, data.tz)
           : data.action === 'search' ? { found: searchTasks(user, data.tz, data.text) }
-          : data.action === 'translate' ? { text: await toEnglish(data.text) }
+          : data.action === 'translate' ? { text: await toEnglish(data.text, { user }) }
           : apply(user, data);
         if (data.action === 'settings' && LANGS.includes(data.lang)) enqueue(user, () => setChatLang(user));
         if (result.tasks) {
