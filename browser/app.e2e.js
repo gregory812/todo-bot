@@ -967,3 +967,27 @@ test('the list stays under the bottom panel, the buttons of the task window are 
   const [done, cancel] = await Promise.all(['#saveDays', '#repeatClose'].map((id) => page.locator(id).boundingBox()));
   assert.ok(Math.abs(done.width - cancel.width) < 1, 'the two buttons differ');
 });
+
+test('the flash of undo ends in the row\'s own background', async () => {
+  await addTask('Flash');
+  await row('Flash').locator('input[type=checkbox]').tap();
+  await until(() => page.evaluate(() => !sending), 'not saved');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  try {
+    await page.locator('#undo').tap();
+    // the last moment of the flash: the row must not be covered with an opaque colour
+    const last = await page.waitForFunction(() => {
+      const li = [...document.querySelectorAll('#list li[data-id]')].find((x) => x.textContent.includes('Flash'));
+      const flash = li?.getAnimations().find((a) => !a.animationName && a.effect.getTiming().duration === 700);
+      if (!flash) return false;
+      flash.pause();
+      flash.currentTime = 699;
+      return getComputedStyle(li).backgroundColor;
+    });
+    const colour = await last.jsonValue();
+    const alpha = /\/ ([\d.]+)\)|rgba\([^)]*, ([\d.]+)\)/.exec(colour);
+    assert.ok(alpha && +(alpha[1] ?? alpha[2]) < 0.5, `opaque background: ${colour}`);
+  } finally {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+  }
+});

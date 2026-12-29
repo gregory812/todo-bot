@@ -109,7 +109,8 @@ function replay(data) {
       now.node.animate([{ transform: `translateY(${y}px)` }, { transform: 'none' }], time);
     }
     if (old.state !== now.state) { // checkbox, name or type
-      now.node.animate([{ background: 'rgba(46,182,103,.35)' }, { background: 'var(--bg)' }], { duration: 700 });
+      // no last frame: the flash fades into what the row has by itself, the blinking or the background of the app
+      now.node.animate([{ backgroundColor: 'rgba(46,182,103,.35)', offset: 0 }], { duration: 700 });
     }
   }
 
