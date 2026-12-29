@@ -68,7 +68,16 @@ html{scroll-padding-top:56px}
 #edit .tools>.add svg{width:24px;height:24px}
 /* "+" of a task: the free places in the tree, one of them is tapped */
 #list li.slot{scroll-margin-bottom:80px}
-#list li.slot button{flex:1;display:flex;align-items:center;gap:8px;min-height:36px;margin:3px 0;padding:0 10px;border:1px dashed rgba(46,182,103,.8);border-radius:10px;background:rgba(46,182,103,.08);color:#1f9d55;font:inherit;text-align:left}
+#list li.slot button{flex:1;display:flex;align-items:center;gap:8px;min-height:36px;margin:3px 0;padding:0 10px;border:1.5px dashed rgb(var(--slot) / var(--edge,1));border-radius:10px;background:rgb(var(--slot) / var(--fill,.12));color:rgb(var(--slot));font:inherit;text-align:left}
+/* the colour of a place tells the level the new task will get: by hue or by brightness */
+#list li.slot{--slot:46 166 92}
+#list li.slot[data-level="1"]{--slot:20 156 156}
+#list li.slot[data-level="2"]{--slot:55 138 221}
+#list li.slot[data-level="3"]{--slot:139 114 216}
+#list[data-slots=light] li.slot{--slot:42 157 92;--fill:.24}
+#list[data-slots=light] li.slot[data-level="1"]{--edge:.8;--fill:.16}
+#list[data-slots=light] li.slot[data-level="2"]{--edge:.6;--fill:.09}
+#list[data-slots=light] li.slot[data-level="3"]{--edge:.45;--fill:.03}
 #list li.slot svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #edit .tools>.add:disabled{opacity:.35}
 #list li.draft input{flex:1;min-width:0;font:inherit;padding:6px 8px;border:1px solid var(--accent);border-radius:8px;background:var(--bg);color:var(--text);user-select:text;-webkit-user-select:text}
