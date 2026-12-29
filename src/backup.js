@@ -87,6 +87,8 @@ function cleanTasks(tasks) {
       daily: t.daily === true,
       done_on: day(t.done_on) || null,
       done_at: match(t.done_at, /^\d{2}:\d{2}$/),
+      was: match(t.was?.on, /^\d{4}-\d{2}-\d{2}$/) && match(t.was?.at, /^\d{2}:\d{2}$/) ? { on: t.was.on, at: t.was.at } : undefined,
+      gone: t.gone === true || undefined,
       deferred: t.deferred === true || undefined,
       resumed: day(t.resumed),
       since: day(t.since),

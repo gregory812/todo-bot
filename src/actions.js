@@ -3,7 +3,7 @@ const { applyChange, cleanTips, cleanSettings, copyBlock, moveOf } = require('..
 const { TIP_COUNT } = require('../public/i18n');
 const { storage, db, save, useZone, today, localTime, prefs, dayAt } = require('./users');
 const { list, movesUntil, futureTasks, change, remember, view, historyOf } = require('./list');
-const { firstDay, editableIds, pastTasks, findStep, otherDay } = require('./days');
+const { firstDay, editableIds, pastTasks, checkPast, restoreLog, findStep, otherDay } = require('./days');
 
 function apply(user, data) {
   useZone(user, data.tz);
@@ -43,12 +43,26 @@ function apply(user, data) {
     }
     return otherDay(user, offset);
   }
-  // other days are read-only, except for planning a future one
+  // check marks of a past day can be set and removed
+  if (data.action === 'toggle' && offset < 0) {
+    list(user);
+    const step = offset >= firstDay(user) && checkPast(user, offset, data.id);
+    if (step) {
+      const h = historyOf(user);
+      h.undo.push(step);
+      if (h.undo.length > 50) h.undo.shift();
+      h.redo = [];
+      storage.saveHistory(user, h);
+      view(user); // updates today's snapshot
+    }
+    return otherDay(user, offset);
+  }
+  // otherwise other days are read-only, except for planning a future one
   const planning = offset > 0 && ['add', 'rename', 'schedule', 'early', 'duplicate', 'delete', 'place', 'undo', 'redo'].includes(data.action);
-  if (offset && !planning) return otherDay(user, offset);
+  if (offset && !planning && !(offset < 0 && ['undo', 'redo'].includes(data.action))) return otherDay(user, offset);
   const h = historyOf(user);
   list(user);
-  const day = planning ? dayAt(offset) : undefined; // the future day the change is made from
+  const day = offset ? dayAt(offset) : undefined; // the other day the change is made from
   if (planning) { // adding is always allowed
     // every task can be moved on a future day: this changes only the plan of that day
     const allowed = data.action === 'undo' || data.action === 'redo' ? findStep(h[data.action], day) >= 0
@@ -75,6 +89,7 @@ function apply(user, data) {
         back.plan = JSON.stringify(plans[step.day] || []);
         plans[step.day] = JSON.parse(step.plan);
       }
+      if (step.log) back.log = restoreLog(user, step.log);
       to.push(back);
       save(user);
       storage.saveHistory(user, h);
@@ -126,7 +141,7 @@ function apply(user, data) {
     }
   }
   // stay on the day being viewed: the change is already in the real list
-  if (planning) return otherDay(user, offset);
+  if (offset) return otherDay(user, offset);
   return { ...result, ...prefs(db[user]), min: firstDay(user), canUndo: findStep(h.undo) >= 0, canRedo: findStep(h.redo) >= 0 };
 }
 

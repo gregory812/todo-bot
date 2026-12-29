@@ -204,7 +204,7 @@
     tourUndo: ['Отмена', 'Скасування', 'Undo'],
     tourUndoText: ['↶ отменяет последнее изменение, а соседняя ↷ возвращает его.', '↶ скасовує останню зміну, а сусідня ↷ повертає її.', '↶ undoes the last change and ↷ brings it back.'],
     tourDays: ['Другие дни', 'Інші дні', 'Other days'],
-    tourDaysText: ['Свайп по верхней панели листает дни, а нажатие на дату открывает календарь. Прошлое только для просмотра, а на будущий день можно планировать дела: сегодня они будут на паузе.', 'Свайп верхньою панеллю гортає дні, а натискання на дату відкриває календар. Минуле лише для перегляду, а на майбутній день можна планувати справи: сьогодні вони будуть на паузі.', 'Swipe the top panel to switch days, or tap the date to open the calendar. The past is read-only; you can plan tasks for a future day, and they stay paused today.'],
+    tourDaysText: ['Свайп по верхней панели листает дни, а нажатие на дату открывает календарь. В прошлом дне можно ставить и снимать галочки, а на будущий день можно планировать дела: сегодня они будут на паузе.', 'Свайп верхньою панеллю гортає дні, а натискання на дату відкриває календар. У минулому дні можна ставити й знімати позначки, а на майбутній день можна планувати справи: сьогодні вони будуть на паузі.', 'Swipe the top panel to switch days, or tap the date to open the calendar. On a past day you can check and uncheck tasks; you can plan tasks for a future day, and they stay paused today.'],
     tourOptionsText: ['Срок хранения истории, частота бэкапа, ширина зон, язык, напоминания и это обучение.', 'Термін зберігання історії, частота копій, ширина зон, мова, нагадування та це навчання.', 'History length, backup frequency, zone width, language, reminders and this tour.'],
 
     phone: ['📱 Список', '📱 Список', '📱 List'],
@@ -360,6 +360,7 @@
 • ▾ у дела — свернуть подзадачи. ⊟ у даты сворачивает или разворачивает все. Ещё одна кнопка там же скрывает дела на паузе. Обе функции отключаются в ⚙.
 • + у дела — дело того же уровня или подзадача в начало или конец. Если поле пустое, кнопка открывает строку ввода прямо в дереве.
 • 💡 у даты — советы и ваши заметки. Новые встают в начало, порядок меняется перетаскиванием за ≡. Бот присылает случайные из них в чат (частота настраивается в ⚙).
+• В прошлом дне можно поставить или снять галочку: забытая отметка получает время 23:59, а возвращённая — своё прежнее.
 • В прошлом дне нажатие на название дела без подзадач копирует текст, ⧉ копирует дело в сегодня.
 
 <b>Нижняя панель</b>
@@ -404,6 +405,7 @@ Ctrl+Enter — подзадача в начало (внизу: в начало)
 • ▾ біля справи — згорнути підзавдання. ⊟ біля дати згортає або розгортає все. Ще одна кнопка там само ховає справи на паузі. Обидві функції вимикаються в ⚙.
 • + біля справи — справа того ж рівня або підзавдання на початок чи в кінець. Якщо поле порожнє, кнопка відкриває рядок введення прямо в дереві.
 • 💡 біля дати — поради та ваші нотатки. Нові стають на початок, порядок змінюється перетягуванням за ≡. Бот надсилає випадкові з них у чат (частота налаштовується в ⚙).
+• У минулому дні можна поставити або зняти позначку: забута отримує час 23:59, а повернута — свій колишній.
 • У минулому дні натискання на назву справи без підзавдань копіює текст, ⧉ копіює справу в сьогодні.
 
 <b>Нижня панель</b>
@@ -448,6 +450,7 @@ In the list: ✅ done today, 👉 next task, time in brackets.
 • ▾ next to a task — collapse subtasks. ⊟ by the date collapses or expands all. Another button there hides paused tasks. Both can be turned off in ⚙.
 • + next to a task — a task on the same level, or a subtask at the start or end. If the field is empty, the button opens a typing row right in the tree.
 • 💡 by the date — advice and your own notes. New ones go to the top, drag ≡ to reorder. The bot sends random ones to the chat (set how often in ⚙).
+• On a past day you can check or uncheck a task: a late check mark gets the time 23:59, a restored one gets its own time back.
 • On a past day a tap on the name of a task without subtasks copies its text, ⧉ copies the task to today.
 
 <b>Bottom bar</b>

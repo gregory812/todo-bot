@@ -194,6 +194,22 @@ test('past: only completed tasks and copying to today', async () => {
   await shows('Forgotten thing');
 });
 
+test('past: a check mark can be set, removed and undone', async () => {
+  await turnDay(-1);
+  await onDay(-1);
+  const box = row('Old project').locator('input[type=checkbox]');
+  const marked = (value) => until(async () => (await box.isChecked()) === value, `the mark is not ${value}`);
+  await box.tap();
+  await marked(true);
+  await until(async () => (await row('Old project').locator('.doneAt').textContent().catch(() => '')) === '23:59', 'no time');
+  await page.locator('#undo').tap();
+  await marked(false);
+  await page.locator('#redo').tap();
+  await marked(true);
+  await box.tap();
+  await marked(false);
+});
+
 test('calendar and swipe over the header', async () => {
   await page.locator('#today').tap();
   await page.locator('#calendar').waitFor();

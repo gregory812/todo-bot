@@ -308,7 +308,7 @@ function applyChange(tasks, { action, id, name, daily, sub, beforeId, parentId, 
     if (clean) task.name = clean;
     if (typeof note === 'string') task.note = note.trim().slice(0, 2000);
     const end = i + size(tasks, i);
-    tasks.splice(end, 0, ...tasks.slice(i, end).map((t) => ({ ...t, id: crypto.randomUUID(), done_on: null, done_at: undefined })));
+    tasks.splice(end, 0, ...tasks.slice(i, end).map((t) => ({ ...t, id: crypto.randomUUID(), done_on: null, done_at: undefined, was: undefined, gone: undefined })));
     return;
   }
   if (task) {
@@ -420,12 +420,64 @@ function dueEarly(tasks, day, minutes, late = 10) {
   });
 }
 
+// the time given to a check mark that is set on a day already over
+const DAY_END = '23:59';
+
+// Checks or unchecks a task on a past day, in place. "states" are [{ day, tasks }] from that day
+// on, the last one being today's list: a change of the past has to reach the days after it.
+// A removed mark is kept in "was", so that setting it again brings back its own time.
+// "earlier" is the task as it was before that day: its previous completion.
+function togglePast(states, id, earlier) {
+  const [{ day, tasks }, ...later] = states;
+  const task = tasks.find((t) => t.id === id);
+  if (!task) return false;
+  const done = task.done_on !== day;
+  if (done) {
+    task.done_on = day;
+    task.done_at = task.was?.on === day ? task.was.at : DAY_END;
+    delete task.was;
+    // deleted since then: unchecking must not bring it back
+    if (later.length && !later.at(-1).tasks.some((t) => t.id === id)) task.gone = true;
+  }
+  const last = earlier?.done_on < day ? earlier : undefined;
+  const mark = done ? { done_on: day, done_at: task.done_at } : { done_on: last?.done_on ?? null, done_at: last?.done_at };
+  if (!done) {
+    if (task.done_at) task.was = { on: day, at: task.done_at };
+    Object.assign(task, mark);
+  }
+  for (const state of later) {
+    const same = state.tasks.find((t) => t.id === id);
+    // a completion of a later day is not touched
+    if (same) {
+      if (done ? !(same.done_on >= day) : same.done_on === day) Object.assign(same, mark);
+    } else if (!done && !task.daily && !task.gone) restore(state.tasks, tasks, id);
+  }
+  if (!done) delete task.gone;
+  // finished one-off tasks leave the days that follow
+  for (const state of later) state.tasks = prune(state.tasks, state.day);
+  return true;
+}
+
+// Puts a finished one-off task back into a later list: to its old place, with the subtasks
+// that have moved up since it left.
+function restore(list, source, id) {
+  const i = source.findIndex((t) => t.id === id);
+  const block = [{ ...source[i] }];
+  for (const old of source.slice(i + 1, i + size(source, i))) {
+    const j = list.findIndex((t) => t.id === old.id);
+    if (j >= 0) block.push({ ...list.splice(j, 1)[0], level: old.level });
+  }
+  delete block[0].was;
+  list.push(...block);
+  applyMoves(list, [moveOf(source, id)]);
+}
+
 // a task with its subtasks, taken from a past day, ready to be appended to today's list
 function copyBlock(source, id) {
   const i = source.findIndex((t) => t.id === id);
   if (i < 0) return [];
-  return source.slice(i, i + size(source, i)).map(({ date, deferred, resumed, since, done_at, ...t }) =>
+  return source.slice(i, i + size(source, i)).map(({ date, deferred, resumed, since, done_at, was, gone, ...t }) =>
     ({ ...t, id: crypto.randomUUID(), level: t.level - source[i].level, done_on: null }));
 }
 
-module.exports = { moveOf, applyMoves, cleanPlans, cleanSettings, copyBlock, CHECK_STYLES, cleanTips, tipDue, pickTip, parseTask, due, dueEarly, EARLY, prune, size, isDone, planned, pausedIds, applyChange, cooldown, cleanMonthdays };
+module.exports = { togglePast, moveOf, applyMoves, cleanPlans, cleanSettings, copyBlock, CHECK_STYLES, cleanTips, tipDue, pickTip, parseTask, due, dueEarly, EARLY, prune, size, isDone, planned, pausedIds, applyChange, cooldown, cleanMonthdays };
