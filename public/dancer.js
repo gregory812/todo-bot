@@ -8,7 +8,7 @@
   const LINE_PAUSE = 3000; // the dance in a window: the rest before each dance
   let last = -1; // the previous clip, so that the same dance is not shown twice in a row
   let model, loading, renderer, scene, camera, girl, parts, frame, timer;
-  let decor, lastShot = -1; // the lights, floor and confetti of the stage, and its previous camera shot
+  let decor, shots = [], lastShot; // the lights, floor and confetti of the stage, and the camera shots not used yet
   let run = 0; // changes on every stop(), so that a show stopped while loading does not start
 
   const script = (src) => new Promise((resolve, reject) => {
@@ -238,25 +238,34 @@
 
   // shots of the camera: p goes from 0 to 1 during the dance; turn is the angle around the figure, tilt is the angle
   // from above, zoom is the closeness, and focus is the height looked at (0 is the floor, 1 is the top)
-  // or 'head': a close-up that follows the head
+  // or 'head': a close-up that follows the head. Two more may be given: follow (from 0 to 1) moves the look to the
+  // head, and roll leans the horizon
   const CUTS = [[0, 0.2, 1, 0.5], [0.7, 0.05, 1.3, 0.55], [-1.3, 0.3, 1, 0.5], [0, 0.1, 1.9, 'head'], [Math.PI, 0.35, 1, 0.5], [-0.5, 0.15, 1.2, 0.5]];
   const SHOTS = [
     (p) => [ease(p) * Math.PI * 2, 0.22, 1, 0.5], // a flight around
     (p) => CUTS[Math.min(CUTS.length - 1, Math.floor(p * CUTS.length))], // quick cuts
     (p) => [(1 - ease(p)) * -Math.PI * 1.3, 1 - 0.9 * ease(p), 0.85 + 0.45 * ease(p), 0.5], // a drone coming down
+    // a swing from side to side with a leaning horizon
+    (p) => [Math.sin(p * Math.PI * 3) * 1.1, 0.15, 1.1, 0.5, 0, Math.sin(p * Math.PI * 3) * 0.22],
+    // from the face away to the whole figure
+    (p) => [0.5 * (1 - ease(p)), 0.08, 2.2 - 1.2 * ease(p), 0.5, 1 - ease(p)],
+    (p) => [p * Math.PI * 1.5, 1.15 - 0.35 * ease(p), 0.95, 0.4], // a carousel seen from above
+    (p) => [-0.9 + 1.8 * ease(p), -0.22 + 0.3 * ease(p), 1.15, 0.55], // rising from below, past the figure
   ];
 
   function film(shot, p, s) {
-    const [turn, tilt, zoom, focus] = SHOTS[shot](p);
+    const [turn, tilt, zoom, focus, follow = focus === 'head' ? 1 : 0, roll = 0] = SHOTS[shot](p);
     const { h, x, y, z, lamps, floor, confetti, bits } = decor;
     const far = model ? h * 4 : 7.06;
-    const look = new window.THREE.Vector3(x, y + h * focus, z);
-    if (focus === 'head') {
-      decor.head.getWorldPosition(look);
-      if (!model) look.y += 0.35; // the point of the built-in head is at its chin
+    const look = new window.THREE.Vector3(x, y + h * (focus === 'head' ? 0.5 : focus), z);
+    if (follow) {
+      const face = decor.head.getWorldPosition(new window.THREE.Vector3());
+      if (!model) face.y += 0.35; // the point of the built-in head is at its chin
+      look.lerp(face, follow);
     }
     camera.position.set(look.x + Math.sin(turn) * Math.cos(tilt) * far, look.y + Math.sin(tilt) * far, look.z + Math.cos(turn) * Math.cos(tilt) * far);
     camera.lookAt(look);
+    camera.rotateZ(roll);
     camera.zoom = zoom * 0.92;
     camera.updateProjectionMatrix();
     // the colors of the lamps go around the circle, the floor takes the color of one of them
@@ -266,7 +275,7 @@
     const places = confetti.geometry.attributes.position;
     bits.forEach((bit, i) => {
       const fall = clamp((p - 0.55 - bit.delay * 0.5) / 0.45);
-      places.setXYZ(i, x + bit.x + Math.sin(s * 5 + bit.sway) * h * 0.04, fall ? y + h * 1.15 * (1 - fall) : y - h * 9, z + bit.z);
+      places.setXYZ(i, x + bit.x + Math.sin(s * 5 + bit.sway) * h * 0.04, fall ? y + h * 1.15 * (1 - fall) : y - h * 100, z + bit.z);
     });
     places.needsUpdate = true;
   }
@@ -409,10 +418,31 @@
     return { x: 0, opacity: clamp((model.duration - t) / 0.3) * clamp(t / 0.15), done: t >= model.duration };
   }
 
+  const ROOM = 1.5; // a turned figure is wider than one seen from the front
+
+  // turns the camera a little to one side, then to the other, and back to the front; side is -1 or 1
+  function swing(p, side) {
+    const turn = side * 0.5 * Math.sin(p * Math.PI * 2);
+    const x = model ? model.pivot : 0, z = model ? model.center.z : 0; // the point the camera goes around
+    const far = model ? model.front - z : 7.06;
+    camera.position.set(x + Math.sin(turn) * far, model ? 0 : 1.35, z + Math.cos(turn) * far);
+    camera.rotation.set(0, turn, 0);
+  }
+
   // picks the next dance and sizes the canvas of the given height for it
   function prepare(height) {
     frontView();
-    if (model) nextDance();
+    if (model) {
+      nextDance();
+      // the frame is centered on the dance, so that the camera can go around it
+      model.pivot = (camera.left + camera.right) / 2;
+      const half = (camera.right - camera.left) / 2 * ROOM;
+      Object.assign(camera, { left: -half, right: half });
+      camera.updateProjectionMatrix();
+      model.aspect = 2 * half / model.height;
+      model.middle = 0.5 - model.pivot / (2 * half);
+    }
+    swing(0, 1);
     const width = Math.round(height * (model ? model.aspect : 1));
     const canvas = renderer.domElement;
     canvas.style.cssText = ''; // the previous show may have placed it in another way
@@ -463,7 +493,10 @@
     };
     follow();
     document.body.append(canvas);
-    play((x) => {
+    const side = Math.random() < 0.5 ? -1 : 1;
+    const length = model ? model.duration : 5.4 / SPEED;
+    play((x, s) => {
+      swing(clamp(s / length), side);
       follow();
       canvas.style.transform = `translateX(${x}px)`;
     });
@@ -482,9 +515,10 @@
       canvas.style.position = 'absolute';
       canvas.style.left = canvas.style.top = '0';
       box.append(canvas);
-      let shot = Math.floor(Math.random() * SHOTS.length);
-      if (shot === lastShot) shot = (shot + 1) % SHOTS.length;
-      lastShot = shot;
+      // every shot is shown once in a random order before any of them comes again
+      if (!shots.length) shots = SHOTS.map((_, i) => i).sort(() => Math.random() - 0.5);
+      if (shots.length > 1 && shots[shots.length - 1] === lastShot) shots.reverse();
+      const shot = lastShot = shots.pop();
       const length = model ? model.duration : 5.4 / SPEED;
       // the camera moves instead of the canvas
       play((x, s) => film(shot, clamp(s / length), s), () => { timer = setTimeout(dance, LINE_PAUSE); });
