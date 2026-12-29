@@ -103,7 +103,7 @@ function drag(e, li, list) {
   const rest = (row, ev) => {
     if (dwell?.row === row && Math.hypot(ev.clientX - dwell.x, ev.clientY - dwell.y) < 8) return;
     stopDwell();
-    dwell = { row, x: ev.clientX, y: ev.clientY, timer: setTimeout(() => nest(row, ev.clientY), 400) };
+    dwell = { row, x: ev.clientX, y: ev.clientY, timer: setTimeout(() => nest(row, ev.clientY), 250) };
   };
 
   const move = (ev) => {
