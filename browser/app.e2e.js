@@ -26,6 +26,8 @@ async function launch({ chromium }) {
 
 const PORT = 20000 + (process.pid % 20000);
 const MOCK = `
+// all the tests are one user who taps faster than a person can: no request limit here (test/limits.test.js checks it)
+require('./src/limit').createLimit = () => ({ take: () => true, sweep() {}, size: () => 0 });
 global.fetch = async (url) => (url.endsWith('getUpdates') ? new Promise(() => {})
   : { json: async () => ({ ok: true, result: { message_id: 1 } }) });`;
 
