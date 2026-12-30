@@ -57,6 +57,26 @@ function glideTo(target) {
     requestAnimationFrame(step);
   });
 }
+// Keeps a moving row on the screen until it lands. A touch or the wheel gives the screen back.
+function follow(node, time) {
+  let stopped = false;
+  const stop = () => { stopped = true; };
+  addEventListener('touchstart', stop, { once: true, passive: true });
+  addEventListener('wheel', stop, { once: true, passive: true });
+  const began = performance.now();
+  const step = (now) => {
+    if (stopped || !node.isConnected) return;
+    const r = node.getBoundingClientRect();
+    const low = innerHeight * 0.3, high = innerHeight * 0.6;
+    const off = r.top < low ? r.top - low : r.top > high ? r.top - high : 0;
+    const late = now - began > time;
+    if (off) scrollBy(0, late ? off : Math.sign(off) * Math.ceil(Math.abs(off) * 0.3));
+    if (!late) return requestAnimationFrame(step);
+    removeEventListener('touchstart', stop);
+    removeEventListener('wheel', stop);
+  };
+  requestAnimationFrame(step);
+}
 // one undo after another, so that quick taps do not overtake each other
 let replaying = Promise.resolve();
 function scrollAndReplay(data) {
@@ -76,10 +96,20 @@ function replay(data) {
   }]));
   const before = snapshot();
   render(data);
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const after = snapshot();
   const same = stayed([...before.keys()].filter((id) => after.has(id)),
                       [...after.keys()].filter((id) => before.has(id)));
+  // the task that has travelled the farthest: the screen goes with it if its new place is out of sight
+  const travel = (id) => Math.abs(before.get(id).rect.top - after.get(id).rect.top);
+  const moved = [...after.keys()].filter((id) => before.has(id) && !same.has(id))
+    .sort((a, b) => travel(b) - travel(a))[0];
+  const place = after.get(moved)?.rect;
+  const hidden = place && (place.top < document.querySelector('.head').getBoundingClientRect().bottom
+    || place.bottom > document.querySelector('footer').getBoundingClientRect().top);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (hidden) scrollBy(0, place.top - innerHeight * 0.4);
+    return;
+  }
   const time = { duration: 550, easing: 'cubic-bezier(.4,0,.2,1)' };
   let landed = false;
 
@@ -124,5 +154,6 @@ function replay(data) {
     copy.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(60px) rotate(3deg)' }], time)
       .onfinish = () => copy.remove();
   }
+  if (hidden) follow(after.get(moved).node, 700); // as long as the row is flying
   if (landed) setTimeout(() => click(800, 0.18), 550);
 }
