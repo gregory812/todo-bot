@@ -6,7 +6,7 @@ const { autoBackup } = require('./src/backup');
 const { remind } = require('./src/reminders');
 const { sendTips } = require('./src/advice');
 const { sendDigests } = require('./src/digest');
-const { copyDatabase } = require('./src/dbcopy');
+const { copyDatabase, sendCopy } = require('./src/dbcopy');
 const { compressHistory } = require('./src/compress');
 
 startWeb();
@@ -20,6 +20,7 @@ sendTips();
 setInterval(sendTips, 60 * 1000);
 sendDigests();
 setInterval(sendDigests, 60 * 1000);
-copyDatabase();
-setInterval(copyDatabase, 60 * 60 * 1000);
+const backUp = () => { copyDatabase(); sendCopy(); };
+backUp();
+setInterval(backUp, 60 * 60 * 1000);
 compressHistory();

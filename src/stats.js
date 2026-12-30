@@ -1,6 +1,7 @@
 // Statistics: of a user for himself and of the whole bot for its owner
 const { pausedIds, isDone, markStats } = require('../tasks');
-const { ADMIN_ID } = require('./config');
+const fs = require('fs');
+const { ADMIN_ID, file } = require('./config');
 const { storage, db, save, useZone, today, tr } = require('./users');
 const { calendarInfo } = require('./days');
 const { tg } = require('./telegram');
@@ -35,6 +36,14 @@ async function reportNewUser(user, lang) {
     text: `🎉 Новый пользователь (язык: ${lang}). Всего: ${otherUsers().length}` });
 }
 
+// the size of the database and the room left for it
+function diskText() {
+  const size = (name) => (fs.existsSync(file(name)) ? fs.statSync(file(name)).size : 0);
+  const mb = (bytes) => (bytes / 1024 / 1024).toFixed(2) + ' МБ';
+  const { bavail, bsize } = fs.statfsSync(file('.'));
+  return `База: ${mb(size('tasks.db') + size('tasks.db-wal'))}, копия на диске: ${mb(size('backup/tasks.db'))}, свободно: ${mb(bavail * bsize)}`;
+}
+
 function statsText() {
   const users = otherUsers().map((id) => db[id] || storage.loadData(id));
   const since = (days) => new Date(Date.now() - (days - 1) * 86400000).toISOString().slice(0, 10);
@@ -44,6 +53,7 @@ function statsText() {
     `Заходили сегодня: ${count('lastSeen', 1)}, за 7 дней: ${count('lastSeen', 7)}, за 30 дней: ${count('lastSeen', 30)}`,
     `Новых за 7 дней: ${count('firstSeen', 7)}`,
     `Дел в списках сейчас: ${tasks}`,
+    diskText(),
     'Даты заходов записываются с момента появления этой статистики.',
     `Сообщения о новых пользователях: ${alertsOn() ? 'включены' : 'выключены'}.`].join('\n');
 }
