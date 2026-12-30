@@ -1,5 +1,5 @@
 // Statistics: of a user for himself and of the whole bot for its owner
-const { pausedIds, isDone } = require('../tasks');
+const { pausedIds, isDone, markStats } = require('../tasks');
 const { ADMIN_ID } = require('./config');
 const { storage, db, save, useZone, today, tr } = require('./users');
 const { calendarInfo } = require('./days');
@@ -99,6 +99,7 @@ function userStatsData(user, tz) {
   }
 
   const paused = pausedIds(tasks, day);
+  const past = Object.entries(db[user].log || {}).filter(([date]) => date < day).sort(([a], [b]) => a.localeCompare(b));
   return {
     today: day,
     min,
@@ -114,6 +115,8 @@ function userStatsData(user, tz) {
     bestWeekday,
     streak,
     bestStreak,
+    prevWeek: sum(since(14)) - week,
+    ...markStats([...past, [day, tasks]], addDays(day, -29)),
     list: {
       open: tasks.filter((x) => !isDone(x, day) && !paused.has(x.id)).length,
       repeat: tasks.filter((x) => x.daily).length,

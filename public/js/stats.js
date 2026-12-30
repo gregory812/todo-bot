@@ -123,6 +123,10 @@ function renderStats(data) {
     bars.append(btn);
   });
   barSection.append(bars);
+  // the last seven days against the seven before them
+  const diff = data.week - data.prevWeek;
+  barSection.append(el('p', { className: 'statsNote',
+    textContent: t(diff > 0 ? 'statsWeekMore' : diff < 0 ? 'statsWeekLess' : 'statsWeekSame', { n: data.week, diff: Math.abs(diff) }) }));
   nodes.push(barSection);
 
   // 12-week activity heatmap (Monday-first grid)
@@ -188,6 +192,39 @@ function renderStats(data) {
   }
   weekSection.append(weekBars);
   nodes.push(weekSection);
+
+  // Hours of the day in which tasks are checked off
+  const maxHour = Math.max(...data.hours);
+  if (maxHour) {
+    const section = el('section', { className: 'statsSection' });
+    const chart = el('div', { className: 'statsBars statsHours' });
+    const clock = (h) => `${String(h % 24).padStart(2, '0')}:00`;
+    data.hours.forEach((count, h) => {
+      const col = el('span', { className: 'statsBarCol', title: `${clock(h)}–${clock(h + 1)}: ${count}` });
+      const track = el('span', { className: 'statsBarTrack' });
+      const fill = el('span', { className: 'statsBarFill' + (count ? '' : ' zero') });
+      fill.style.height = count ? `${Math.max(6, Math.round((count / maxHour) * 100))}%` : '2px';
+      track.append(fill);
+      col.append(track, el('small', { textContent: h % 6 ? '' : h }));
+      chart.append(col);
+    });
+    const best = data.hours.indexOf(maxHour);
+    section.append(el('h3', { textContent: t('statsByHour') }), chart,
+      el('p', { className: 'statsNote', textContent: t('statsBestHour', { from: clock(best), to: clock(best + 1) }) }));
+    nodes.push(section);
+  }
+
+  // Repeating tasks done most often
+  if (data.habits.length) {
+    const section = el('section', { className: 'statsSection' });
+    section.append(el('h3', { textContent: t('statsHabits') }));
+    for (const { name, count } of data.habits) {
+      const row = el('div', { className: 'statsHabit' });
+      row.append(el('span', { textContent: name }), el('b', { textContent: `×${count}` }));
+      section.append(row);
+    }
+    nodes.push(section);
+  }
 
   // Additional summary numbers
   const summary = el('section', { className: 'statsSection statsSummary' });

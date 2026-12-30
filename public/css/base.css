@@ -165,11 +165,9 @@ li.next>.name{font-weight:700}
 /* a task not planned for that day: only its name, description and a copy */
 #repeat.limited .dateRow,#repeat.limited #dateTitle,#repeat.limited>label.opt,#repeat.limited #remove{display:none}
 footer .add:disabled{opacity:.3}
-footer #add{transition:background-color .2s}
-footer #add span{display:block;transition:transform .2s}
-footer #add.adding{background:#d9534f;color:#fff}
-footer #add.adding span{transform:rotate(45deg)}
-@media (prefers-reduced-motion:reduce){footer #add,footer #add span{transition:none}}
+footer #add.pressed{filter:brightness(.78);box-shadow:inset 0 3px 7px rgba(0,0,0,.45);transform:scale(.94)}
+li .plus.pressed{background:color-mix(in srgb,var(--accent) 20%,transparent);border-radius:8px;
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.28);transform:scale(.92)}
 #removeCancel{flex:1;height:48px}
 #removeDialog p{margin:0 0 4px;text-align:center;overflow-wrap:anywhere}
 .repeat.settings svg{width:24px;height:24px;stroke:var(--mute);stroke-width:2}
@@ -382,6 +380,10 @@ li button.fold{min-width:28px;white-space:nowrap}
 .statsJump{flex:none;min-width:0;height:28px;padding:0 10px;border:1px solid var(--accent);border-radius:6px;color:var(--accent);font-size:12px}
 .statsJump[hidden]{display:none}
 .statsWeekBars{display:flex;flex-direction:column;gap:5px}
+.statsNote{margin:6px 0 0;font-size:12px;color:var(--mute)}
+.statsHours{grid-template-columns:repeat(24,1fr);gap:2px}
+.statsHabit{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:3px 0}
+.statsHabit span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .statsWeekRow{display:flex;align-items:center;gap:8px;font-size:12px}
 .statsWeekDay{width:22px;color:var(--mute);flex:none}
 .statsWeekTrack{flex:1;height:10px;border-radius:5px;background:color-mix(in srgb,var(--mute) 14%,transparent);overflow:hidden}

@@ -47,18 +47,19 @@ function anchorRow() {
   const r = first.getBoundingClientRect();
   return (r.top + r.bottom) / 2 > top ? first : middleRow();
 }
-// while the places of the bottom "+" are shown, it is a cross that cancels them
-function showAdding(on) {
-  $('add').classList.toggle('adding', on);
-  $('add').title = $('add').ariaLabel = t(on ? 'cancel' : 'add');
+// the "+" whose places are shown looks pressed; another tap on it cancels them
+function showPressed(button, on) {
+  if (!button?.matches('.plus, #add')) return;
+  button.classList.toggle('pressed', on);
+  button.ariaPressed = on;
 }
 function removeSlots() {
   if (!pick) return;
   const { nodes } = pick;
+  showPressed(pick.anchor, false);
   for (const row of $('list').querySelectorAll('li.carried')) row.classList.remove('carried');
   pick = null;
   $('list').classList.remove('picking');
-  showAdding(false);
   for (const node of nodes) node.remove();
   drawTree(); // the tree lines went through the places
 }
@@ -114,6 +115,7 @@ function openSlots(task, anchor) {
     tail = place;
   }
   pick = { nodes: [...nodes, ...below], anchor };
+  showPressed(anchor, true);
   $('list').classList.add('picking');
   drawTree();
 }
@@ -153,7 +155,7 @@ function openAllSlots(anchor) {
   });
   pick = { nodes, anchor };
   $('list').classList.add('picking');
-  showAdding(true);
+  showPressed(anchor, true);
   drawTree();
 }
 // Moving without dragging: every place where the task can go with its subtasks gets its own row

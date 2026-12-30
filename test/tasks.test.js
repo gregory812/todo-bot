@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parseTask, due, dueEarly, prune, isDone, planned, pausedIds, applyChange, tipDue, pickTip } = require('../tasks');
+const { parseTask, due, dueEarly, prune, isDone, planned, pausedIds, applyChange, tipDue, pickTip, markStats } = require('../tasks');
 
 const DAY = '2026-12-25'; // Friday
 const YESTERDAY = '2026-12-24';
@@ -325,4 +325,16 @@ test('delete: with subtasks, or the task alone with the subtasks moved one level
   assert.strictEqual(after({ id: 'a', keep: true }), 'b0 c1 d0 e0');
   assert.strictEqual(after({ id: 'b', keep: true }), 'a0 c1 d1 e0');
   assert.strictEqual(after({ id: 'e', keep: true }), 'a0 b1 c2 d1');
+});
+
+test('markStats: done marks by hour, and the repeating tasks done most often', () => {
+  const t = (id, day, at, daily = true) => ({ id, name: id + day, daily, done_on: day, done_at: at });
+  const { hours, habits } = markStats([
+    ['2026-01-01', [t('a', '2026-01-01', '07:10')]],
+    ['2026-02-01', [t('a', '2026-02-01', '07:50'), t('b', '2026-02-01', '23:59'), t('c', '2026-02-01', '18:00', false)]],
+    ['2026-02-02', [t('a', '2026-02-02', '08:00'), t('b', '2026-02-01', '12:00')]], // b was done the day before
+  ], '2026-01-15');
+  assert.strictEqual(hours[7], 2);
+  assert.strictEqual(hours.reduce((x, y) => x + y), 4); // a mark set later has no time
+  assert.deepStrictEqual(habits, [{ name: 'a2026-02-02', count: 2 }, { name: 'b2026-02-01', count: 1 }]);
 });

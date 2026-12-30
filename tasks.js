@@ -151,6 +151,23 @@ function parseTask(text, today) {
   return { name, ...(time && { time }), ...(date && date !== today && { date }) };
 }
 
+// Done marks by the hour of the day and the repeating tasks done most often since "since".
+// "days" is [[date, tasks of that day]]. A mark set later for a past day has no real time (DAY_END).
+function markStats(days, since) {
+  const hours = Array(24).fill(0);
+  const habits = new Map(); // id -> { name, count }
+  for (const [date, tasks] of days) {
+    for (const t of tasks) {
+      if (t.done_on !== date) continue;
+      if (t.done_at && t.done_at !== DAY_END) hours[+t.done_at.slice(0, 2)]++;
+      if (!t.daily || date < since) continue;
+      const habit = habits.get(t.id) || { count: 0 };
+      habits.set(t.id, { name: t.name, count: habit.count + 1 }); // the latest name
+    }
+  }
+  return { hours, habits: [...habits.values()].sort((a, b) => b.count - a.count).slice(0, 5) };
+}
+
 // looks of the task checkbox, drawn in public/index.html
 const CHECK_STYLES = ['classic', 'square', 'blue', 'purple', 'gold', 'outline', 'cross', 'star', 'heart', 'dot', 'diamond', 'fire', 'red', 'pink', 'teal', 'indigo', 'graphite', 'sunset', 'ocean', 'rainbow', 'leaf', 'drop', 'dashed', 'double', 'minus', 'plus', 'exclaim', 'sparkle', 'flower', 'clover', 'note', 'sun', 'snow', 'lightning', 'rocket', 'party'];
 
@@ -502,4 +519,4 @@ function copyBlock(source, id) {
     ({ ...t, id: crypto.randomUUID(), level: t.level - source[i].level, done_on: null }));
 }
 
-module.exports = { togglePast, moveOf, applyMoves, cleanPlans, cleanSettings, copyBlock, CHECK_STYLES, cleanTips, tipDue, pickTip, parseTask, due, dueEarly, EARLY, prune, size, isDone, planned, pausedIds, applyChange, cooldown, cleanMonthdays };
+module.exports = { markStats, togglePast, moveOf, applyMoves, cleanPlans, cleanSettings, copyBlock, CHECK_STYLES, cleanTips, tipDue, pickTip, parseTask, due, dueEarly, EARLY, prune, size, isDone, planned, pausedIds, applyChange, cooldown, cleanMonthdays };
