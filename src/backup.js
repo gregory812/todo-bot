@@ -5,7 +5,7 @@ const { cleanTips, cleanSettings, cleanPlans, cleanMonthdays, EARLY } = require(
 const { TOKEN } = require('./config');
 const { TIP_COUNT, NAME_LIMIT, TASK_LIMIT } = require('../public/i18n');
 const { storage, db, save, useZone, currentZone, today, backupEvery, keepDays, prefs, tipsOf, forgetLog, atomic } = require('./users');
-const { list, historyOf } = require('./list');
+const { list, historyOf, saveSteps } = require('./list');
 const { tg } = require('./telegram');
 const { PRIORITY } = require('./sendqueue');
 const { createExpiringMap } = require('./expiring');
@@ -149,7 +149,7 @@ function restore(user, backup) {
     const h = historyOf(user);
     h.undo = [{ tasks: before }]; // the list can be brought back with the undo button
     h.redo = [];
-    storage.saveHistory(user, h);
+    saveSteps(user, h);
   });
 }
 

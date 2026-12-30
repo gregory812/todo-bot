@@ -2,7 +2,7 @@
 const { applyChange, cleanTips, cleanSettings, copyBlock, moveOf } = require('../tasks');
 const { TIP_COUNT, TASK_LIMIT } = require('../public/i18n');
 const { storage, db, save, useZone, today, localTime, prefs, dayAt, atomic } = require('./users');
-const { list, movesUntil, futureTasks, change, remember, view, historyOf } = require('./list');
+const { list, movesUntil, futureTasks, change, remember, view, historyOf, saveSteps } = require('./list');
 const { firstDay, editableIds, pastTasks, checkPast, restoreLog, findStep, otherDay } = require('./days');
 
 // everything one action writes (the list, the history days, the undo steps) is saved together
@@ -42,7 +42,7 @@ function act(user, data) {
       h.redo = [];
       tasks.push(...block);
       save(user);
-      storage.saveHistory(user, h);
+      saveSteps(user, h);
       view(user); // updates today's snapshot
     }
     return otherDay(user, offset);
@@ -56,7 +56,7 @@ function act(user, data) {
       h.undo.push(step);
       if (h.undo.length > 50) h.undo.shift();
       h.redo = [];
-      storage.saveHistory(user, h);
+      saveSteps(user, h);
       view(user); // updates today's snapshot
     }
     return otherDay(user, offset);
@@ -97,7 +97,7 @@ function act(user, data) {
       if (step.log) back.log = restoreLog(user, step.log);
       to.push(back);
       save(user);
-      storage.saveHistory(user, h);
+      saveSteps(user, h);
     }
     result = change(user, { action: 'list' });
   } else if (planning && data.action === 'place') {
@@ -112,7 +112,7 @@ function act(user, data) {
       h.redo = [];
       (u.plans ||= {})[day] = [...moves.filter((m) => m.id !== data.id), moveOf(shown, data.id)].slice(-200);
       save(user);
-      storage.saveHistory(user, h);
+      saveSteps(user, h);
     }
   } else {
     // a task added on a rearranged day has to appear where it was put on that day
@@ -142,7 +142,7 @@ function act(user, data) {
       h.undo.push({ tasks: before, day, plan });
       if (h.undo.length > 50) h.undo.shift();
       h.redo = [];
-      storage.saveHistory(user, h);
+      saveSteps(user, h);
     }
   }
   // stay on the day being viewed: the change is already in the real list

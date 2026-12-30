@@ -26,7 +26,7 @@ function mergePlans(user) {
       const h = historyOf(user);
       h.undo.push({ tasks: before });
       h.redo = [];
-      storage.saveHistory(user, h);
+      saveSteps(user, h);
     }
     save(user);
   });
@@ -74,6 +74,20 @@ function view(user) {
   return { tasks: current.map((t) => ({ pausedUnmarked: pausedUnmarked(t),  id: t.id, name: t.name, daily: t.daily, every: t.every, weekdays: t.weekdays, monthdays: t.monthdays, cooldown: shifted() ? undefined : cooldown(t, day), level: t.level, deferred: paused.has(t.id), date: t.date, time: t.time, early: t.early, note: t.note, done: isDone(t, day), done_at: isDone(t, day) ? t.done_at : undefined })) };
 }
 
+// The steps hold copies of the list, so their total size is limited: a huge list keeps fewer of them.
+// The oldest steps go first; the newest one of undo and of redo always stays.
+const HISTORY_SIZE = 10e6; // characters
+const sizeOf = (step) => (step.tasks?.length || 0) + (step.plan?.length || 0)
+  + Object.values(step.log || {}).reduce((sum, day) => sum + (day?.length || 0), 0);
+
+function saveSteps(user, h) {
+  let size = [...h.undo, ...h.redo].reduce((sum, step) => sum + sizeOf(step), 0);
+  for (const steps of [h.undo, h.redo]) {
+    while (size > HISTORY_SIZE && steps.length > 1) size -= sizeOf(steps.shift());
+  }
+  storage.saveHistory(user, h);
+}
+
 // Undo/redo history, stored in the database so that it survives a restart.
 // Every change of it is written at once, so an unused copy is dropped from memory.
 // Do not keep the returned object across an await.
@@ -91,4 +105,4 @@ const dropIdleHistories = (now = Date.now()) => {
 setInterval(dropIdleHistories, 60 * 1000).unref();
 onRollback((user) => histories.delete(user));
 
-module.exports = { list, movesUntil, futureTasks, change, remember, view, historyOf, dropIdleHistories };
+module.exports = { list, movesUntil, futureTasks, change, remember, view, historyOf, saveSteps, dropIdleHistories };
