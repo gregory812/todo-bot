@@ -186,8 +186,7 @@ module.exports = function openStorage(dbFile, keyHex) {
   function importJson(jsonFile, today) {
     if (!fs.existsSync(jsonFile) || sql.prepare('SELECT 1 FROM users LIMIT 1').get()) return;
     const users = JSON.parse(fs.readFileSync(jsonFile, 'utf8'));
-    sql.exec('BEGIN');
-    try {
+    transaction(() => {
       for (const [id, old] of Object.entries(users)) {
         let u = old;
         if (!u.tasks) { // format of the very first version
@@ -202,11 +201,7 @@ module.exports = function openStorage(dbFile, keyHex) {
         saveUser(id, u);
         for (const [day, tasks] of Object.entries(u.log || {})) saveDay(id, day, tasks);
       }
-      sql.exec('COMMIT');
-    } catch (e) {
-      sql.exec('ROLLBACK');
-      throw e;
-    }
+    });
     fs.renameSync(jsonFile, jsonFile + '.migrated');
     console.log('tasks.json moved to the database, users: ' + Object.keys(users).length);
   }

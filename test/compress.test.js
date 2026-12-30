@@ -84,3 +84,15 @@ test('history is stored by weeks, and day rows of an earlier version are moved o
   assert.equal(storage.loadLog('2')['2026-03-01'], undefined);
   sql.close();
 });
+
+test('tasks.json of an earlier version is imported with its history', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'todo-'));
+  const json = path.join(dir, 'tasks.json');
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
+  t.mock.method(console, 'log', () => {});
+  const log = { '2026-01-01': [{ id: 'a' }] };
+  fs.writeFileSync(json, JSON.stringify({ 1: { tasks: [], log } }));
+  const storage = openStorage(':memory:', key);
+  storage.importJson(json, '2026-01-02');
+  assert.deepEqual(storage.loadUser('1').log, log);
+});
