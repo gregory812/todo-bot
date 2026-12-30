@@ -278,7 +278,7 @@ function cleanPlans(plans) {
 
 const UUID = /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 
-function applyChange(tasks, { action, id, name, daily, sub, beforeId, parentId, level: wanted, atStart, newId, every, weekdays, monthdays, date, time, note, early }, day, planDate, now) {
+function applyChange(tasks, { action, id, name, daily, sub, beforeId, parentId, level: wanted, atStart, newId, every, weekdays, monthdays, date, time, note, early, keep }, day, planDate, now) {
   const clean = String(name || '').replace(/[\r\n]+/g, ' ').trim().slice(0, NAME_LIMIT);
   const i = tasks.findIndex((t) => t.id === id);
   const task = tasks[i];
@@ -323,7 +323,13 @@ function applyChange(tasks, { action, id, name, daily, sub, beforeId, parentId, 
       if (typeof note === 'string') task.note = note.trim().slice(0, 2000) || undefined;
     }
     if (action === 'early') task.early = EARLY.includes(early) ? early : undefined;
-    if (action === 'delete') tasks.splice(i, size(tasks, i));
+    if (action === 'delete') {
+      const count = size(tasks, i);
+      if (keep === true) { // the task alone: its subtasks take one level up
+        for (const t of tasks.slice(i + 1, i + count)) t.level--;
+        tasks.splice(i, 1);
+      } else tasks.splice(i, count);
+    }
     if (action === 'defer') { // postpone or resume together with subtasks
       const deferred = !pausedIds(tasks, day).has(task.id);
       for (const t of tasks.slice(i, i + size(tasks, i))) {

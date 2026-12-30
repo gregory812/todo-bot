@@ -62,9 +62,22 @@ function addChange({ name, sub, atStart, id }, newId) {
     revert: (tasks) => tasks.filter((x) => x.id !== newId),
   };
 }
-// a task goes away together with its subtasks
-function removeTask(id) {
-  let removed = [], after; // what is gone and the task above it, to put it back
+// Deletes a task. With subtasks it asks first: together with them, or the task alone. "close" shuts
+// the window the deletion was started from, only once it is decided.
+function removeTask(id, close = () => {}) {
+  const i = shownTasks.findIndex((x) => x.id === id);
+  const run = (keep) => { close(); deleteTask(id, keep); };
+  if (i < 0 || branchEnd(shownTasks, i) - i < 2) return run();
+  $('removeName').textContent = shownTasks[i].name;
+  $('removeAll').onclick = () => { $('removeDialog').close(); run(); };
+  $('removeOne').onclick = () => { $('removeDialog').close(); run(true); };
+  $('removeDialog').showModal();
+  $('removeDialog').focus(); // no button is chosen in advance
+}
+$('removeCancel').onclick = () => $('removeDialog').close();
+// with "keep" the subtasks stay and move one level up
+function deleteTask(id, keep) {
+  let removed = [], after; // the branch as it was and the task above it, to put it back
   const change = {
     apply(tasks) {
       const i = tasks.findIndex((x) => x.id === id);
@@ -72,15 +85,17 @@ function removeTask(id) {
       const end = branchEnd(tasks, i);
       removed = tasks.slice(i, end);
       after = tasks[i - 1]?.id;
-      return [...tasks.slice(0, i), ...tasks.slice(end)];
+      const left = keep ? removed.slice(1).map((x) => ({ ...x, level: x.level - 1 })) : [];
+      return [...tasks.slice(0, i), ...left, ...tasks.slice(end)];
     },
     revert(tasks) {
       if (!removed.length || tasks.some((x) => x.id === id)) return tasks;
-      const at = tasks.findIndex((x) => x.id === after) + 1;
-      return [...tasks.slice(0, at), ...removed, ...tasks.slice(at)];
+      const rest = tasks.filter((x) => !removed.some((r) => r.id === x.id));
+      const at = rest.findIndex((x) => x.id === after) + 1;
+      return [...rest.slice(0, at), ...removed, ...rest.slice(at)];
     },
   };
-  sendAtOnce('delete', { id }, change);
+  sendAtOnce('delete', { id, keep }, change);
 }
 // puts a task with its subtasks before the task "beforeId" (to the end without it), at the given level
 function moveBranch(tasks, id, beforeId, level) {

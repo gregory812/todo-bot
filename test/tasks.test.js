@@ -316,3 +316,13 @@ test('a new task takes the id given by the app, unless it is wrong or taken', ()
   assert.equal(new Set(tasks.map((t) => t.id)).size, 3);
   assert.notEqual(tasks[2].id, 'wrong');
 });
+
+test('delete: with subtasks, or the task alone with the subtasks moved one level up', () => {
+  const list = () => [{ id: 'a', level: 0 }, { id: 'b', level: 1 }, { id: 'c', level: 2 }, { id: 'd', level: 1 }, { id: 'e', level: 0 }];
+  const shape = (tasks) => tasks.map((x) => x.id + x.level).join(' ');
+  const after = (data) => { const tasks = list(); applyChange(tasks, { action: 'delete', ...data }); return shape(tasks); };
+  assert.strictEqual(after({ id: 'a' }), 'e0');
+  assert.strictEqual(after({ id: 'a', keep: true }), 'b0 c1 d0 e0');
+  assert.strictEqual(after({ id: 'b', keep: true }), 'a0 c1 d1 e0');
+  assert.strictEqual(after({ id: 'e', keep: true }), 'a0 b1 c2 d1');
+});

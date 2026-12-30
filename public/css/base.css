@@ -165,6 +165,13 @@ li.next>.name{font-weight:700}
 /* a task not planned for that day: only its name, description and a copy */
 #repeat.limited .dateRow,#repeat.limited #dateTitle,#repeat.limited>label.opt,#repeat.limited #remove{display:none}
 footer .add:disabled{opacity:.3}
+footer #add{transition:background-color .2s}
+footer #add span{display:block;transition:transform .2s}
+footer #add.adding{background:#d9534f;color:#fff}
+footer #add.adding span{transform:rotate(45deg)}
+@media (prefers-reduced-motion:reduce){footer #add,footer #add span{transition:none}}
+#removeCancel{flex:1;height:48px}
+#removeDialog p{margin:0 0 4px;text-align:center;overflow-wrap:anywhere}
 .repeat.settings svg{width:24px;height:24px;stroke:var(--mute);stroke-width:2}
 .row.top{margin:10px 0 0;padding:0 0 12px;border-top:0;border-bottom:1px solid var(--line)}
 /* compact task settings dialog */

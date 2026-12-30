@@ -19,7 +19,7 @@
 </dialog>
 <div id="days"><ul id="list"><li class="empty" data-t="loading">Загрузка…</li></ul></div>
 <footer>
-  <div class="row"><button class="history" id="undo" data-tl="undo" title="Отменить" aria-label="Отменить" disabled>↶</button><button class="history" id="redo" data-tl="redo" title="Вернуть" aria-label="Вернуть" disabled>↷</button><span style="flex:1"></span><button class="add" id="add" data-tl="add" title="Добавить" aria-label="Добавить">+</button><span style="flex:1"></span><button class="history" id="statsOpen" data-tl="statsTitle" title="Статистика" aria-label="Статистика">📊</button><button class="history" id="settings" data-tl="settings" title="Настройки" aria-label="Настройки">⚙</button></div>
+  <div class="row"><button class="history" id="undo" data-tl="undo" title="Отменить" aria-label="Отменить" disabled>↶</button><button class="history" id="redo" data-tl="redo" title="Вернуть" aria-label="Вернуть" disabled>↷</button><span style="flex:1"></span><button class="add" id="add" data-tl="add" title="Добавить" aria-label="Добавить"><span>+</span></button><span style="flex:1"></span><button class="history" id="statsOpen" data-tl="statsTitle" title="Статистика" aria-label="Статистика">📊</button><button class="history" id="settings" data-tl="settings" title="Настройки" aria-label="Настройки">⚙</button></div>
 </footer>
 <dialog id="dialog">
   <p id="after"></p>
@@ -111,6 +111,12 @@
   </details>
   <p class="hint" id="build"></p>
   <div class="row"><button id="feedbackOpen" data-t="feedback" hidden>💬 Отзыв</button><button id="tourStart" data-t="tutorial">❓ Обучение</button><button id="optionsClose" data-t="close">Закрыть</button></div>
+</dialog>
+<dialog id="removeDialog" tabindex="-1">
+  <p><b id="removeName"></b><br><span data-t="removeAsk"></span></p>
+  <div class="row"><button class="add danger" id="removeAll" data-t="removeAll"></button></div>
+  <div class="row"><button class="add" id="removeOne" data-t="removeOne"></button></div>
+  <div class="row"><button id="removeCancel" data-t="cancel"></button></div>
 </dialog>
 <dialog id="checkDialog">
   <p class="title" data-t="checkStyle"></p>

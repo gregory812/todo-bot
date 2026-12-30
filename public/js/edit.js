@@ -136,8 +136,7 @@ $('editPause').onclick = async () => {
   send('defer', { id });
 };
 $('editRemove').onclick = () => {
-  closeEdit();
-  removeTask(edited.id);
+  removeTask(edited.id, closeEdit);
 };
 $('edit').onkeydown = (e) => {
   if (e.key === 'Escape') return closeEdit();

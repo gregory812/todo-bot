@@ -47,12 +47,18 @@ function anchorRow() {
   const r = first.getBoundingClientRect();
   return (r.top + r.bottom) / 2 > top ? first : middleRow();
 }
+// while the places of the bottom "+" are shown, it is a cross that cancels them
+function showAdding(on) {
+  $('add').classList.toggle('adding', on);
+  $('add').title = $('add').ariaLabel = t(on ? 'cancel' : 'add');
+}
 function removeSlots() {
   if (!pick) return;
   const { nodes } = pick;
   for (const row of $('list').querySelectorAll('li.carried')) row.classList.remove('carried');
   pick = null;
   $('list').classList.remove('picking');
+  showAdding(false);
   for (const node of nodes) node.remove();
   drawTree(); // the tree lines went through the places
 }
@@ -147,6 +153,7 @@ function openAllSlots(anchor) {
   });
   pick = { nodes, anchor };
   $('list').classList.add('picking');
+  showAdding(true);
   drawTree();
 }
 // Moving without dragging: every place where the task can go with its subtasks gets its own row
