@@ -21,7 +21,7 @@ function makeBackup(user, manual) {
   if (!manual) {
     const every = backupEvery(u);
     const hour = Number(formatter('en-GB', { timeZone: currentZone(), hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
-    if (!every || hour < BACKUP_HOUR) return null;
+    if (!every || hour < BACKUP_HOUR || u.backupRefused === day) return null;
     if (u.backupAt && (Date.parse(day) - Date.parse(u.backupAt)) / 86400000 < every) return null;
   }
   const tasks = list(user);
@@ -48,7 +48,16 @@ async function sendBackup(user, manual = false, label = 'backup') {
   form.append('chat_id', user);
   form.append('disable_notification', 'true');
   form.append('document', new Blob([backup.json], { type: 'application/json' }), `todo-${label}-${backup.day}.json`);
-  await tg('sendDocument', form, manual ? PRIORITY.reply : PRIORITY.background);
+  try {
+    await tg('sendDocument', form, manual ? PRIORITY.reply : PRIORITY.background);
+  } catch (e) {
+    // the user has blocked the bot or is deleted: the next automatic try is tomorrow
+    if (e.code === 403) {
+      db[user].backupRefused = backup.day;
+      save(user);
+    }
+    throw e;
+  }
   Object.assign(db[user], { backupAt: backup.day, backupHash: backup.hash });
   save(user);
 }
