@@ -36,7 +36,7 @@ function makeBackup(user, manual) {
   };
   const hash = crypto.createHash('sha256').update(JSON.stringify([tasks, u.tips, settings, u.plans])).digest('hex');
   if (!manual && hash === u.backupHash) return null; // nothing changed since the last one
-  const json = JSON.stringify({ version: 1, date: day, timezone: currentZone(), keep: keepDays(u), settings, tips: tipsOf(u) || undefined, tipsSeen: u.tips && TIP_COUNT, plans: u.plans, tasks, log: u.log }, null, 1);
+  const json = JSON.stringify({ version: 1, date: day, timezone: currentZone(), keep: keepDays(u), settings, tips: tipsOf(u) || undefined, tipsSeen: u.tips && TIP_COUNT, plans: u.plans, tasks, log: u.log });
   if (!manual) forgetLog(user); // a round over all users must not keep every history in memory
   return { day, hash, json };
 }
@@ -78,7 +78,7 @@ async function autoBackup() {
 }
 
 // Restore: the user sends a backup file back and confirms the replacement
-const MAX_BACKUP = 5 * 1024 * 1024;
+const MAX_BACKUP = 20 * 1024 * 1024; // the largest file a bot can download
 // user -> parsed backup waiting for confirmation; dropped if not answered, it can take megabytes
 const pending = createExpiringMap(30 * 60 * 1000);
 

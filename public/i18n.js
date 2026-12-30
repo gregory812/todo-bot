@@ -314,7 +314,7 @@
     stale: ['Этот запрос устарел. Отправьте файл ещё раз.', 'Цей запит застарів. Надішліть файл ще раз.', 'This request has expired. Send the file again.'],
     restoreCancelled: ['Восстановление отменено.', 'Відновлення скасовано.', 'Restore cancelled.'],
     restored: ['Задачи восстановлены. Копия прежнего списка — в файле выше.', 'Завдання відновлено. Копія попереднього списку — у файлі вище.', 'Tasks restored. A copy of the previous list is in the file above.'],
-    badFile: ['Не удалось прочитать файл. Нужен бэкап этого бота (JSON до 5 МБ).', 'Не вдалося прочитати файл. Потрібна резервна копія цього бота (JSON до 5 МБ).', 'Could not read the file. A backup from this bot is needed (JSON up to 5 MB).'],
+    badFile: ['Не удалось прочитать файл. Нужен бэкап этого бота (JSON до 20 МБ).', 'Не вдалося прочитати файл. Потрібна резервна копія цього бота (JSON до 20 МБ).', 'Could not read the file. A backup from this bot is needed (JSON up to 20 MB).'],
     confirmRestore: ['Заменить текущие задачи и историю данными из бэкапа от {date}? Задач в нём: {n}.', 'Замінити поточні завдання та історію даними з копії від {date}? Завдань у ній: {n}.', 'Replace current tasks and history with the backup from {date}? Tasks in it: {n}.'],
     tipsReplaced: ['Настройки, советы и заметки из файла тоже заменят текущие.', 'Налаштування, поради та нотатки з файлу теж замінять поточні.', 'Settings, tips and notes from the file will replace the current ones too.'],
     textCopied: ['Текст скопирован', 'Текст скопійовано', 'Text copied'],
