@@ -1,4 +1,4 @@
-// Converts the history saved by earlier versions to the compressed form, without stopping the bot
+// Converts the history saved by earlier versions to the current form, without stopping the bot
 const { storage } = require('./users');
 
 async function compressHistory() {
@@ -9,10 +9,10 @@ async function compressHistory() {
       await new Promise((done) => setTimeout(done, 20)); // let requests through between the portions
     }
     if (!total && storage.mostlyUsed()) return;
-    if (total) console.log('History compressed, records: ' + total);
+    if (total) console.log('History converted, records: ' + total);
     if (!storage.shrink()) console.warn('Not enough disk space to shrink the database; the freed space will be reused');
   } catch (e) {
-    console.error('History compression failed: ' + e.message);
+    console.error('History conversion failed: ' + e.message);
   }
 }
 
