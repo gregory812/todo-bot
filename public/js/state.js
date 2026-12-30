@@ -96,7 +96,7 @@ function dragTip(e, li) {
   ghost.style.width = rect.width + 'px';
   $('tips').append(ghost); // inside the dialog: nothing outside can be drawn above it
   li.classList.add('moving');
-  tg.HapticFeedback?.impactOccurred('medium');
+  buzz(1);
   let x = e.clientX;
   let y = e.clientY;
   const follow = () => {
@@ -164,7 +164,15 @@ let chatList = 'full'; // the list in the chat: 'full', or 'app' with collapsed 
 let sentFolded = '[]'; // the collapsed tasks of today that the server knows
 let music = { styles: [], custom: '' };
 const features = { zones: true, fold: true, pausedButton: true, grip: true, mascot: false, tapPlaces: true, plus: true,
-  tapMode: 'fold', leafTap: 'edit', slotColor: 'hue', backdrop: true }; // optional functions, switched in the settings
+  tapMode: 'fold', leafTap: 'edit', slotColor: 'hue', backdrop: true, vibration: 'light' }; // optional functions, switched in the settings
+// Vibration of the chosen strength: [a press, a long press or picking up, a step while dragging].
+// Telegram has only ready-made kinds, '' stands for its "selection changed".
+const BUZZ = { light: ['light', 'medium', ''], medium: ['medium', 'heavy', 'light'], heavy: ['heavy', 'heavy', 'medium'] };
+function buzz(kind = 0) {
+  const style = BUZZ[features.vibration]?.[kind]; // nothing while it is off
+  if (style) tg.HapticFeedback?.impactOccurred(style);
+  else if (style === '') tg.HapticFeedback?.selectionChanged();
+}
 let shownTasks = []; // tasks of the last drawn list
 let flashed = null; // the task just found by the search
 // what is collapsed and whether paused tasks are hidden is remembered on this device

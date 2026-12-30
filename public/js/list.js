@@ -147,7 +147,7 @@ function holdButton(button, action) {
     const timer = setTimeout(() => {
       held = true;
       button.classList.add('held'); // the finger may be lifted now
-      tg.HapticFeedback?.impactOccurred('medium');
+      buzz(1);
     }, 300);
     const stop = (ev) => {
       clearTimeout(timer);
@@ -181,7 +181,7 @@ function buildRow(task, day, list) {
   const plus = el('button', { textContent: '+', className: 'plus', title: t('addAfter'),
     onclick: (e) => openPick(task, e.currentTarget) });
   const box = el('input', { type: 'checkbox', checked: done, ariaLabel: task.name,
-    onchange: () => { tg.HapticFeedback?.impactOccurred('light'); li.classList.toggle('done', box.checked); if (box.checked) celebrate(task.level, box); showMascot(li, box.checked); checking.set(task.id, { day, checked: box.checked, waiting: (checking.get(task.id)?.waiting || 0) + 1 }); send('toggle', { id: task.id }, new Promise((shown) => setTimeout(shown, 250))); } });
+    onchange: () => { buzz(); li.classList.toggle('done', box.checked); if (box.checked) celebrate(task.level, box); showMascot(li, box.checked); checking.set(task.id, { day, checked: box.checked, waiting: (checking.get(task.id)?.waiting || 0) + 1 }); send('toggle', { id: task.id }, new Promise((shown) => setTimeout(shown, 250))); } });
   const name = el('span', { className: task.note ? 'name noted' : 'name', textContent: task.name });
   // Two ways, chosen in the settings. 'fold': a tap on the name folds or unfolds the subtasks, and
   // the settings button stands at the edge. 'edit': a tap opens the editor, the button all settings.
@@ -256,7 +256,7 @@ function render(data) {
     treeStyle = data.treeStyle;
     drawTree();
   }
-  for (const name of ['fold', 'pausedButton', 'grip', 'mascot', 'tapPlaces', 'plus', 'tapMode', 'leafTap', 'slotColor', 'backdrop', 'zones']) if (data[name] !== undefined) features[name] = data[name];
+  for (const name of ['fold', 'pausedButton', 'grip', 'mascot', 'tapPlaces', 'plus', 'tapMode', 'leafTap', 'slotColor', 'backdrop', 'zones', 'vibration']) if (data[name] !== undefined) features[name] = data[name];
   $('list').dataset.slots = features.slotColor;
   document.body.classList.toggle('backdrop', features.backdrop);
   paintHeader();

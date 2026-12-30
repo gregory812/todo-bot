@@ -51,6 +51,7 @@ function fillOptions() {
   setCheckStyle(checkStyle);
   fill('chatList', ['full', 'app'].map((v) => [v, t(`chatList_${v}`)]), chatList);
   fill('treeStyle', ['square', 'corner', 'round'].map((v) => [v, t(`tree_${v}`)]), treeStyle);
+  fill('vibration', ['off', 'light', 'medium', 'heavy'].map((v) => [v, t(v === 'off' ? v : `vibration_${v}`)]), features.vibration);
   fill('tapMode', ['fold', 'edit'].map((v) => [v, t(`tapMode_${v}`)]), features.tapMode);
   fill('leafTap', ['edit', 'none'].map((v) => [v, t(`leafTap_${v}`)]), features.leafTap);
   $('leafTap').parentElement.hidden = features.tapMode === 'edit';
@@ -93,6 +94,11 @@ for (const [id, other] of [['plus', 'tapPlaces'], ['tapPlaces', 'plus']]) {
     if (forced) toast(t(`${other}On`), $('options'));
   };
 }
+$('vibration').onchange = () => {
+  features.vibration = $('vibration').value;
+  buzz(); // to feel the chosen strength at once
+  send('settings', { vibration: features.vibration });
+};
 $('treeStyle').onchange = () => send('settings', { treeStyle: $('treeStyle').value });
 for (const id of ['tapMode', 'leafTap', 'slotColor']) $(id).onchange = () => send('settings', { [id]: $(id).value });
 $('chatList').onchange = () => {

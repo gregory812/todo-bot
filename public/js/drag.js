@@ -21,7 +21,7 @@ function drag(e, li, list) {
   ghost.style.removeProperty('--lines'); // copy without the lines
   document.body.append(ghost);
   li.classList.add('drag');
-  tg.HapticFeedback?.impactOccurred('medium');
+  buzz(1);
   click(1200, 0.15); // picked up
 
   const startX = e.clientX;
@@ -57,7 +57,7 @@ function drag(e, li, list) {
     drawTree();
     highlight();
     click(moved ? 1800 : 2100);
-    tg.HapticFeedback?.selectionChanged();
+    buzz(2);
     return moved;
   };
 

@@ -354,7 +354,7 @@ function celebrate(level, box) {
   const r = box.getBoundingClientRect();
   const x = r.left + r.width / 2, y = r.top + r.height / 2;
   if (level === 0) { // fireworks all over the screen
-    tg.HapticFeedback?.notificationOccurred('success');
+    if (features.vibration !== 'off') tg.HapticFeedback?.notificationOccurred('success');
     burst(x, y, 70, 9, { mixed: true, size: 4 });
     for (let i = 0; i < 7; i++) {
       setTimeout(() => {
