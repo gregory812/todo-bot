@@ -206,7 +206,7 @@ for (const [id, sub, atStart] of [['editTask', false, false], ['editFirst', true
     const note = $('editNote').value;
     closeEdit();
     startDraft(task, sub, atStart);
-    if (name && (name !== task.name || note !== (task.note || ''))) send('rename', { id: task.id, name, note });
+    if (name && (name !== task.name || note !== (task.note || ''))) rename(task, name, note);
   };
 }
 async function addAfter(sub, atStart = false, step) {

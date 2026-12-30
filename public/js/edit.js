@@ -88,7 +88,26 @@ function saveEdit() {
   if (!name) return $('editName').focus();
   closeEdit();
   const note = $('editNote').value;
-  if (name !== edited.name || note !== (edited.note || '')) return send('rename', { id: edited.id, name, note });
+  if (name !== edited.name || note !== (edited.note || '')) return rename(edited, name, note);
+}
+// A new name or note. If it could not be saved, the typed text comes back in the editor;
+// while something else is being typed, it is shown under the error message instead.
+async function rename(task, name, note) {
+  if (await send('rename', { id: task.id, name, note })) return true;
+  const shown = !draft && shownTasks.find((x) => x.id === task.id);
+  if (shown) openEdit(shown);
+  if (shown && draft?.editor) {
+    $('editName').value = name;
+    $('editNote').value = note;
+    $('editNote').parentElement.hidden = !note && !shown.note;
+    fitName($('editName'));
+    fitNote($('editNote'));
+    markSave();
+  } else {
+    $('error').textContent += ` «${name}»${note ? ` ${note}` : ''}`;
+    $('error').dataset.keep = '1';
+  }
+  return false;
 }
 // The confirm button of the editor. When a tap on a name folds, an unchanged editor leads with it
 // to all the settings of the task.

@@ -57,7 +57,7 @@ let repeated;
 async function saveFields() {
   const name = $('fullName').value.trim();
   const note = $('fullNote').value;
-  if (name && (name !== repeated.name || note !== (repeated.note || ''))) await send('rename', { id: repeated.id, name, note });
+  if (name && (name !== repeated.name || note !== (repeated.note || ''))) await rename(repeated, name, note);
   const early = +$('early').value;
   if (early !== (repeated.early || 0)) await send('early', { id: repeated.id, early });
 }
