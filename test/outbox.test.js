@@ -65,3 +65,42 @@ test('an advice stays in the database until it is sent', async (t) => {
   await new Promise((resolve) => setTimeout(resolve, 100));
   assert.deepEqual(storage.loadOutbox(), []);
 });
+
+test('a message is tried again after a network error, not after a refusal', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'todo-'));
+  for (const name of ['storage.js', 'tasks.js', 'dates.js', 'src', 'public']) {
+    fs.cpSync(path.join(__dirname, '..', name), path.join(dir, name), { recursive: true });
+  }
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
+  Object.assign(process.env, { BOT_TOKEN: 'x', DATA_KEY: 'a'.repeat(64) });
+  let online = false;
+  const sent = [];
+  const realFetch = global.fetch;
+  global.fetch = async (url, options) => {
+    const { text } = JSON.parse(options.body);
+    if (text === 'refused') return { json: async () => ({ ok: false, error_code: 403, description: 'blocked' }) };
+    if (!online) throw new Error('fetch failed');
+    sent.push(text);
+    return { json: async () => ({ ok: true, result: {} }) };
+  };
+  t.after(() => { global.fetch = realFetch; });
+  const { storage } = require(path.join(dir, 'src', 'users'));
+  const { resend } = require(path.join(dir, 'src', 'outbox'));
+  storage.addOutbox('1', { at: Date.now(), message: { chat_id: '1', text: 'refused' } });
+  storage.addOutbox('2', { at: Date.now(), message: { chat_id: '2', text: 'later' } });
+
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.now() });
+  const run = async (ms) => {
+    for (let passed = 0; passed < ms; passed += 100) {
+      t.mock.timers.tick(100);
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+  };
+  resend(Date.now());
+  await run(2000);
+  assert.deepEqual(storage.loadOutbox().map((i) => i.message.text), ['later']);
+  online = true;
+  await run(62000);
+  assert.deepEqual(sent, ['later']);
+  assert.deepEqual(storage.loadOutbox(), []);
+});

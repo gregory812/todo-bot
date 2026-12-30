@@ -9,7 +9,7 @@ const QUEUED = ['sendMessage', 'sendDocument', 'editMessageText', 'editMessageRe
 async function request(method, options) {
   const r = await fetch(`https://api.telegram.org/bot${TOKEN}/${method}`, { method: 'POST', ...options });
   const json = await r.json();
-  if (!json.ok) throw Object.assign(new Error(json.description), { retryAfter: json.parameters?.retry_after });
+  if (!json.ok) throw Object.assign(new Error(json.description), { code: json.error_code, retryAfter: json.parameters?.retry_after });
   return json.result;
 }
 
