@@ -174,6 +174,7 @@ module.exports = function openStorage(dbFile, keyHex) {
     const users = sql.prepare("SELECT id, data FROM users WHERE data NOT LIKE 'v1:%'").all();
     const days = sql.prepare("SELECT user, day, tasks FROM log WHERE tasks NOT GLOB 'v[12]:*'").all();
     if (!users.length && !days.length) return;
+    const putDay = sql.prepare('INSERT OR REPLACE INTO log (user, day, tasks) VALUES (?, ?, ?)');
     sql.exec('BEGIN');
     for (const u of users) putUser.run(u.id, seal(JSON.parse(u.data), u.id));
     for (const d of days) putDay.run(d.user, d.day, sealPacked(JSON.parse(d.tasks), `${d.user}/${d.day}`));
