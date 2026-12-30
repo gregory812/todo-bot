@@ -1,6 +1,6 @@
 // An action from the Mini App or the chat
 const { applyChange, cleanTips, cleanSettings, copyBlock, moveOf } = require('../tasks');
-const { TIP_COUNT } = require('../public/i18n');
+const { TIP_COUNT, TASK_LIMIT } = require('../public/i18n');
 const { storage, db, save, useZone, today, localTime, prefs, dayAt, atomic } = require('./users');
 const { list, movesUntil, futureTasks, change, remember, view, historyOf } = require('./list');
 const { firstDay, editableIds, pastTasks, checkPast, restoreLog, findStep, otherDay } = require('./days');
@@ -34,6 +34,7 @@ function act(user, data) {
   if (data.action === 'copy' && offset < 0) {
     const tasks = list(user);
     const block = copyBlock(pastTasks(db[user], offset), data.id);
+    if (tasks.length + block.length > TASK_LIMIT) return { ...otherDay(user, offset), full: true };
     if (block.length) {
       const h = historyOf(user);
       h.undo.push({ tasks: JSON.stringify(tasks) });
@@ -145,7 +146,7 @@ function act(user, data) {
     }
   }
   // stay on the day being viewed: the change is already in the real list
-  if (offset) return otherDay(user, offset);
+  if (offset) return { ...otherDay(user, offset), ...(result?.full && { full: true }) };
   return { ...result, ...prefs(db[user]), min: firstDay(user), canUndo: findStep(h.undo) >= 0, canRedo: findStep(h.redo) >= 0 };
 }
 

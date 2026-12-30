@@ -5,6 +5,7 @@
   const TIPS = typeof module !== 'undefined' ? require('./js/tips') : root.TIPS;
   const TIP_COUNT = TIPS.length; // built-in advice: keys tip1, tip2, ...
   const NAME_LIMIT = 500; // the longest name of a task
+  const TASK_LIMIT = 1000; // the most tasks in the list of a user
   const TIP_LIMIT = 500; // the longest list of advice and notes of a user
   const T = {
     locale: ['ru-RU', 'uk-UA', 'en-GB'],
@@ -59,6 +60,8 @@
     tipSoundOption: ['Звук у советов', 'Звук у порад', 'Advice with sound'],
     weeks2: ['2 недели', '2 тижні', '2 weeks'],
     tipsFull: ['Список полон: удалите лишний совет', 'Список повний: видаліть зайву пораду', 'The list is full: delete a tip first'],
+    listFull: ['Список полон: не больше {n} дел. Удалите лишние.', 'Список повний: не більше {n} справ. Видаліть зайві.', 'The list is full: {n} tasks at most. Delete some first.'],
+    notAdded: ['Не добавлено: «{name}»', 'Не додано: «{name}»', 'Not added: “{name}”'],
     reminders: ['Напоминания в чат', 'Нагадування в чат', 'Reminders in the chat'],
     on: ['Вкл', 'Увімк', 'On'],
     vibrationTitle: ['Вибрация', 'Вібрація', 'Vibration'],
@@ -501,7 +504,7 @@ The time zone comes from the device where the app is open. After moving, open th
     const i = LANGS.indexOf(LANGS.includes(lang) ? lang : DEFAULT);
     return (key, vars = {}) => T[key][i].replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m);
   };
-  const api = { LANGS, DEFAULT, TIP_COUNT, TIP_LIMIT, NAME_LIMIT, translator };
+  const api = { LANGS, DEFAULT, TIP_COUNT, TIP_LIMIT, NAME_LIMIT, TASK_LIMIT, translator };
   if (typeof module !== 'undefined') module.exports = api;
   else root.I18N = api;
 })(this);

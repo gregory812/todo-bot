@@ -3,7 +3,7 @@ const crypto = require('crypto');
 const { formatter } = require('../dates');
 const { cleanTips, cleanSettings, cleanPlans, cleanMonthdays, EARLY } = require('../tasks');
 const { TOKEN } = require('./config');
-const { TIP_COUNT, NAME_LIMIT } = require('../public/i18n');
+const { TIP_COUNT, NAME_LIMIT, TASK_LIMIT } = require('../public/i18n');
 const { storage, db, save, useZone, currentZone, today, backupEvery, keepDays, prefs, tipsOf, forgetLog, atomic } = require('./users');
 const { list, historyOf } = require('./list');
 const { tg } = require('./telegram');
@@ -77,6 +77,7 @@ const pending = createExpiringMap(30 * 60 * 1000);
 // (the Mini App puts some of them into HTML)
 function cleanTasks(tasks) {
   if (!Array.isArray(tasks)) throw new Error('not a list');
+  if (tasks.length > TASK_LIMIT) throw new Error('too many tasks');
   const match = (x, re) => (typeof x === 'string' && re.test(x) ? x : undefined);
   const day = (x) => match(x, /^\d{4}-\d{2}-\d{2}$/);
   return tasks.map((t) => {

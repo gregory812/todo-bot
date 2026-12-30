@@ -1,6 +1,7 @@
 // Messages and buttons of the chat
 const { DEFAULT, translator } = require('../public/i18n');
 const { parseTask } = require('../tasks');
+const { TASK_LIMIT } = require('../public/i18n');
 const { db, save, useZone, greet, today, tr } = require('./users');
 const { apply } = require('./actions');
 const { announce } = require('./sync');
@@ -61,8 +62,8 @@ async function handleUpdate(user, q, m) {
       if (!name) await finish(t('forwardGone'));
       else {
         // a long or multiline message is kept whole in the description
-        apply(user, { action: 'add', name, note: lines.length > 1 || name.length > 100 ? source : undefined });
-        await finish(added({ name }));
+        const { full } = apply(user, { action: 'add', name, note: lines.length > 1 || name.length > 100 ? source : undefined });
+        await finish(full ? t('listFull', { n: TASK_LIMIT }) : added({ name }));
       }
     }
     if (q.data === 'restore' || q.data === 'cancel') {
@@ -118,8 +119,8 @@ async function handleUpdate(user, q, m) {
     const task = parseTask(m.text.slice('/add'.length), today());
     if (!task.name) await send(t('addHow'));
     else {
-      apply(user, { action: 'add', ...task }); // the same path as in the Mini App, so it can be undone there
-      await send(added(task), { reply_markup: buttons(t) });
+      const { full } = apply(user, { action: 'add', ...task }); // the same path as in the Mini App, so it can be undone there
+      await send(full ? t('listFull', { n: TASK_LIMIT }) : added(task), { reply_markup: buttons(t) });
     }
   } else if (/^\/find(\s|$)/.test(m.text)) {
     const text = m.text.slice('/find'.length).trim();

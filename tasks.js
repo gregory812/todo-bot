@@ -174,7 +174,7 @@ const CHECK_STYLES = ['classic', 'square', 'blue', 'purple', 'gold', 'outline', 
 // own notes and advice: at most TIP_LIMIT non-empty strings of up to 300 characters
 const cleanTips = (tips) => tips.filter((x) => typeof x === 'string' && x.trim()).slice(0, TIP_LIMIT).map((x) => x.trim().slice(0, 300));
 
-const { LANGS, TIP_LIMIT, NAME_LIMIT } = require('./public/i18n');
+const { LANGS, TIP_LIMIT, NAME_LIMIT, TASK_LIMIT } = require('./public/i18n');
 
 // Advice in the chat: every "every" days, and every "idle" days while the app and the bot are
 // not used (0 = off; hours are parts of a day). Only in the daytime, and none after a month away.
@@ -301,6 +301,7 @@ function applyChange(tasks, { action, id, name, daily, sub, beforeId, parentId, 
   const task = tasks[i];
 
   if (action === 'add' && clean) {
+    if (tasks.length >= TASK_LIMIT) return 'full';
     // the app shows a new task before the answer, so it names it itself
     const free = UUID.test(newId || '') && !tasks.some((t) => t.id === newId);
     const item = { id: free ? newId : crypto.randomUUID(), name: clean, daily: !!daily, done_on: null, level: 0 };
@@ -326,6 +327,7 @@ function applyChange(tasks, { action, id, name, daily, sub, beforeId, parentId, 
     if (clean) task.name = clean;
     if (typeof note === 'string') task.note = note.trim().slice(0, 2000);
     const end = i + size(tasks, i);
+    if (tasks.length + end - i > TASK_LIMIT) return 'full'; // the edits above are kept
     tasks.splice(end, 0, ...tasks.slice(i, end).map((t) => ({ ...t, id: crypto.randomUUID(), done_on: null, done_at: undefined, was: undefined, gone: undefined })));
     return;
   }

@@ -36,9 +36,9 @@ function mergePlans(user) {
 const futureTasks = (u, day) => applyMoves(prune(structuredClone(u.tasks), day), movesUntil(u, day));
 
 function change(user, data, planDate) {
-  applyChange(list(user), data, today(), planDate, localTime());
+  const full = applyChange(list(user), data, today(), planDate, localTime()) === 'full';
   save(user);
-  return view(user);
+  return { ...view(user), ...(full && { full }) };
 }
 
 function remember(user) {

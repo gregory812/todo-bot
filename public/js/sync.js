@@ -78,6 +78,12 @@ async function post(action, extra, asked, drawAfter, change) {
     const data = await r.json();
     await drawAfter;
     settle();
+    if (data.full) { // the list has no room: the message and the typed name stay until tapped
+      const full = [t('listFull', { n: I18N.TASK_LIMIT }), change?.name && t('notAdded', { name: change.name })].filter(Boolean).join(' ');
+      const shown = $('error').dataset.keep ? $('error').textContent : '';
+      if (!shown.includes(full)) $('error').textContent = `${shown} ${full}`.trim();
+      $('error').dataset.keep = '1';
+    }
     if (draft && !data.same) {
       held = data; // drawn when the new row is closed
     } else if (!dragging && !data.same && !(action === 'toggle' && sending > 1)) { // the last answer draws several checks
