@@ -10,11 +10,34 @@ Home page: https://gregory812.github.io/todo-bot/
 
 A personal to-do list in Telegram: a Mini App plus chat commands. Plain Node.js, no npm dependencies, interface in English, Russian and Ukrainian.
 
-<p>
-  <img src="docs/list-en.png" width="250" alt="Task list">
-  <img src="docs/task-en.png" width="250" alt="Task window">
-  <img src="docs/settings-en.png" width="250" alt="Settings">
-</p>
+<table>
+  <tr>
+    <td width="25%" valign="top"><img src="docs/check-en.gif" alt="A finished task gets fireworks; the bigger the task, the bigger the show."><br><sub>A finished task gets fireworks; the bigger the task, the bigger the show.</sub></td>
+    <td width="25%" valign="top"><img src="docs/drag-en.gif" alt="Drag a task and rest it on another to make it a subtask."><br><sub>Drag a task and rest it on another to make it a subtask.</sub></td>
+    <td width="25%" valign="top"><img src="docs/fold-en.gif" alt="A tap on a name folds and unfolds its subtasks."><br><sub>A tap on a name folds and unfolds its subtasks.</sub></td>
+    <td width="25%" valign="top"><img src="docs/days-en.gif" alt="Tap the date to open any day from the calendar."><br><sub>Tap the date to open any day from the calendar.</sub></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="25%" valign="top"><img src="docs/list-en.png" alt="The list: subtasks, times and repeating tasks."><br><sub>The list: subtasks, times and repeating tasks.</sub></td>
+    <td width="25%" valign="top"><img src="docs/dark-en.png" alt="The dark theme."><br><sub>The dark theme.</sub></td>
+    <td width="25%" valign="top"><img src="docs/places-en.png" alt="“+” shows where a new task can go, coloured by level."><br><sub>“+” shows where a new task can go, coloured by level.</sub></td>
+    <td width="25%" valign="top"><img src="docs/task-en.png" alt="A task opens right in the list, with its description."><br><sub>A task opens right in the list, with its description.</sub></td>
+  </tr>
+  <tr>
+    <td width="25%" valign="top"><img src="docs/repeat-en.png" alt="Repeats, date, time and advance reminders."><br><sub>Repeats, date, time and advance reminders.</sub></td>
+    <td width="25%" valign="top"><img src="docs/calendar-en.png" alt="The calendar shows how much was done each day."><br><sub>The calendar shows how much was done each day.</sub></td>
+    <td width="25%" valign="top"><img src="docs/search-en.png" alt="Search over the list and the history."><br><sub>Search over the list and the history.</sub></td>
+    <td width="25%" valign="top"><img src="docs/stats-en.png" alt="Statistics: streaks and activity."><br><sub>Statistics: streaks and activity.</sub></td>
+  </tr>
+  <tr>
+    <td width="25%" valign="top"><img src="docs/tips-en.png" alt="Advice and your own notes."><br><sub>Advice and your own notes.</sub></td>
+    <td width="25%" valign="top"><img src="docs/settings-en.png" alt="The look and behaviour are set up to taste."><br><sub>The look and behaviour are set up to taste.</sub></td>
+    <td width="25%" valign="top"><img src="docs/checks-en.png" alt="36 checkbox styles."><br><sub>36 checkbox styles.</sub></td>
+  </tr>
+</table>
 
 ### Features
 
@@ -114,11 +137,34 @@ The database is encrypted with AES-256-GCM, but whoever runs the server can read
 
 Личный список дел в Telegram: Mini App и команды в чате. Чистый Node.js без npm-зависимостей, интерфейс на русском, украинском и английском.
 
-<p>
-  <img src="docs/list-ru.png" width="250" alt="Список дел">
-  <img src="docs/task-ru.png" width="250" alt="Окно задачи">
-  <img src="docs/settings-ru.png" width="250" alt="Настройки">
-</p>
+<table>
+  <tr>
+    <td width="25%" valign="top"><img src="docs/check-ru.gif" alt="Выполненное дело встречает салют: чем крупнее дело, тем ярче."><br><sub>Выполненное дело встречает салют: чем крупнее дело, тем ярче.</sub></td>
+    <td width="25%" valign="top"><img src="docs/drag-ru.gif" alt="Перетащите дело и задержите над другим, чтобы сделать подзадачей."><br><sub>Перетащите дело и задержите над другим, чтобы сделать подзадачей.</sub></td>
+    <td width="25%" valign="top"><img src="docs/fold-ru.gif" alt="Нажатие на название сворачивает и раскрывает подзадачи."><br><sub>Нажатие на название сворачивает и раскрывает подзадачи.</sub></td>
+    <td width="25%" valign="top"><img src="docs/days-ru.gif" alt="Нажмите на дату и откройте любой день из календаря."><br><sub>Нажмите на дату и откройте любой день из календаря.</sub></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="25%" valign="top"><img src="docs/list-ru.png" alt="Список: подзадачи, время и повторяющиеся дела."><br><sub>Список: подзадачи, время и повторяющиеся дела.</sub></td>
+    <td width="25%" valign="top"><img src="docs/dark-ru.png" alt="Тёмная тема."><br><sub>Тёмная тема.</sub></td>
+    <td width="25%" valign="top"><img src="docs/places-ru.png" alt="«+» показывает, куда поставить новое дело; уровни различаются цветом."><br><sub>«+» показывает, куда поставить новое дело; уровни различаются цветом.</sub></td>
+    <td width="25%" valign="top"><img src="docs/task-ru.png" alt="Дело открывается прямо в списке, вместе с описанием."><br><sub>Дело открывается прямо в списке, вместе с описанием.</sub></td>
+  </tr>
+  <tr>
+    <td width="25%" valign="top"><img src="docs/repeat-ru.png" alt="Повторы, дата, время и напоминание заранее."><br><sub>Повторы, дата, время и напоминание заранее.</sub></td>
+    <td width="25%" valign="top"><img src="docs/calendar-ru.png" alt="Календарь показывает, сколько сделано за каждый день."><br><sub>Календарь показывает, сколько сделано за каждый день.</sub></td>
+    <td width="25%" valign="top"><img src="docs/search-ru.png" alt="Поиск по списку и истории."><br><sub>Поиск по списку и истории.</sub></td>
+    <td width="25%" valign="top"><img src="docs/stats-ru.png" alt="Статистика: серии дней и активность."><br><sub>Статистика: серии дней и активность.</sub></td>
+  </tr>
+  <tr>
+    <td width="25%" valign="top"><img src="docs/tips-ru.png" alt="Советы и ваши заметки."><br><sub>Советы и ваши заметки.</sub></td>
+    <td width="25%" valign="top"><img src="docs/settings-ru.png" alt="Вид и поведение настраиваются под себя."><br><sub>Вид и поведение настраиваются под себя.</sub></td>
+    <td width="25%" valign="top"><img src="docs/checks-ru.png" alt="36 стилей галочки."><br><sub>36 стилей галочки.</sub></td>
+  </tr>
+</table>
 
 ### Возможности
 

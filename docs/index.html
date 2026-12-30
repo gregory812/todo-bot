@@ -8,7 +8,7 @@
 <style>
 :root{color-scheme:light dark;--bg:#fff;--text:#17212b;--mute:#66727d;--line:#dde3e8;--green:#1f9d55;--blue:#1c6fae}
 @media (prefers-color-scheme:dark){:root{--bg:#17212b;--text:#eef2f5;--mute:#9aa8b4;--line:#31404d}}
-body{max-width:640px;margin:0 auto;padding:16px 20px 48px;background:var(--bg);color:var(--text);font:17px/1.5 system-ui,sans-serif}
+body{max-width:760px;margin:0 auto;padding:16px 20px 48px;background:var(--bg);color:var(--text);font:17px/1.5 system-ui,sans-serif}
 nav{text-align:right}
 nav button{font:inherit;background:none;border:1px solid var(--line);border-radius:8px;color:inherit;padding:4px 10px;cursor:pointer}
 nav button[aria-pressed=true]{border-color:var(--green);color:var(--green)}
@@ -17,8 +17,11 @@ h1{font-size:34px;line-height:1.15;margin:32px 0 12px}
 ul{list-style:none;padding:0;margin:32px 0}
 li{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
 li::before{content:"✓";flex:none;width:24px;height:24px;border-radius:50%;background:var(--green);color:#fff;text-align:center;line-height:24px;font-size:14px}
-figure{display:flex;gap:12px;margin:32px 0}
-img{width:50%;height:auto;align-self:flex-start;border:1px solid var(--line);border-radius:12px}
+h2{font-size:24px;margin:40px 0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:24px 16px}
+figure{margin:0}
+img{display:block;width:100%;height:auto;aspect-ratio:9/16;border:1px solid var(--line);border-radius:12px}
+figcaption{color:var(--mute);font-size:15px;line-height:1.35;margin-top:8px}
 footer{color:var(--mute);font-size:14px}
 footer a{color:inherit}
 </style>
@@ -30,30 +33,63 @@ footer a{color:inherit}
 <p data-t="lead"></p>
 <a class="open" href="https://t.me/AgendaMyBot" data-t="open"></a>
 <ul id="features"></ul>
-<figure><img id="shot1" src="list-en.png" alt=""><img id="shot2" src="task-en.png" alt=""></figure>
+<h2 data-t="motion"></h2>
+<div class="grid" id="gifs"></div>
+<h2 data-t="screens"></h2>
+<div class="grid" id="shots"></div>
 </main>
 <footer><p data-t="privacy"></p><a href="https://github.com/gregory812/todo-bot">GitHub</a></footer>
 <script>
 const TEXT = {
   en: { title: 'Your to-do list, right in Telegram', lead: 'A Mini App and chat commands, with nothing extra to install.', open: 'Open in Telegram',
+    motion: 'In motion', screens: 'Screens',
     features: ['Subtasks, descriptions, drag and drop, undo and redo', 'Repeating tasks, dates, times and chat reminders', 'Calendar, past days and planning ahead', 'Backups to the chat and restore from a file', 'Sync between your devices'],
     privacy: 'The database is encrypted, but whoever runs the server can read the data, and backup files are not encrypted. Do not use the bot for sensitive information.' },
   ru: { title: 'Список дел прямо в Telegram', lead: 'Мини-приложение и команды в чате, ничего отдельно устанавливать не нужно.', open: 'Открыть в Telegram',
+    motion: 'В движении', screens: 'Экраны',
     features: ['Подзадачи, описания, перетаскивание, отмена и повтор действий', 'Повторяющиеся дела, даты, время и напоминания в чат', 'Календарь, история и планирование будущих дней', 'Бэкапы в чат и восстановление из файла', 'Синхронизация между устройствами'],
     privacy: 'База зашифрована, но владелец сервера может прочитать данные, а файлы бэкапа не зашифрованы. Не храните в боте чувствительную информацию.' },
   uk: { title: 'Список справ прямо в Telegram', lead: 'Мінізастосунок і команди в чаті, нічого окремо встановлювати не потрібно.', open: 'Відкрити в Telegram',
+    motion: 'У русі', screens: 'Екрани',
     features: ['Підзавдання, описи, перетягування, скасування та повернення дій', 'Повторювані справи, дати, час і нагадування в чат', 'Календар, історія та планування майбутніх днів', 'Резервні копії в чат і відновлення з файлу', 'Синхронізація між пристроями'],
     privacy: 'База зашифрована, але власник сервера може прочитати дані, а файли резервних копій не зашифровані. Не зберігайте в боті чутливу інформацію.' },
 };
+// captions of the animations and screenshots, in the order of the page
+const GIFS = {
+  check: {"en": "A finished task gets fireworks; the bigger the task, the bigger the show.", "ru": "Выполненное дело встречает салют: чем крупнее дело, тем ярче.", "uk": "Виконану справу зустрічає салют: що більша справа, то яскравіше."},
+  drag: {"en": "Drag a task and rest it on another to make it a subtask.", "ru": "Перетащите дело и задержите над другим, чтобы сделать подзадачей.", "uk": "Перетягніть справу й затримайте над іншою, щоб зробити підзавданням."},
+  fold: {"en": "A tap on a name folds and unfolds its subtasks.", "ru": "Нажатие на название сворачивает и раскрывает подзадачи.", "uk": "Натискання на назву згортає й розгортає підзавдання."},
+  days: {"en": "Tap the date to open any day from the calendar.", "ru": "Нажмите на дату и откройте любой день из календаря.", "uk": "Натисніть на дату й відкрийте будь-який день із календаря."},
+};
+const SHOTS = {
+  list: {"en": "The list: subtasks, times and repeating tasks.", "ru": "Список: подзадачи, время и повторяющиеся дела.", "uk": "Список: підзавдання, час і повторювані справи."},
+  dark: {"en": "The dark theme.", "ru": "Тёмная тема.", "uk": "Темна тема."},
+  places: {"en": "“+” shows where a new task can go, coloured by level.", "ru": "«+» показывает, куда поставить новое дело; уровни различаются цветом.", "uk": "«+» показує, куди поставити нову справу; рівні різняться кольором."},
+  task: {"en": "A task opens right in the list, with its description.", "ru": "Дело открывается прямо в списке, вместе с описанием.", "uk": "Справа відкривається прямо в списку, разом з описом."},
+  repeat: {"en": "Repeats, date, time and advance reminders.", "ru": "Повторы, дата, время и напоминание заранее.", "uk": "Повтори, дата, час і нагадування заздалегідь."},
+  calendar: {"en": "The calendar shows how much was done each day.", "ru": "Календарь показывает, сколько сделано за каждый день.", "uk": "Календар показує, скільки зроблено за кожен день."},
+  search: {"en": "Search over the list and the history.", "ru": "Поиск по списку и истории.", "uk": "Пошук по списку та історії."},
+  stats: {"en": "Statistics: streaks and activity.", "ru": "Статистика: серии дней и активность.", "uk": "Статистика: серії днів і активність."},
+  tips: {"en": "Advice and your own notes.", "ru": "Советы и ваши заметки.", "uk": "Поради та ваші нотатки."},
+  settings: {"en": "The look and behaviour are set up to taste.", "ru": "Вид и поведение настраиваются под себя.", "uk": "Вигляд і поведінка налаштовуються під себе."},
+  checks: {"en": "36 checkbox styles.", "ru": "36 стилей галочки.", "uk": "36 стилів галочки."},
+};
+function figures(id, list, lang, file) {
+  document.getElementById(id).replaceChildren(...Object.entries(list).map(([name, caption]) => {
+    const figure = document.createElement('figure');
+    const img = Object.assign(document.createElement('img'), { src: file(name), alt: caption[lang], loading: 'lazy', width: 360, height: 640 });
+    figure.append(img, Object.assign(document.createElement('figcaption'), { textContent: caption[lang] }));
+    return figure;
+  }));
+}
 function show(lang) {
   const t = TEXT[lang];
   document.documentElement.lang = lang;
   for (const node of document.querySelectorAll('[data-t]')) node.textContent = t[node.dataset.t];
   document.getElementById('features').replaceChildren(...t.features.map((text) => Object.assign(document.createElement('li'), { textContent: text })));
-  // the screenshots exist in Russian and English only
-  const shots = lang === 'ru' ? 'ru' : 'en';
-  document.getElementById('shot1').src = `list-${shots}.png`;
-  document.getElementById('shot2').src = `task-${shots}.png`;
+  // the animations are recorded in Russian and English only
+  figures('gifs', GIFS, lang, (name) => `${name}-${lang === 'ru' ? 'ru' : 'en'}.gif`);
+  figures('shots', SHOTS, lang, (name) => `${name}-${lang}.png`);
   for (const button of document.querySelectorAll('[data-set]')) button.ariaPressed = button.dataset.set === lang;
 }
 for (const button of document.querySelectorAll('[data-set]')) button.onclick = () => show(button.dataset.set);
