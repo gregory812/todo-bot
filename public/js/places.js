@@ -31,6 +31,11 @@ function keepStill(row, change) {
   if (moved > 0) document.body.style.minHeight = scrollY + moved + innerHeight + 'px';
   scrollBy(0, moved);
 }
+// the room added above goes away as the page is scrolled back, so the list cannot be scrolled off the screen
+addEventListener('scroll', () => {
+  const need = scrollY + innerHeight;
+  if (parseFloat(document.body.style.minHeight) > need) document.body.style.minHeight = need + 'px';
+}, { passive: true });
 // the task in the middle of the screen, where the tree is usually worked on
 function middleRow() {
   const top = document.querySelector('.head').getBoundingClientRect().bottom;

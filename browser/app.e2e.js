@@ -1008,3 +1008,15 @@ test('the settings are in sections that fold, on and off are switches', async ()
   assert.ok(width > height, 'not a switch');
   await page.locator('#optionsClose').tap();
 });
+
+test('the room added to keep a row still goes away on scrolling back', async () => {
+  for (let i = 1; i <= 25; i++) await page.evaluate((name) => send('add', { name }), `Item ${i}`);
+  await page.locator('#add').tap(); // all the places are shown: the page is much longer
+  await page.evaluate(() => scrollTo(0, 1e6));
+  await page.locator('#add').tap();
+  const bottom = () => page.evaluate(() => Math.round($('list').getBoundingClientRect().bottom));
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.waitForFunction(() => parseFloat(document.body.style.minHeight) <= innerHeight);
+  await page.evaluate(() => scrollTo(0, 1e6));
+  assert.ok(await bottom() > 400, 'the end of the list stays on the screen');
+});
