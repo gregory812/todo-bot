@@ -14,6 +14,12 @@ function drag(e, li, list) {
   ghost.classList.add('ghost');
   ghost.dataset.check = checkStyle; // the copy is outside the list
   ghost.classList.remove('next');
+  // the mascot may be hiding the name or drawing a wall behind it right now: the copy shows it plainly
+  const name = ghost.querySelector('.name');
+  if (name) {
+    name.style.color = name.style.textDecorationColor = '';
+    name.classList.remove('wall', 'glass', 'behind');
+  }
   ghost.style.paddingLeft = li.dataset.level * 22 + 8 + 'px'; // same as in the list, and never changes afterwards
   Object.assign(ghost.style, {
     left: rect.left - 8 + 'px', top: rect.top + 'px', width: rect.width + 16 + 'px',

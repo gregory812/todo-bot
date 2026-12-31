@@ -1020,3 +1020,16 @@ test('the room added to keep a row still goes away on scrolling back', async () 
   await page.evaluate(() => scrollTo(0, 1e6));
   assert.ok(await bottom() > 400, 'the end of the list stays on the screen');
 });
+
+test('the dragged copy of a row shows the name hidden by the mascot', async () => {
+  await page.evaluate(() => {
+    const name = document.querySelector('#list li[data-id] .name');
+    name.style.color = name.style.textDecorationColor = 'transparent'; // as during the show
+    name.classList.add('wall');
+    drag({ preventDefault() {}, clientX: 100, clientY: name.getBoundingClientRect().top }, name.closest('li'), $('list'));
+  });
+  const name = page.locator('li.ghost .name');
+  assert.notEqual(await name.evaluate((x) => getComputedStyle(x).color), 'rgba(0, 0, 0, 0)');
+  assert.equal(await name.evaluate((x) => x.classList.contains('wall')), false);
+  await page.evaluate(() => dispatchEvent(new PointerEvent('pointerup')));
+});
