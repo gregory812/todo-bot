@@ -247,6 +247,9 @@ function cleanSettings(data) {
   return out;
 }
 
+// how many levels of subtasks a task with its subtasks has
+const depth = (block) => Math.max(...block.map((t) => t.level)) - block[0].level;
+
 // Rearranging on a future day does not touch today's list. Each move is kept as "where the
 // task has to be": its parents and its neighbours, the closest first. So it still fits
 // after the list has changed in the meantime.
@@ -271,7 +274,8 @@ function applyMoves(tasks, moves) {
     if (i < 0) continue;
     const block = tasks.splice(i, size(tasks, i));
     const find = (id) => tasks.findIndex((t) => t.id === id);
-    const p = move.parents.map(find).find((k) => k >= 0) ?? -1;
+    const deepest = 3 - depth(block);
+    const p = move.parents.map(find).find((k) => k >= 0 && tasks[k].level < deepest) ?? -1;
     const level = p < 0 ? 0 : Math.min(tasks[p].level + 1, 3);
     const end = p < 0 ? tasks.length : p + size(tasks, p);
     const sibling = (ids) => ids.map(find).find((k) => k > p && k < end && tasks[k].level === level);
@@ -366,6 +370,7 @@ function applyChange(tasks, { action, id, name, daily, sub, beforeId, parentId, 
     }
     if (action === 'place') {
       const block = tasks.splice(i, size(tasks, i));
+      const deepest = 3 - depth(block); // the subtasks keep their levels
       const p = tasks.findIndex((t) => t.id === parentId);
       let j, level;
       if (p >= 0) { // dropped onto a task: becomes its last subtask
@@ -377,6 +382,10 @@ function applyChange(tasks, { action, id, name, daily, sub, beforeId, parentId, 
         const min = tasks[j]?.level || 0;
         const max = j ? Math.min(tasks[j - 1].level + 1, 3) : 0;
         level = Math.max(min, Math.min(Number(wanted) || 0, max));
+      }
+      if (level > deepest) { // too deep: higher up, after the rows that are deeper still
+        level = Math.max(deepest, 0);
+        while (tasks[j]?.level > level) j++;
       }
       const delta = level - task.level;
       for (const t of block) t.level = Math.min(t.level + delta, 3);

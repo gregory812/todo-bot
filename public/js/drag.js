@@ -7,7 +7,10 @@ function drag(e, li, list) {
   const shift = e.clientY - li.getBoundingClientRect().top;
   // the page keeps its length: at the end of the list it would shrink and move the row from under the finger
   document.body.style.minHeight = scrollY + innerHeight + 'px';
-  // subtasks travel with the task
+  // subtasks travel with the task and keep their levels, so it cannot go deeper than they allow
+  const from = shownTasks.findIndex((x) => x.id === li.dataset.id);
+  const branch = from < 0 ? [] : shownTasks.slice(from, branchEnd(shownTasks, from));
+  const deepest = 3 - Math.max(0, ...branch.map((x) => x.level - branch[0].level));
   while (li.nextElementSibling && +li.nextElementSibling.dataset.level > +li.dataset.level) {
     li.nextElementSibling.remove();
   }
@@ -61,6 +64,8 @@ function drag(e, li, list) {
 
   const place = (next, level) => {
     while (next && next !== li && next.classList.contains('folded')) next = next.nextElementSibling;
+    level = Math.min(level, deepest);
+    while (next && (next === li || +next.dataset.level > level)) next = next.nextElementSibling;
     const moved = li.nextElementSibling !== next;
     if (!moved && level === +li.dataset.level) return false;
     if (moved) list.insertBefore(li, next);
@@ -127,7 +132,7 @@ function drag(e, li, list) {
     });
     const r = over?.getBoundingClientRect();
     const part = r ? (ev.clientY - r.top) / r.height : 0;
-    const middle = zone === 2 && over && over !== li && part > 0.25 && part < 0.75 && +over.dataset.level < 3;
+    const middle = zone === 2 && over && over !== li && part > 0.25 && part < 0.75 && +over.dataset.level < deepest;
     if (middle) rest(over, ev); else stopDwell();
     const locked = lockY !== null && Math.abs(ev.clientY - lockY) < 14;
     if (!locked && zone < 2) { // fixed level: 0 in the first zone, 1 in the second

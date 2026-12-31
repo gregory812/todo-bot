@@ -1138,3 +1138,25 @@ test('a task with subtasks taken at the end of the list stays under the finger',
   });
   assert.ok(got < 5, `the copy is ${got}px away`);
 });
+
+test('a dragged task with subtasks does not go to the last level', async () => {
+  const level = await page.evaluate(async () => {
+    const add = async (data) => { await send('add', data); };
+    await add({ name: 'Deep 0', atStart: true });
+    const id = (name) => shownTasks.find((x) => x.name === name).id;
+    await add({ name: 'Deep 1', id: id('Deep 0'), sub: true });
+    await add({ name: 'Deep 2', id: id('Deep 1'), sub: true });
+    await add({ name: 'Carried', atStart: true });
+    await add({ name: 'Carried sub', id: id('Carried'), sub: true });
+    scrollTo(0, 0);
+    const box = (name) => $('list').querySelector(`li[data-id="${id(name)}"]`).getBoundingClientRect();
+    const li = $('list').querySelector(`li[data-id="${id('Carried')}"]`);
+    drag({ preventDefault() {}, clientX: 100, clientY: box('Carried').top + 5 }, li, $('list'));
+    // to the far right under the deepest row
+    dispatchEvent(new PointerEvent('pointermove', { clientX: 370, clientY: box('Deep 2').bottom - 3 }));
+    const result = +li.dataset.level;
+    dispatchEvent(new PointerEvent('pointerup'));
+    return result;
+  });
+  assert.equal(level, 2);
+});

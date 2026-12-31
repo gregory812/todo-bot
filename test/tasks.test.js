@@ -349,3 +349,10 @@ test('a task added inside a postponed task is postponed, next to a subtask too',
   run(own, { action: 'add', name: 'next to it', id: 's' });
   assert.ok(!own[2].deferred);
 });
+
+test('place: a task with subtasks does not go so deep that they lose their levels', () => {
+  const list = () => [task('a'), task('b', 1), task('c', 2), task('d'), task('e', 1)];
+  assert.equal(shape(run(list(), { action: 'place', id: 'd', parentId: 'b' })), 'a:0 b:1 c:2 d:2 e:3');
+  assert.equal(shape(run(list(), { action: 'place', id: 'd', parentId: 'c' })), 'a:0 b:1 c:2 d:2 e:3');
+  assert.equal(shape(run(list(), { action: 'place', id: 'd', beforeId: 'c', level: 3 })), 'a:0 b:1 d:2 e:3 c:2');
+});
