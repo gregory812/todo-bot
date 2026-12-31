@@ -1085,3 +1085,12 @@ test('in a chain the typed task stays where it was typed, the next row comes aft
   await page.evaluate(() => send('settings', { chain: false }));
   await page.emulateMedia({ reducedMotion: 'reduce' });
 });
+
+test('the buttons of the task settings stand off the bottom edge like off the sides', async () => {
+  await page.evaluate(() => openRepeat(shownTasks[0]));
+  const { gap, side } = await page.evaluate(() => {
+    const box = $('repeat').getBoundingClientRect(), button = $('repeatClose').getBoundingClientRect();
+    return { gap: box.bottom - button.bottom, side: box.right - button.right };
+  });
+  assert.ok(Math.abs(gap - side) < 2, `${gap} below, ${side} at the side`);
+});

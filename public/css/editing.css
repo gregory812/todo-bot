@@ -45,7 +45,7 @@ html{scroll-padding-top:56px}
 #edit .tools>#musicFind{border:1px solid var(--line);color:var(--accent)}
 #edit .tools>#editRemove{height:40px}
 #repeat{padding-bottom:0}
-#repeat .row:last-child{position:sticky;bottom:0;z-index:1;background:inherit;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+#repeat .row.confirm{position:sticky;bottom:0;z-index:1;background:inherit;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 #repeat:focus{outline:none}
 #list.view:not(.future) li>.name{pointer-events:auto}
 /* editing in the tree */
