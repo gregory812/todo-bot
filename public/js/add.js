@@ -54,9 +54,12 @@ function addChange({ name, sub, atStart, id }, newId) {
       if (tasks.some((x) => x.id === newId)) return tasks;
       const i = tasks.findIndex((x) => x.id === id);
       const parent = tasks[i];
-      const item = { id: newId, name, daily: false, done: false, date, editable: offset > 0, deferred: !!(sub && parent?.deferred),
+      const item = { id: newId, name, daily: false, done: false, date, editable: offset > 0,
         level: parent ? Math.min(parent.level + (sub ? 1 : 0), 3) : 0 };
       const at = !parent ? (atStart ? 0 : tasks.length) : sub && atStart ? i + 1 : branchEnd(tasks, i);
+      // as on the server: inside a postponed task the new one is postponed too
+      const above = tasks.slice(0, at).reverse().find((x) => x.level < item.level);
+      item.deferred = !!above?.deferred;
       return [...tasks.slice(0, at), item, ...tasks.slice(at)];
     },
     revert: (tasks) => tasks.filter((x) => x.id !== newId),

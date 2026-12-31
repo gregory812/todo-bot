@@ -314,12 +314,17 @@ function applyChange(tasks, { action, id, name, daily, sub, beforeId, parentId, 
       else tasks.push(item);
     } else if (sub) {
       item.level = Math.min(task.level + 1, 3);
-      item.deferred = !!task.deferred; // a subtask of a postponed task is postponed too
       tasks.splice(atStart ? i + 1 : i + size(tasks, i), 0, item);
     } else {
       // task of the same level: after the selected one and all its subtasks
       item.level = task.level;
       tasks.splice(i + size(tasks, i), 0, item);
+    }
+    // inside a postponed task the new one is postponed too, however it was added
+    for (let j = tasks.indexOf(item) - 1; j >= 0; j--) {
+      if (tasks[j].level >= item.level) continue;
+      if (tasks[j].deferred) item.deferred = true;
+      break;
     }
   }
   if (action === 'duplicate' && task) {

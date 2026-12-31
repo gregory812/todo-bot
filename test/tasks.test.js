@@ -338,3 +338,14 @@ test('markStats: done marks by hour, and the repeating tasks done most often', (
   assert.strictEqual(hours.reduce((x, y) => x + y), 4); // a mark set later has no time
   assert.deepStrictEqual(habits, [{ name: 'a2026-02-02', count: 2 }, { name: 'b2026-02-01', count: 1 }]);
 });
+
+test('a task added inside a postponed task is postponed, next to a subtask too', () => {
+  const list = [task('p', 0, { deferred: true }), task('s', 1, { deferred: true })];
+  run(list, { action: 'add', name: 'next to it', id: 's' });
+  run(list, { action: 'add', name: 'under it', id: 's', sub: true });
+  run(list, { action: 'add', name: 'outside', id: 'p' });
+  assert.deepStrictEqual(list.map((t) => !!t.deferred), [true, true, true, true, false]);
+  const own = [task('p'), task('s', 1, { deferred: true })]; // only the subtask is postponed
+  run(own, { action: 'add', name: 'next to it', id: 's' });
+  assert.ok(!own[2].deferred);
+});

@@ -1033,3 +1033,11 @@ test('the dragged copy of a row shows the name hidden by the mascot', async () =
   assert.equal(await name.evaluate((x) => x.classList.contains('wall')), false);
   await page.evaluate(() => dispatchEvent(new PointerEvent('pointerup')));
 });
+
+test('a task added next to a paused subtask looks paused before the answer', async () => {
+  const paused = await page.evaluate(() => {
+    const tasks = [{ id: 'p', level: 0, deferred: true }, { id: 's', level: 1, deferred: true }];
+    return addChange({ name: 'x', id: 's' }, 'new').apply(tasks).map((x) => x.deferred);
+  });
+  assert.deepEqual(paused, [true, true, true]);
+});
