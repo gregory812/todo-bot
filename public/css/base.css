@@ -311,7 +311,7 @@ li button.fold{min-width:28px;white-space:nowrap}
 /* Telegram sometimes reports a zero or tiny viewport height: the windows must not shrink to a strip */
 #options{margin:auto;max-height:min(96dvh,max(60dvh,calc(var(--tg-viewport-stable-height,100dvh) - 16px)));overflow-y:auto;padding-bottom:0}
 /* the buttons stay at the bottom while the settings scroll */
-#options .row{position:sticky;bottom:0;z-index:1;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));background:inherit}
+#options .row{position:sticky;bottom:0;z-index:1;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));background:inherit}
 
 /* swipes on the top panel switch the days; a tap on the date opens the calendar */
 .head{touch-action:pan-y;user-select:none;-webkit-user-select:none;min-height:44px}
