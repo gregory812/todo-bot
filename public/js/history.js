@@ -134,7 +134,7 @@ function replay(data) {
         { transform: `translate(${x}px, ${y}px) ${lifted}`, boxShadow: shadow, opacity: 0.65, offset: 0.2 },
         { transform: `translate(0, 0) ${lifted}`, boxShadow: shadow, opacity: 0.65, offset: 0.8 },
         { transform: 'none', boxShadow: 'none' },
-      ], { ...time, duration: 700 }).onfinish = () => { now.node.style.zIndex = ''; };
+      ], { ...time, duration: 700 }).onfinish = () => { now.node.style.position = now.node.style.zIndex = ''; };
     } else if (y) {
       now.node.animate([{ transform: `translateY(${y}px)` }, { transform: 'none' }], time);
     }

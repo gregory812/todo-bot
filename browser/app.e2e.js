@@ -1094,3 +1094,29 @@ test('the buttons of the task settings stand off the bottom edge like off the si
   });
   assert.ok(Math.abs(gap - side) < 2, `${gap} below, ${side} at the side`);
 });
+
+test('after undo the dragged copy of the moved task stays under the finger', async () => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const id = await page.evaluate(async () => {
+    const rows = [...$('list').querySelectorAll('li[data-id]')];
+    const last = rows.at(-1).dataset.id;
+    moveTask(last, rows[0].dataset.id, 0);
+    return last;
+  });
+  const row = page.locator(`#list li[data-id="${id}"]`);
+  const flown = () => row.evaluate((x) => Promise.all(x.getAnimations().map((a) => a.finished)));
+  await page.waitForTimeout(1500);
+  await page.locator('#undo').tap();
+  await page.waitForFunction((x) => document.querySelector(`#list li[data-id="${x}"]`).style.position, id);
+  const position = () => row.evaluate((x) => {
+    drag({ preventDefault() {}, clientX: 100, clientY: x.getBoundingClientRect().top + 5 }, x, $('list'));
+    const result = getComputedStyle(document.querySelector('li.ghost')).position;
+    dispatchEvent(new PointerEvent('pointerup'));
+    return result;
+  });
+  assert.equal(await position(), 'fixed'); // while the row is still flying
+  await page.waitForTimeout(1500);
+  await flown();
+  assert.equal(await position(), 'fixed');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+});

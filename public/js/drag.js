@@ -14,6 +14,8 @@ function drag(e, li, list) {
   ghost.classList.add('ghost');
   ghost.dataset.check = checkStyle; // the copy is outside the list
   ghost.classList.remove('next');
+  // a row that is still flying after undo is positioned by its own style: the copy must follow the finger
+  ghost.style.position = ghost.style.zIndex = '';
   // the mascot may be hiding the name or drawing a wall behind it right now: the copy shows it plainly
   const name = ghost.querySelector('.name');
   if (name) {
