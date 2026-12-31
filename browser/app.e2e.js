@@ -1120,3 +1120,21 @@ test('after undo the dragged copy of the moved task stays under the finger', asy
   assert.equal(await position(), 'fixed');
   await page.emulateMedia({ reducedMotion: 'reduce' });
 });
+
+test('a task with subtasks taken at the end of the list stays under the finger', async () => {
+  const got = await page.evaluate(async () => {
+    await send('add', { name: 'Tail parent' });
+    const id = shownTasks.at(-1).id;
+    for (let i = 1; i <= 8; i++) await send('add', { name: `Tail ${i}`, id, sub: true });
+    for (let i = 1; i <= 12; i++) await send('add', { name: `Above ${i}`, atStart: true });
+    scrollTo(0, 1e6);
+    const li = $('list').querySelector(`li[data-id="${id}"]`);
+    const y = li.getBoundingClientRect().top + 10;
+    drag({ preventDefault() {}, clientX: 100, clientY: y }, li, $('list'));
+    dispatchEvent(new PointerEvent('pointermove', { clientX: 100, clientY: y }));
+    const top = parseFloat(document.querySelector('li.ghost').style.top); // without the tilt of the copy
+    dispatchEvent(new PointerEvent('pointerup'));
+    return Math.abs(y - 10 - top);
+  });
+  assert.ok(got < 5, `the copy is ${got}px away`);
+});

@@ -3,13 +3,16 @@ function drag(e, li, list) {
   e.preventDefault();
   if (dragging) return;
   dragging = true;
+  // where the finger holds the row, measured before anything around it changes
+  const shift = e.clientY - li.getBoundingClientRect().top;
+  // the page keeps its length: at the end of the list it would shrink and move the row from under the finger
+  document.body.style.minHeight = scrollY + innerHeight + 'px';
   // subtasks travel with the task
   while (li.nextElementSibling && +li.nextElementSibling.dataset.level > +li.dataset.level) {
     li.nextElementSibling.remove();
   }
 
   const rect = li.getBoundingClientRect();
-  const shift = e.clientY - rect.top;
   const ghost = li.cloneNode(true);
   ghost.classList.add('ghost');
   ghost.dataset.check = checkStyle; // the copy is outside the list
