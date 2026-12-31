@@ -30,7 +30,7 @@ function makeBackup(user, manual) {
   const p = prefs(u);
   const settings = {
     backup: p.backup, lang: u.lang, checkStyle: p.checkStyle, treeStyle: u.treeStyle, notify: p.notify, fold: p.fold,
-    zoneTint: p.zoneTint, digest: u.digest, pausedButton: p.pausedButton, grip: p.grip, mascot: p.mascot, tapPlaces: p.tapPlaces, plus: p.plus, music: p.music,
+    zoneTint: p.zoneTint, digest: u.digest, pausedButton: p.pausedButton, grip: p.grip, mascot: p.mascot, tapPlaces: p.tapPlaces, plus: p.plus, chain: p.chain, music: p.music,
     chatList: p.chatList, tapMode: u.tapMode, leafTap: u.leafTap, slotColor: u.slotColor, backdrop: p.backdrop, zones: p.zones, vibration: u.vibration,
     tipEvery: u.tipEvery, tipIdle: u.tipIdle, tipSound: u.tipSound, // only when chosen by the user
   };

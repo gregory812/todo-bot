@@ -71,6 +71,7 @@ function fillOptions() {
   $('mascot').checked = features.mascot;
   $('tapPlaces').checked = features.tapPlaces;
   $('plus').checked = features.plus;
+  $('chain').checked = features.chain;
   $('backdrop').checked = features.backdrop;
   $('zones').checked = features.zones;
   // nothing to tune while the zones are off
@@ -84,7 +85,7 @@ $('zoneTint').onchange = () => {
   zoneTint = +$('zoneTint').value;
   send('settings', { zoneTint });
 };
-for (const id of ['notify', 'fold', 'pausedButton', 'grip', 'mascot', 'backdrop', 'zones']) $(id).onchange = () => send('settings', { [id]: $(id).checked });
+for (const id of ['notify', 'fold', 'pausedButton', 'grip', 'mascot', 'backdrop', 'zones', 'chain']) $(id).onchange = () => send('settings', { [id]: $(id).checked });
 // one of the two ways to add a task next to another stays on: the server turns on the second one
 for (const [id, other] of [['plus', 'tapPlaces'], ['tapPlaces', 'plus']]) {
   $(id).onchange = async () => {

@@ -54,6 +54,8 @@ footer{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1p
 #error:empty{padding:0;border:0}
 #error:empty::after{content:none}
 li button{min-width:30px;padding:0 4px}
+/* holds the keyboard open between two typed tasks */
+.keeper{position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px;border:0;padding:0}
 .plus{font-size:24px;color:var(--accent)}
 dialog{width:min(92vw,420px);border:1px solid var(--line);border-radius:14px;padding:16px;
   background:var(--bg);color:var(--text);margin-top:12vh}

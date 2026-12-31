@@ -81,6 +81,8 @@ test.before(async () => {
   await page.route('**/telegram-web-app.js', (route) => route.fulfill({ body: TELEGRAM, contentType: 'text/javascript' }));
   await page.goto(`http://localhost:${PORT}/`);
   await row('Home').waitFor();
+  // most tests add one task at a time; the tests of the chain switch it on
+  await page.evaluate(() => send('settings', { chain: false }));
 });
 // every test starts in today's list, so that one failure does not fail the others
 test.beforeEach(async () => {
@@ -415,6 +417,7 @@ test('the tips have a scrollbar, and "Close" is level with "Add"', async () => {
 });
 
 test('on a computer Enter goes on with the next task of the same level', async () => {
+  await page.evaluate(() => send('settings', { chain: true }));
   const context = await browser.newContext({ viewport: { width: 1000, height: 800 }, timezoneId: 'UTC', reducedMotion: 'reduce' });
   const pc = await context.newPage();
   await pc.route('**/telegram-web-app.js', (route) => route.fulfill({ body: TELEGRAM, contentType: 'text/javascript' }));
@@ -449,6 +452,7 @@ test('on a computer Enter goes on with the next task of the same level', async (
   const names = await pc.locator('#list li[data-id] .name').allTextContents();
   assert.deepEqual(names.slice(-4), ['Chain one', 'Chain two', 'Chain three', 'Chain four']);
   await context.close();
+  await page.evaluate(() => send('settings', { chain: false }));
 });
 
 test('monthly repeat: chosen in the task window, the wait is drawn after completion', async () => {
@@ -1040,4 +1044,24 @@ test('a task added next to a paused subtask looks paused before the answer', asy
     return addChange({ name: 'x', id: 's' }, 'new').apply(tasks).map((x) => x.deferred);
   });
   assert.deepEqual(paused, [true, true, true]);
+});
+
+test('after a typed task the row of the next one opens, unless switched off', async () => {
+  const input = page.locator('li.draft input');
+  const enter = async (name) => {
+    await page.locator('#add').tap();
+    await page.locator('#list li.slot button').last().tap();
+    await input.fill(name);
+    await page.locator('li.draft .ok').tap();
+  };
+  await page.evaluate(() => send('settings', { chain: true }));
+  await enter('Chained');
+  await page.waitForFunction(() => document.activeElement?.closest('li.draft') && !document.querySelector('.keeper'));
+  assert.equal(await input.inputValue(), '');
+  await page.locator('li.draft .ok').tap(); // an empty row ends the chain
+  assert.equal(await input.count(), 0);
+  await page.evaluate(() => send('settings', { chain: false }));
+  await enter('Alone');
+  await row('Alone').waitFor();
+  assert.equal(await page.locator('li.draft, .keeper').count(), 0);
 });

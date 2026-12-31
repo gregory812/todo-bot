@@ -121,18 +121,29 @@ function moveTask(id, beforeId, level) {
     revert: (tasks) => moveBranch(tasks, id, was.beforeId, was.level),
   });
 }
-// Adds a task. With "step" (it was typed and entered with Enter) a computer goes on:
-// a row for one more task opens under the new one, "step" levels lower than it.
+// Adds a task. With "step" (it was typed and confirmed) a row for one more task opens under the
+// new one, "step" levels lower than it, unless this is switched off in the settings.
 async function addTask(data, step) {
   const day = offset;
   const id = newTaskId();
   const { drawn } = sendAtOnce('add', { ...data, newId: id }, addChange(data, id));
-  if (step === undefined || !matchMedia('(pointer: fine)').matches) return;
+  if (step === undefined || !features.chain) return;
+  // a phone opens its keyboard only inside a tap: a hidden field keeps it open until the next row
+  // appears, and takes what is typed meanwhile
+  const keeper = el('input', { className: 'keeper', maxLength: I18N.NAME_LIMIT, ariaLabel: t('namePlaceholder'), enterKeyHint: 'enter' });
+  keeper.onkeydown = (e) => { if (e.key === 'Escape') keeper.blur(); };
+  document.body.append(keeper);
+  keeper.focus({ preventScroll: true });
   await drawn;
-  // nothing else may have been opened while the screen was moving
-  if (draft || pick || offset !== day || document.querySelector('dialog[open]')) return;
-  const added = shownTasks.find((x) => x.id === id);
-  if (added) openNext(id, added.level + step);
+  // nothing else may have been touched or opened while the screen was moving
+  const added = document.activeElement === keeper && !draft && !pick && offset === day
+    && !document.querySelector('dialog[open]') && shownTasks.find((x) => x.id === id);
+  if (added) {
+    openNext(id, added.level + step);
+    const input = draft?.li.querySelector('input');
+    if (input) input.value = keeper.value;
+  }
+  keeper.remove();
 }
 // without a task the row goes to the start or the end of the whole list
 function startDraft(task, sub, atStart) {
@@ -149,7 +160,7 @@ function startDraft(task, sub, atStart) {
   const li = el('li', { className: 'draft' });
   li.dataset.level = level;
   li.style.paddingLeft = level * 22 + 'px';
-  const input = el('input', { maxLength: I18N.NAME_LIMIT, placeholder: t('namePlaceholder'), ariaLabel: t('namePlaceholder'), enterKeyHint: 'done' });
+  const input = el('input', { maxLength: I18N.NAME_LIMIT, placeholder: t('namePlaceholder'), ariaLabel: t('namePlaceholder'), enterKeyHint: features.chain ? 'enter' : 'done' });
   const close = (save, next) => {
     const name = input.value.trim();
     draft = null;
@@ -176,7 +187,7 @@ function startDraft(task, sub, atStart) {
     openNext(above.dataset.id, level + step);
   };
   li.append(el('span', { className: 'guard' }), input,
-    el('button', { textContent: '✓', ariaLabel: t('done'), className: 'ok', onclick: () => close(true) }),
+    el('button', { textContent: '✓', ariaLabel: t('done'), className: 'ok', onclick: () => close(true, 0) }),
     el('button', { textContent: '✕', ariaLabel: t('cancel'), onclick: () => close(false) }));
   if (task) rows[i].after(li);
   else if (atStart) $('list').prepend(li);
@@ -221,7 +232,7 @@ async function addAfter(sub, atStart = false, step) {
 }
 // with an empty field a button of the "+" window moves the typing to the tree
 function choosePlace(sub, atStart = false) {
-  if ($('newName').value.trim()) return addAfter(sub, atStart);
+  if ($('newName').value.trim()) return addAfter(sub, atStart, 0);
   $('dialog').close();
   startDraft(current, sub, atStart);
 }

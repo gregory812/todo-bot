@@ -220,7 +220,7 @@ function cleanSettings(data) {
   if (Number.isInteger(data.zoneTint) && data.zoneTint >= 0 && data.zoneTint <= 30) out.zoneTint = data.zoneTint;
   // the time of the morning summary, '' = off
   if (data.digest === '' || /^(0[6-9]|1[0-2]):(00|30)$/.test(data.digest)) out.digest = data.digest;
-  for (const flag of ['notify', 'fold', 'pausedButton', 'grip', 'mascot', 'tapPlaces', 'plus', 'tipSound', 'backdrop', 'zones']) if (typeof data[flag] === 'boolean') out[flag] = data[flag];
+  for (const flag of ['notify', 'fold', 'pausedButton', 'grip', 'mascot', 'tapPlaces', 'plus', 'chain', 'tipSound', 'backdrop', 'zones']) if (typeof data[flag] === 'boolean') out[flag] = data[flag];
   if (['off', 'light', 'medium', 'heavy'].includes(data.vibration)) out.vibration = data.vibration;
   if (['fold', 'edit'].includes(data.tapMode)) out.tapMode = data.tapMode;
   if (['edit', 'none'].includes(data.leafTap)) out.leafTap = data.leafTap;

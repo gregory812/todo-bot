@@ -100,6 +100,7 @@
     showUndone: ['Показать все (выполнено: {n})', 'Показати всі (виконано: {n})', 'Show all (completed: {n})'],
     noneDone: ['Выполненных задач нет', 'Виконаних справ немає', 'No completed tasks'],
     gripOption: ['Значок ≡ у дела', 'Значок ≡ біля справи', 'The ≡ handle on tasks'],
+    chainOption: ['Следующее дело после ввода', 'Наступна справа після введення', 'Next task after entering one'],
     mascotOption: ['Маскот', 'Маскот', 'Mascot'],
     duplicate: ['Дублировать', 'Дублювати', 'Duplicate'],
     tips: ['Советы и заметки', 'Поради та нотатки', 'Tips and notes'],

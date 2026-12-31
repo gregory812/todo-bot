@@ -163,7 +163,7 @@ let digest = ''; // the time of the morning summary, '' = off
 let chatList = 'full'; // the list in the chat: 'full', or 'app' with collapsed tasks
 let sentFolded = '[]'; // the collapsed tasks of today that the server knows
 let music = { styles: [], custom: '' };
-const features = { zones: true, fold: true, pausedButton: true, grip: true, mascot: false, tapPlaces: true, plus: true,
+const features = { zones: true, fold: true, pausedButton: true, grip: true, mascot: false, tapPlaces: true, plus: true, chain: true,
   tapMode: 'fold', leafTap: 'edit', slotColor: 'hue', backdrop: true, vibration: 'light' }; // optional functions, switched in the settings
 // Vibration of the chosen strength: [a press, a long press or picking up, a step while dragging].
 // Telegram has only ready-made kinds, '' stands for its "selection changed".
