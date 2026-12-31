@@ -4,13 +4,24 @@ let draft; // the row being typed; while it is open the list is not redrawn
 let held; // an answer of the server that waits for the row to close
 // Opens a row of the wanted level after the task "id": next to it, inside it or next to
 // one of its parents.
-function openNext(id, wanted) {
+function openNext(id, wanted, follow) {
   const level = Math.min(Math.max(wanted, 0), 3);
   const rows = [...$('list').children].filter((x) => x.dataset.id);
   let i = rows.findIndex((x) => x.dataset.id === id);
   while (i >= 0 && +rows[i].dataset.level > level) i--;
   const task = shownTasks.find((x) => x.id === rows[i]?.dataset.id);
-  if (task) startDraft(task, task.level < level, false);
+  if (task) startDraft(task, task.level < level, false, follow);
+}
+// the height of the screen before any keyboard was opened
+let tallest = innerHeight;
+// the lowest line a typed row may reach and still be seen above the keyboard
+function roomBottom() {
+  tallest = Math.max(tallest, innerHeight);
+  const view = window.visualViewport;
+  const bottom = view ? view.offsetTop + view.height : innerHeight;
+  const footer = document.querySelector('footer').offsetHeight;
+  if (bottom < tallest * 0.8 || matchMedia('(pointer: fine)').matches) return bottom - footer - 8;
+  return innerHeight * 0.5; // the phone does not tell about its keyboard
 }
 // Adding and deleting do not wait for the server: the list changes at once
 // randomUUID is missing in older web views
@@ -135,18 +146,23 @@ async function addTask(data, step) {
   document.body.append(keeper);
   keeper.focus({ preventScroll: true });
   await drawn;
+  // the new task takes its place first, only then the next row appears under it
+  const arriving = document.querySelector(`#list li[data-id="${id}"]`)?.getAnimations() || [];
+  await Promise.all(arriving.map((a) => a.finished.catch(() => {})));
   // nothing else may have been touched or opened while the screen was moving
   const added = document.activeElement === keeper && !draft && !pick && offset === day
     && !document.querySelector('dialog[open]') && shownTasks.find((x) => x.id === id);
   if (added) {
-    openNext(id, added.level + step);
+    openNext(id, added.level + step, true);
     const input = draft?.li.querySelector('input');
     if (input) input.value = keeper.value;
   }
   keeper.remove();
+  if (!draft) document.body.style.paddingBottom = ''; // the chain has ended: the room below goes away
 }
 // without a task the row goes to the start or the end of the whole list
-function startDraft(task, sub, atStart) {
+// With "follow" it is the next row of a chain: it fades in, and the list moves only if it has to.
+function startDraft(task, sub, atStart, follow) {
   if (sub && collapsed.delete(task.id)) { saveView(); applyView(); }
   const rows = [...$('list').children].filter((x) => x.dataset.id);
   let i = -1;
@@ -165,7 +181,8 @@ function startDraft(task, sub, atStart) {
     const name = input.value.trim();
     draft = null;
     li.remove();
-    document.body.style.paddingBottom = '';
+    // before the next row of a chain the page keeps its length, so that the list does not jump
+    if (!(save && name && next !== undefined && features.chain)) document.body.style.paddingBottom = '';
     drawTree();
     const waiting = held;
     held = null;
@@ -197,11 +214,12 @@ function startDraft(task, sub, atStart) {
   input.focus({ preventScroll: true }); // at once, inside the tap, so that the keyboard opens
   // the keyboard takes the lower half of the screen: lift the row above it
   if (!task && atStart) scrollTo(0, 0); // the start of the list may be far above
-  const excess = li.getBoundingClientRect().bottom - innerHeight * 0.4;
+  const excess = li.getBoundingClientRect().bottom - (follow ? roomBottom() : innerHeight * 0.4);
   if (excess > 0) {
     document.body.style.paddingBottom = innerHeight + 'px'; // room to lift even the last rows
-    scrollBy(0, excess);
+    scrollBy({ top: excess, behavior: follow && !calm() ? 'smooth' : 'instant' });
   }
+  if (follow && !calm()) li.animate([{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'ease-out' });
 }
 // a tap elsewhere only closes the row, keeping the text if there is any
 document.addEventListener('click', (e) => {

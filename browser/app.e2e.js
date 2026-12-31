@@ -1065,3 +1065,23 @@ test('after a typed task the row of the next one opens, unless switched off', as
   await row('Alone').waitFor();
   assert.equal(await page.locator('li.draft, .keeper').count(), 0);
 });
+
+test('in a chain the typed task stays where it was typed, the next row comes after it', async () => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.evaluate(() => send('settings', { chain: true }));
+  await page.locator('#add').tap();
+  await page.locator('#list li.slot button').last().tap();
+  const input = page.locator('li.draft input');
+  await input.fill('Stays here');
+  const top = (selector) => page.evaluate((s) => document.querySelector(s).getBoundingClientRect().top, selector);
+  const was = await top('li.draft');
+  await page.locator('li.draft .ok').tap();
+  await input.and(page.locator(':focus')).waitFor();
+  await page.waitForTimeout(600);
+  const task = await row('Stays here').boundingBox();
+  assert.ok(Math.abs(task.y - was) < 3, `moved from ${was} to ${task.y}`);
+  assert.ok(await top('li.draft') > task.y, 'the next row is under the task');
+  await page.locator('li.draft .ok').tap();
+  await page.evaluate(() => send('settings', { chain: false }));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+});
