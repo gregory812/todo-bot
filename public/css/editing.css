@@ -7,8 +7,8 @@ html:has(#list.view){touch-action:pan-y}
    The box reaches the edges, past the side padding of the body. "hidden" is for old web views. */
 #days{position:relative;margin:0 -10px;padding:0 10px;overflow-x:hidden;overflow-x:clip}
 /* the date and its buttons stay at the top while the list scrolls */
-.head{position:sticky;top:0;z-index:6;background:var(--bg);margin-top:-4px;padding-top:4px}
-html{scroll-padding-top:56px}
+.head{position:sticky;top:0;z-index:6;background:var(--bg);margin-top:-4px;padding-top:4px;min-height:58px}
+html{scroll-padding-top:66px}
 .head #today{min-width:0}
 #tipsOpen{margin-left:auto}
 .head button{flex:none}
@@ -16,6 +16,8 @@ html{scroll-padding-top:56px}
 /* the date gives way to the buttons: it gets narrower and, if needed, breaks into more lines */
 .head #today.sim{font-size:15px;line-height:1.15}
 #today small{display:block;font-size:12px;font-weight:400}
+.head #today{margin:2px 0}
+#today #clock{font-size:15px;font-variant-numeric:tabular-nums}
 #pausedToggle,#undoneToggle{display:flex;align-items:center;justify-content:center;gap:4px;min-width:34px;padding:0 6px;font-size:13px}
 #pausedToggle::before{content:"";width:3px;height:12px;border:solid currentColor;border-width:0 3px}
 #undoneToggle::before{content:"";width:4px;height:9px;margin-top:-3px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}

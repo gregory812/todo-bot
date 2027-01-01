@@ -39,13 +39,23 @@ function drawTree(list = $('list')) {
   }
 }
 
+// the time of the device, under the date of today
+const clock = () => new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit' }).format(new Date());
+function showTime() {
+  const time = $('clock');
+  if (time) time.textContent = clock();
+}
+setInterval(showTime, 5000);
+document.addEventListener('visibilitychange', showTime);
+
 // date above the list
 function showDate() {
   const date = new Intl.DateTimeFormat(t('locale'), { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short' })
     .format(new Date(Date.now() + offset * 86400000));
   // on other days the distance from today takes a small line of its own above the date
   const distance = offset ? [el('small', { textContent: (offset > 0 ? '🔮 +' : '🕘 ') + offset + ' ' + t('daysShort') })] : [];
-  $('today').replaceChildren(...distance, date[0].toUpperCase() + date.slice(1));
+  const time = offset ? [] : [el('small', { id: 'clock', textContent: clock() })];
+  $('today').replaceChildren(...distance, date[0].toUpperCase() + date.slice(1), ...time);
   $('today').classList.toggle('sim', !!offset);
 }
 
