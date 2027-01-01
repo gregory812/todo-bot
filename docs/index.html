@@ -37,6 +37,7 @@ footer a{color:inherit}
 #demo .grip{border:0;touch-action:none;cursor:grab;color:var(--mute);user-select:none}
 #demo form{display:flex;gap:8px;margin:10px 0}
 #demo input[type=text]{flex:1;min-width:0}
+.dancer{position:fixed;z-index:21;pointer-events:none}
 .spark{position:fixed;width:8px;height:8px;border-radius:50%;pointer-events:none}
 #qr{display:none;margin-top:24px}
 #qr img{width:160px;aspect-ratio:1}
@@ -72,7 +73,7 @@ const DEMO = {
   uk: [['Купити продукти', 0], ['Молоко', 1], ['Хліб', 1], ['Полити квіти', 0], ['Подзвонити другу', 0]],
 };
 const NEWS = [
-  ['01.01.2027', { en: 'Sign in from an ordinary browser with /web, dark theme there, time under today’s date.', ru: 'Вход из обычного браузера по /web, тёмная тема в нём, время под сегодняшней датой.', uk: 'Вхід зі звичайного браузера через /web, темна тема в ньому, час під сьогоднішньою датою.' }],
+  ['01.01.2027', { en: 'A mascot dances when the demo list is done. Sign in from an ordinary browser with /web, dark theme there, time under today’s date.', ru: 'Талисман танцует, когда демо-список выполнен. Вход из обычного браузера по /web, тёмная тема в нём, время под сегодняшней датой.', uk: 'Талісман танцює, коли демо-список виконано. Вхід зі звичайного браузера через /web, темна тема в ньому, час під сьогоднішньою датою.' }],
   ['30.12.2026', { en: 'More statistics, vibration strength, a choice when deleting a task with subtasks.', ru: 'Больше статистики, сила вибрации, выбор при удалении дела с подзадачами.', uk: 'Більше статистики, сила вібрації, вибір під час видалення справи з підзавданнями.' }],
 ];
 const TEXT = {
@@ -126,7 +127,31 @@ const block = (i) => {
   if (!tasks[i].level) while (tasks[end]?.level) end++;
   return end - i;
 };
+// The mascot of the app dances when the whole demo list is done. Its files are served by the bot only:
+// on the other hosts of this page they are missing, and nothing happens.
+const allDone = () => tasks.length > 0 && tasks.every((task) => task.done);
+let mascot; // the loading of its code
+function loadMascot() {
+  mascot ||= new Promise((resolve, reject) => {
+    const tag = Object.assign(document.createElement('script'), { src: '/dancer.js', onload: resolve });
+    tag.onerror = () => { tag.remove(); mascot = null; reject(new Error('no mascot here')); };
+    document.head.append(tag);
+  }).then(() => Dancer.load());
+  return mascot;
+}
+async function dance() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  try { await loadMascot(); } catch { return; }
+  if (!allDone()) return; // unticked or started over while loading
+  Dancer.show(() => {
+    const r = list.getBoundingClientRect();
+    const height = 130;
+    // it stands on the bottom line of the list, in the middle
+    return { left: r.left + r.width / 2 - height * 0.45, top: r.bottom - height, bottom: r.bottom, height };
+  });
+}
 function draw(moving) {
+  if (!allDone()) window.Dancer?.stop();
   list.replaceChildren(...tasks.map((task, i) => {
     const row = document.createElement('li');
     row.className = [task.level && 'sub', task.done && 'done', task === moving && 'moving'].filter(Boolean).join(' ');
@@ -136,6 +161,7 @@ function draw(moving) {
       for (const item of tasks.slice(i, i + block(i))) item.done = box.checked;
       if (box.checked) burst(x + 12, y + 12);
       draw();
+      if (allDone()) dance();
     };
     const grip = Object.assign(document.createElement('button'), { type: 'button', className: 'grip', textContent: '⠿' });
     grip.onpointerdown = (e) => drag(e, task);

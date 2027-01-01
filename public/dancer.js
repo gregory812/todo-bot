@@ -606,7 +606,8 @@
       canvas.style.left = rect.left + middle - width / 2 + 'px';
       canvas.style.top = top + 'px';
       // it goes under the pinned header together with its row
-      const head = document.querySelector('.head').getBoundingClientRect().bottom;
+      // the demo of the project site has no pinned header
+      const head = document.querySelector('.head')?.getBoundingClientRect().bottom ?? 0;
       canvas.style.clipPath = `inset(${Math.max(0, head - top)}px 0 0 0)`;
     };
     follow();
