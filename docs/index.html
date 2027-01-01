@@ -24,6 +24,25 @@ img{display:block;width:100%;height:auto;aspect-ratio:9/16;border:1px solid var(
 figcaption{color:var(--mute);font-size:15px;line-height:1.35;margin-top:8px}
 footer{color:var(--mute);font-size:14px}
 footer a{color:inherit}
+#demo{border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+#demo ul{margin:0}
+#demo li{align-items:center;gap:8px;padding:6px 0}
+#demo li::before{content:none}
+#demo li.sub{padding-left:36px}
+#demo li span{flex:1;min-width:0;overflow-wrap:anywhere}
+#demo li.done span{text-decoration:line-through;color:var(--mute)}
+#demo li.moving{background:var(--line)}
+#demo input[type=checkbox]{flex:none;width:24px;height:24px;margin:0;accent-color:var(--green)}
+#demo button,#demo input[type=text]{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+#demo .grip{border:0;touch-action:none;cursor:grab;color:var(--mute);user-select:none}
+#demo form{display:flex;gap:8px;margin:10px 0}
+#demo input[type=text]{flex:1;min-width:0}
+.spark{position:fixed;width:8px;height:8px;border-radius:50%;pointer-events:none}
+#qr{display:none;margin-top:24px}
+#qr img{width:160px;aspect-ratio:1}
+@media (min-width:700px) and (pointer:fine){#qr{display:block}}
+.news li::before{content:none}
+.news time{flex:none;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -32,24 +51,40 @@ footer a{color:inherit}
 <h1 data-t="title"></h1>
 <p data-t="lead"></p>
 <a class="open" href="https://t.me/AgendaMyBot" data-t="open"></a>
+<figure id="qr"><img src="qr.png" alt="QR: t.me/AgendaMyBot" width="160" height="160"><figcaption data-t="scan"></figcaption></figure>
+<h2 data-t="try"></h2>
+<p data-t="hint"></p>
+<div id="demo"><ul id="tasks"></ul><form id="add"><input type="text" maxlength="100"><button>+</button></form><button type="button" id="reset" data-t="reset"></button></div>
 <ul id="features"></ul>
 <h2 data-t="motion"></h2>
 <div class="grid" id="gifs"></div>
 <h2 data-t="screens"></h2>
 <div class="grid" id="shots"></div>
+<h2 data-t="news"></h2>
+<ul class="news" id="news"></ul>
 </main>
 <footer><p data-t="privacy"></p><a href="https://github.com/gregory812/todo-bot">GitHub</a></footer>
 <script>
+// the demo list: [name, level]
+const DEMO = {
+  en: [['Buy groceries', 0], ['Milk', 1], ['Bread', 1], ['Water the plants', 0], ['Call a friend', 0]],
+  ru: [['Купить продукты', 0], ['Молоко', 1], ['Хлеб', 1], ['Полить цветы', 0], ['Позвонить другу', 0]],
+  uk: [['Купити продукти', 0], ['Молоко', 1], ['Хліб', 1], ['Полити квіти', 0], ['Подзвонити другу', 0]],
+};
+const NEWS = [
+  ['01.01.2027', { en: 'Sign in from an ordinary browser with /web, dark theme there, time under today’s date.', ru: 'Вход из обычного браузера по /web, тёмная тема в нём, время под сегодняшней датой.', uk: 'Вхід зі звичайного браузера через /web, темна тема в ньому, час під сьогоднішньою датою.' }],
+  ['30.12.2026', { en: 'More statistics, vibration strength, a choice when deleting a task with subtasks.', ru: 'Больше статистики, сила вибрации, выбор при удалении дела с подзадачами.', uk: 'Більше статистики, сила вібрації, вибір під час видалення справи з підзавданнями.' }],
+];
 const TEXT = {
-  en: { title: 'Your to-do list, right in Telegram', lead: 'A Mini App and chat commands, with nothing extra to install.', open: 'Open in Telegram',
+  en: { page: 'Todo Bot for Telegram', scan: 'Scan with your phone to open the bot.', try: 'Try it', hint: 'Tick, add and drag by ⠿. Drag right to make a subtask, left to bring it back. Nothing is saved.', reset: 'Start over', news: 'What’s new', title: 'Your to-do list, right in Telegram', lead: 'A Mini App and chat commands, with nothing extra to install.', open: 'Open in Telegram',
     motion: 'In motion', screens: 'Screens',
     features: ['Subtasks, descriptions, drag and drop, undo and redo', 'Repeating tasks, dates, times and chat reminders', 'Calendar, past days and planning ahead', 'Backups to the chat and restore from a file', 'Sync between your devices'],
     privacy: 'The database is encrypted, but whoever runs the server can read the data, and backup files are not encrypted. Do not use the bot for sensitive information.' },
-  ru: { title: 'Список дел прямо в Telegram', lead: 'Мини-приложение и команды в чате, ничего отдельно устанавливать не нужно.', open: 'Открыть в Telegram',
+  ru: { page: 'Todo Bot — список дел в Telegram', scan: 'Наведите камеру телефона, чтобы открыть бота.', try: 'Попробуйте', hint: 'Отмечайте, добавляйте и тяните за ⠿. Вправо — сделать подзадачей, влево — вернуть. Ничего не сохраняется.', reset: 'Сначала', news: 'Что нового', title: 'Список дел прямо в Telegram', lead: 'Мини-приложение и команды в чате, ничего отдельно устанавливать не нужно.', open: 'Открыть в Telegram',
     motion: 'В движении', screens: 'Экраны',
     features: ['Подзадачи, описания, перетаскивание, отмена и повтор действий', 'Повторяющиеся дела, даты, время и напоминания в чат', 'Календарь, история и планирование будущих дней', 'Бэкапы в чат и восстановление из файла', 'Синхронизация между устройствами'],
     privacy: 'База зашифрована, но владелец сервера может прочитать данные, а файлы бэкапа не зашифрованы. Не храните в боте чувствительную информацию.' },
-  uk: { title: 'Список справ прямо в Telegram', lead: 'Мінізастосунок і команди в чаті, нічого окремо встановлювати не потрібно.', open: 'Відкрити в Telegram',
+  uk: { page: 'Todo Bot — список справ у Telegram', scan: 'Наведіть камеру телефона, щоб відкрити бота.', try: 'Спробуйте', hint: 'Позначайте, додавайте й тягніть за ⠿. Праворуч — зробити підзавданням, ліворуч — повернути. Нічого не зберігається.', reset: 'Спочатку', news: 'Що нового', title: 'Список справ прямо в Telegram', lead: 'Мінізастосунок і команди в чаті, нічого окремо встановлювати не потрібно.', open: 'Відкрити в Telegram',
     motion: 'У русі', screens: 'Екрани',
     features: ['Підзавдання, описи, перетягування, скасування та повернення дій', 'Повторювані справи, дати, час і нагадування в чат', 'Календар, історія та планування майбутніх днів', 'Резервні копії в чат і відновлення з файлу', 'Синхронізація між пристроями'],
     privacy: 'База зашифрована, але власник сервера може прочитати дані, а файли резервних копій не зашифровані. Не зберігайте в боті чутливу інформацію.' },
@@ -82,6 +117,83 @@ function figures(id, list, lang, file) {
     return figure;
   }));
 }
+let tasks = [];
+const list = document.getElementById('tasks');
+const field = document.querySelector('#add input');
+// a task and the subtasks under it
+const block = (i) => {
+  let end = i + 1;
+  if (!tasks[i].level) while (tasks[end]?.level) end++;
+  return end - i;
+};
+function draw(moving) {
+  list.replaceChildren(...tasks.map((task, i) => {
+    const row = document.createElement('li');
+    row.className = [task.level && 'sub', task.done && 'done', task === moving && 'moving'].filter(Boolean).join(' ');
+    const box = Object.assign(document.createElement('input'), { type: 'checkbox', checked: task.done, ariaLabel: task.name });
+    box.onchange = () => {
+      const { x, y } = box.getBoundingClientRect();
+      for (const item of tasks.slice(i, i + block(i))) item.done = box.checked;
+      if (box.checked) burst(x + 12, y + 12);
+      draw();
+    };
+    const grip = Object.assign(document.createElement('button'), { type: 'button', className: 'grip', textContent: '⠿' });
+    grip.onpointerdown = (e) => drag(e, task);
+    row.append(box, Object.assign(document.createElement('span'), { textContent: task.name }), grip);
+    return row;
+  }));
+}
+// the rows are redrawn while dragging, so the pointer is followed on the window
+function drag(start, task) {
+  start.preventDefault();
+  const level = task.level;
+  const move = (e) => {
+    const from = tasks.indexOf(task);
+    const part = tasks.splice(from, block(from));
+    const rows = [...list.children].filter((_, i) => i < from || i >= from + part.length);
+    let to = rows.filter((row) => { const r = row.getBoundingClientRect(); return e.clientY > r.top + r.height / 2; }).length;
+    const shift = e.clientX - start.clientX;
+    // a task with subtasks stays on the top level, the first row has no parent
+    const next = part.length > 1 || !to ? 0 : shift > 40 ? 1 : shift < -40 ? 0 : level;
+    // a top level task must not split another one from its subtasks
+    if (!next) while (tasks[to]?.level) to++;
+    task.level = next;
+    tasks.splice(to, 0, ...part);
+    if (tasks[0].level) tasks[0].level = 0;
+    draw(task);
+  };
+  const stop = () => {
+    removeEventListener('pointermove', move);
+    removeEventListener('pointerup', stop);
+    removeEventListener('pointercancel', stop);
+    draw();
+  };
+  addEventListener('pointermove', move);
+  addEventListener('pointerup', stop);
+  addEventListener('pointercancel', stop);
+}
+function burst(x, y) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (let i = 0; i < 14; i++) {
+    const dot = Object.assign(document.createElement('i'), { className: 'spark' });
+    dot.style.cssText = `left:${x}px;top:${y}px;background:hsl(${i * 26} 80% 55%)`;
+    document.body.append(dot);
+    const a = i / 14 * 2 * Math.PI;
+    dot.animate([{ transform: 'none' }, { transform: `translate(${Math.cos(a) * 60}px,${Math.sin(a) * 60}px)`, opacity: 0 }], 600).onfinish = () => dot.remove();
+  }
+}
+function restart() {
+  tasks = DEMO[document.documentElement.lang].map(([name, level]) => ({ name, level, done: false }));
+  draw();
+}
+document.getElementById('add').onsubmit = (e) => {
+  e.preventDefault();
+  const name = field.value.trim();
+  if (name && tasks.length < 30) tasks.push({ name, level: 0, done: false });
+  field.value = '';
+  draw();
+};
+document.getElementById('reset').onclick = restart;
 function show(lang) {
   const t = TEXT[lang];
   document.documentElement.lang = lang;
@@ -91,11 +203,23 @@ function show(lang) {
   figures('gifs', GIFS, lang, (name) => `${name}-${lang === 'ru' ? 'ru' : 'en'}.gif`);
   figures('shots', SHOTS, lang, (name) => `${name}-${lang}.png`);
   for (const button of document.querySelectorAll('[data-set]')) button.ariaPressed = button.dataset.set === lang;
+  document.title = t.page;
+  field.placeholder = field.ariaLabel = { en: 'New task', ru: 'Новое дело', uk: 'Нова справа' }[lang];
+  document.getElementById('news').replaceChildren(...NEWS.map(([date, text]) => {
+    const row = document.createElement('li');
+    row.append(Object.assign(document.createElement('time'), { textContent: date }), Object.assign(document.createElement('span'), { textContent: text[lang] }));
+    return row;
+  }));
+  restart();
 }
-for (const button of document.querySelectorAll('[data-set]')) button.onclick = () => show(button.dataset.set);
-// the first language follows the browser
-const own = navigator.language.slice(0, 2);
-show(TEXT[own] ? own : 'en');
+for (const button of document.querySelectorAll('[data-set]')) button.onclick = () => {
+  try { localStorage.setItem('aboutLang', button.dataset.set); } catch {}
+  show(button.dataset.set);
+};
+// the language chosen earlier, else the first of the browser's languages that the page has
+let chosen;
+try { chosen = localStorage.getItem('aboutLang'); } catch {}
+show([chosen, ...navigator.languages.map((l) => l.slice(0, 2))].find((l) => Object.hasOwn(TEXT, l)) || 'en');
 </script>
 </body>
 </html>
