@@ -14,6 +14,7 @@ const { seen, reportNewUser, userStatsData } = require('./stats');
 const { sendFeedback } = require('./feedback');
 const { searchTasks } = require('./search');
 const weblogin = require('./weblogin');
+const { about } = require('./about');
 const { createLimit } = require('./limit');
 
 const requestLimit = createLimit({ burst: 60, perSecond: 2 });
@@ -57,6 +58,7 @@ const ASSETS = new Set(['/i18n.js', '/dancer.js',
 
 const startWeb = () => http.createServer((req, res) => {
   const asset = req.url.split('?')[0];
+  if (req.method === 'GET' && about(asset, res)) return;
   if (req.method === 'GET' && ASSETS.has(asset)) {
     // no-cache: after an update the page must not run with files of the previous version;
     // a library has its version in the name, so the browser may keep it

@@ -62,7 +62,7 @@ const remove = (dir) => fs.rmSync(dir, { recursive: true, force: true, maxRetrie
 
 test.before(async () => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'todo-browser-'));
-  for (const name of ['server.js', 'storage.js', 'tasks.js', 'dates.js', 'translate.js', 'src', 'public']) {
+  for (const name of ['server.js', 'storage.js', 'tasks.js', 'dates.js', 'translate.js', 'src', 'public', 'docs']) {
     fs.cpSync(path.join(__dirname, '..', name), path.join(dir, name), { recursive: true });
   }
   fs.writeFileSync(path.join(dir, 'mock.js'), MOCK);
@@ -1174,18 +1174,22 @@ test('a link from the app opens the list in an ordinary browser, once', async ()
   await pc.route('**/telegram-web-app.js', (route) => route.fulfill({ body: TELEGRAM.replace(/initData: "[^"]*"/, 'initData: ""'), contentType: 'text/javascript' }));
   const base = new URL(page.url()).origin;
   await pc.goto(`${base}/${token}`);
-  await pc.goto(`${base}/${token}`);
   await pc.locator('#list li', { hasText: 'Seen in the browser' }).waitFor();
   assert.equal(new URL(pc.url()).hash, '');
   const second = await other.browser().newContext();
   const stranger = await second.newPage();
   await stranger.route('**/telegram-web-app.js', (route) => route.fulfill({ body: TELEGRAM.replace(/initData: "[^"]*"/, 'initData: ""'), contentType: 'text/javascript' }));
   await stranger.goto(`${base}/${token}`);
-  await stranger.locator('.webgate').waitFor();
+  // a used link: the project site with the way to get a new one
+  await stranger.waitForURL(`${base}/about/`);
+  await stranger.locator('#signin', { hasText: '/web' }).waitFor();
+  await stranger.locator('button[data-set="ru"]').click();
+  await stranger.locator('#signin', { hasText: 'Чтобы' }).waitFor();
+  await stranger.waitForFunction(() => document.querySelector('#shots img')?.naturalWidth > 0);
   await page.locator('#webOut').tap();
   await page.waitForFunction(() => $('webNote').textContent);
   await pc.reload();
-  await pc.locator('.webgate').waitFor();
+  await pc.waitForURL(`${base}/about/`);
   await second.close();
   await other.close();
 });

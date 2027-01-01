@@ -10,16 +10,13 @@ function webApp(app) {
   return inBrowser ? Object.create(app, { initData: { value: `web:${webSession || ''}` } }) : app;
 }
 
-// covers the page when there is no valid session
+// without a valid session there is no list to show: the project site tells how to get a link
 function webGate() {
-  if (document.querySelector('.webgate')) return;
-  const gate = document.createElement('div');
-  gate.className = 'webgate';
-  gate.textContent = t('webGate');
-  document.body.append(gate);
+  location.replace('/about/');
 }
 
 function webForget() {
+  if (webToken) return; // the link is still being exchanged: an answer without a session means nothing
   try { localStorage.removeItem(WEB_KEY); } catch {}
   webGate();
 }
