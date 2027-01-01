@@ -24,6 +24,7 @@ img{display:block;width:100%;height:auto;aspect-ratio:9/16;border:1px solid var(
 figcaption{color:var(--mute);font-size:15px;line-height:1.35;margin-top:8px}
 footer{color:var(--mute);font-size:14px}
 footer a{color:inherit}
+.guest{display:block;margin-top:12px;color:inherit;font-weight:600}
 #demo{border:1px solid var(--line);border-radius:12px;padding:8px 12px}
 #demo ul{margin:0}
 #demo li{align-items:center;gap:8px;padding:6px 0}
@@ -52,6 +53,7 @@ footer a{color:inherit}
 <h1 data-t="title"></h1>
 <p data-t="lead"></p>
 <a class="open" href="https://t.me/AgendaMyBot" data-t="open"></a>
+<a class="guest" id="guest" data-t="guest"></a>
 <figure id="qr"><img src="qr.png" alt="QR: t.me/AgendaMyBot" width="160" height="160"><figcaption data-t="scan"></figcaption></figure>
 <h2 data-t="try"></h2>
 <p data-t="hint"></p>
@@ -73,19 +75,19 @@ const DEMO = {
   uk: [['Купити продукти', 0], ['Молоко', 1], ['Хліб', 1], ['Полити квіти', 0], ['Подзвонити другу', 0]],
 };
 const NEWS = [
-  ['01.01.2027', { en: 'A mascot dances when the demo list is done. Sign in from an ordinary browser with /web, dark theme there, time under today’s date.', ru: 'Талисман танцует, когда демо-список выполнен. Вход из обычного браузера по /web, тёмная тема в нём, время под сегодняшней датой.', uk: 'Талісман танцює, коли демо-список виконано. Вхід зі звичайного браузера через /web, темна тема в ньому, час під сьогоднішньою датою.' }],
+  ['01.01.2027', { en: 'Try the app without Telegram. A mascot dances when the demo list is done. Sign in from an ordinary browser with /web, dark theme there, time under today’s date.', ru: 'Приложение можно попробовать без Telegram. Талисман танцует, когда демо-список выполнен. Вход из обычного браузера по /web, тёмная тема в нём, время под сегодняшней датой.', uk: 'Застосунок можна спробувати без Telegram. Талісман танцює, коли демо-список виконано. Вхід зі звичайного браузера через /web, темна тема в ньому, час під сьогоднішньою датою.' }],
   ['30.12.2026', { en: 'More statistics, vibration strength, a choice when deleting a task with subtasks.', ru: 'Больше статистики, сила вибрации, выбор при удалении дела с подзадачами.', uk: 'Більше статистики, сила вібрації, вибір під час видалення справи з підзавданнями.' }],
 ];
 const TEXT = {
-  en: { page: 'Todo Bot for Telegram', scan: 'Scan with your phone to open the bot.', try: 'Try it', hint: 'Tick, add and drag by ⠿. Drag right to make a subtask, left to bring it back. Nothing is saved.', reset: 'Start over', news: 'What’s new', title: 'Your to-do list, right in Telegram', lead: 'A Mini App and chat commands, with nothing extra to install.', open: 'Open in Telegram',
+  en: { guest: 'Try the app without Telegram', page: 'Todo Bot for Telegram', scan: 'Scan with your phone to open the bot.', try: 'Try it', hint: 'Tick, add and drag by ⠿. Drag right to make a subtask, left to bring it back. Nothing is saved.', reset: 'Start over', news: 'What’s new', title: 'Your to-do list, right in Telegram', lead: 'A Mini App and chat commands, with nothing extra to install.', open: 'Open in Telegram',
     motion: 'In motion', screens: 'Screens',
     features: ['Subtasks, descriptions, drag and drop, undo and redo', 'Repeating tasks, dates, times and chat reminders', 'Calendar, past days and planning ahead', 'Backups to the chat and restore from a file', 'Sync between your devices'],
     privacy: 'The database is encrypted, but whoever runs the server can read the data, and backup files are not encrypted. Do not use the bot for sensitive information.' },
-  ru: { page: 'Todo Bot — список дел в Telegram', scan: 'Наведите камеру телефона, чтобы открыть бота.', try: 'Попробуйте', hint: 'Отмечайте, добавляйте и тяните за ⠿. Вправо — сделать подзадачей, влево — вернуть. Ничего не сохраняется.', reset: 'Сначала', news: 'Что нового', title: 'Список дел прямо в Telegram', lead: 'Мини-приложение и команды в чате, ничего отдельно устанавливать не нужно.', open: 'Открыть в Telegram',
+  ru: { guest: 'Попробовать приложение без Telegram', page: 'Todo Bot — список дел в Telegram', scan: 'Наведите камеру телефона, чтобы открыть бота.', try: 'Попробуйте', hint: 'Отмечайте, добавляйте и тяните за ⠿. Вправо — сделать подзадачей, влево — вернуть. Ничего не сохраняется.', reset: 'Сначала', news: 'Что нового', title: 'Список дел прямо в Telegram', lead: 'Мини-приложение и команды в чате, ничего отдельно устанавливать не нужно.', open: 'Открыть в Telegram',
     motion: 'В движении', screens: 'Экраны',
     features: ['Подзадачи, описания, перетаскивание, отмена и повтор действий', 'Повторяющиеся дела, даты, время и напоминания в чат', 'Календарь, история и планирование будущих дней', 'Бэкапы в чат и восстановление из файла', 'Синхронизация между устройствами'],
     privacy: 'База зашифрована, но владелец сервера может прочитать данные, а файлы бэкапа не зашифрованы. Не храните в боте чувствительную информацию.' },
-  uk: { page: 'Todo Bot — список справ у Telegram', scan: 'Наведіть камеру телефона, щоб відкрити бота.', try: 'Спробуйте', hint: 'Позначайте, додавайте й тягніть за ⠿. Праворуч — зробити підзавданням, ліворуч — повернути. Нічого не зберігається.', reset: 'Спочатку', news: 'Що нового', title: 'Список справ прямо в Telegram', lead: 'Мінізастосунок і команди в чаті, нічого окремо встановлювати не потрібно.', open: 'Відкрити в Telegram',
+  uk: { guest: 'Спробувати застосунок без Telegram', page: 'Todo Bot — список справ у Telegram', scan: 'Наведіть камеру телефона, щоб відкрити бота.', try: 'Спробуйте', hint: 'Позначайте, додавайте й тягніть за ⠿. Праворуч — зробити підзавданням, ліворуч — повернути. Нічого не зберігається.', reset: 'Спочатку', news: 'Що нового', title: 'Список справ прямо в Telegram', lead: 'Мінізастосунок і команди в чаті, нічого окремо встановлювати не потрібно.', open: 'Відкрити в Telegram',
     motion: 'У русі', screens: 'Екрани',
     features: ['Підзавдання, описи, перетягування, скасування та повернення дій', 'Повторювані справи, дати, час і нагадування в чат', 'Календар, історія та планування майбутніх днів', 'Резервні копії в чат і відновлення з файлу', 'Синхронізація між пристроями'],
     privacy: 'База зашифрована, але власник сервера може прочитати дані, а файли резервних копій не зашифровані. Не зберігайте в боті чутливу інформацію.' },
@@ -230,6 +232,7 @@ function show(lang) {
   figures('shots', SHOTS, lang, (name) => `${name}-${lang}.png`);
   for (const button of document.querySelectorAll('[data-set]')) button.ariaPressed = button.dataset.set === lang;
   document.title = t.page;
+  document.getElementById('guest').href = `https://todo.greg.pp.ua/?guest&lang=${lang}`;
   field.placeholder = field.ariaLabel = { en: 'New task', ru: 'Новое дело', uk: 'Нова справа' }[lang];
   document.getElementById('news').replaceChildren(...NEWS.map(([date, text]) => {
     const row = document.createElement('li');

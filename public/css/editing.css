@@ -1,6 +1,8 @@
 /* Sticky header and editing in the tree */
 /* a header wider than the screen makes phones widen the page, and the fixed footer slides below the screen */
 .head{flex-wrap:nowrap}
+.guestNote{margin:0 0 6px;font-size:12px;text-align:center;opacity:.8}
+.guestNote a{color:inherit;font-weight:600}
 /* on other days sideways movements are left to the page: they switch days */
 html:has(#list.view){touch-action:pan-y}
 /* a list moved by a swipe is cut at the screen edges: otherwise phones widen the page for it.

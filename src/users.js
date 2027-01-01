@@ -5,12 +5,22 @@ const { formatter } = require('../dates');
 const { DEFAULT, TIP_COUNT, TIP_LIMIT, translator } = require('../public/i18n');
 const { cfg, BUILD, file, TZ, ADMIN_ID } = require('./config');
 const { wake } = require('./schedule');
-const storage = openStorage(file('tasks.db'), process.env.DATA_KEY || cfg.DATA_KEY);
+// Guests of the site are kept by a second storage, in memory: their data never gets into the database,
+// and the lists of all users (reminders, summaries, backups, statistics) do not include them.
+const GUEST = 'guest-';
+const isGuest = (user) => String(user).startsWith(GUEST);
+const main = openStorage(file('tasks.db'), process.env.DATA_KEY || cfg.DATA_KEY);
+const memory = openStorage(':memory:', crypto.randomBytes(32).toString('hex'));
+const storageOf = (user) => (isGuest(user) ? memory : main);
+const storage = { ...main };
+for (const name of ['saveUser', 'saveDay', 'saveHistory', 'loadUser', 'loadData', 'loadLog', 'loadHistory', 'replaceLog']) {
+  storage[name] = (user, ...rest) => storageOf(user)[name](user, ...rest);
+}
 const db = {}; // users loaded from the database since the start
 // every change of a user goes through here, so the periodic jobs learn about it
 const save = (user) => {
   storage.saveUser(user, db[user]);
-  wake(user);
+  if (!isGuest(user)) wake(user);
 };
 
 // The history takes most of the memory, so it is read on first use and dropped when not used.
@@ -44,17 +54,22 @@ const onRollback = (forget) => caches.push(forget);
 // so the changed copy in memory is dropped and read again.
 function atomic(user, fn) {
   try {
-    return storage.transaction(fn);
+    return storageOf(user).transaction(fn);
   } catch (e) {
-    if (!storage.inTransaction()) { // only the outer call: inside it the changes are not rolled back yet
+    if (!storageOf(user).inTransaction()) { // only the outer call: inside it the changes are not rolled back yet
       delete db[user];
       for (const forget of caches) forget(user);
-      wake(user);
+      if (!isGuest(user)) wake(user);
       // other code expects a served user to stay loaded
       try { useZone(user); } catch (again) { console.error('Reload failed: ' + again.message); }
     }
     throw e;
   }
+}
+function forgetUser(user) {
+  delete db[user];
+  for (const forget of caches) forget(user);
+  memory.dropUser(user);
 }
 let shift = 0; // day shift used to preview other dates
 
@@ -123,10 +138,10 @@ function tipsOf(u) {
 
 // daily snapshot: the last state of the list; keep = days to store (0 = whole history)
 const keepDays = (u) => u.keep ?? 90;
-const prefs = (u) => ({ keep: keepDays(u), backup: backupEvery(u), build: BUILD, toured: !!u.toured, digest: u.digest || '', tips: tipsOf(u), tipEvery: tipEvery(u), tipIdle: tipIdle(u), tipSound: u.tipSound === true, music: u.music || { styles: [], custom: '' }, zoneTint: u.zoneTint ?? 5, checkStyle: u.checkStyle || 'classic', treeStyle: u.treeStyle || 'round', tapMode: u.tapMode || 'fold', leafTap: u.leafTap || 'edit', slotColor: u.slotColor || 'hue', backdrop: u.backdrop !== false, zones: u.zones !== false, vibration: u.vibration || 'light', notify: u.notify !== false, fold: u.fold !== false, pausedButton: u.pausedButton !== false, grip: u.grip !== false, mascot: u.mascot === true, chain: u.chain !== false, tapPlaces: u.tapPlaces !== false, plus: u.plus !== false || u.tapPlaces === false, chatList: u.chatList || 'full', folded: u.folded || [], lang: u.lang || DEFAULT, feedback: !!ADMIN_ID });
+const prefs = (u) => ({ keep: keepDays(u), backup: backupEvery(u), build: BUILD, toured: !!u.toured, digest: u.digest || '', tips: tipsOf(u), tipEvery: tipEvery(u), tipIdle: tipIdle(u), tipSound: u.tipSound === true, music: u.music || { styles: [], custom: '' }, zoneTint: u.zoneTint ?? 5, checkStyle: u.checkStyle || 'classic', treeStyle: u.treeStyle || 'round', tapMode: u.tapMode || 'fold', leafTap: u.leafTap || 'edit', slotColor: u.slotColor || 'hue', backdrop: u.backdrop !== false, zones: u.zones !== false, vibration: u.vibration || 'light', notify: u.notify !== false, fold: u.fold !== false, pausedButton: u.pausedButton !== false, grip: u.grip !== false, mascot: u.mascot === true, chain: u.chain !== false, tapPlaces: u.tapPlaces !== false, plus: u.plus !== false || u.tapPlaces === false, chatList: u.chatList || 'full', folded: u.folded || [], lang: u.lang || DEFAULT, feedback: !!ADMIN_ID && !u.guest });
 
 // Other days are computed on a copy, nothing is changed.
 // The future is built from the current list, the past from the latest snapshot for that day.
 const dayAt = (days) => { shift = days; const d = today(); shift = 0; return d; };
 
-module.exports = { storage, db, save, useZone, currentZone, setShift, greet, today, localTime, tr, backupEvery, keepDays, prefs, dayAt, shifted, forgetLog, atomic, onRollback, dropIdleLogs, tipEvery, tipIdle, tipsOf };
+module.exports = { GUEST, isGuest, forgetUser, storage, db, save, useZone, currentZone, setShift, greet, today, localTime, tr, backupEvery, keepDays, prefs, dayAt, shifted, forgetLog, atomic, onRollback, dropIdleLogs, tipEvery, tipIdle, tipsOf };

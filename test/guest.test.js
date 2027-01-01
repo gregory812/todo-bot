@@ -1,0 +1,56 @@
+// Guest mode of the site: the real server with a fake Telegram
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { spawn } = require('child_process');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { DatabaseSync } = require('node:sqlite');
+
+const PORT = 20000 + ((process.pid + 7) % 20000);
+const MOCK = "global.fetch = async (url) => url.endsWith('getUpdates') ? new Promise(() => {}) : { json: async () => ({ ok: true, result: {} }) };";
+
+test('a guest gets a list with a history and stays out of the database', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'todo-'));
+  for (const name of ['server.js', 'storage.js', 'tasks.js', 'dates.js', 'translate.js', 'src', 'public']) {
+    fs.cpSync(path.join(__dirname, '..', name), path.join(dir, name), { recursive: true });
+  }
+  fs.writeFileSync(path.join(dir, 'mock.js'), MOCK);
+  const server = spawn(process.execPath, ['-r', './mock.js', 'server.js'], { cwd: dir, stdio: ['ignore', 'pipe', 'inherit'],
+    env: { ...process.env, BOT_TOKEN: 'x', DATA_KEY: 'a'.repeat(64), SERVER_PORT: String(PORT) } });
+  t.after(async () => {
+    const exited = new Promise((resolve) => server.once('exit', resolve));
+    server.kill();
+    await exited;
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  });
+  await new Promise((resolve) => server.stdout.once('data', resolve));
+
+  const post = async (url, body) => {
+    const r = await fetch(`http://localhost:${PORT}${url}`, { method: 'POST', body: JSON.stringify(body) });
+    return r.status === 200 ? r.json() : r.status;
+  };
+  const open = async () => `guest:${(await post('/guest', { lang: 'ru-RU', tz: 'Europe/Kyiv' })).session}`;
+  const first = await open(), second = await open();
+  const api = (action, extra, initData = first) => post('/api', { initData, tz: 'Europe/Kyiv', action, ...extra });
+
+  const today = await api('list');
+  assert.equal(today.tasks[0].name, 'Зарядка');
+  assert.equal(today.feedback, false);
+  assert.ok((await api('list', { offset: -3 })).tasks.length > 3);
+  const stats = await api('stats');
+  assert.ok(stats.total > 10 && stats.activeDays > 20);
+
+  await api('toggle', { id: today.tasks[0].id });
+  assert.equal((await api('list')).tasks[0].done, true);
+  assert.equal((await api('list', {}, second)).tasks[0].done, false); // each guest has a list of his own
+  for (const action of ['feedback', 'translate', 'weblink', 'weblogout']) assert.equal(await api(action, { text: 'x' }), 403);
+  assert.equal(await post('/events', { initData: first }), 401);
+  assert.equal(await api('list', {}, 'guest:nobody'), 401);
+
+  const db = new DatabaseSync(path.join(dir, 'tasks.db'));
+  for (const table of ['users', 'history', 'log', 'weeks', 'outbox']) {
+    assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n, 0, table);
+  }
+  db.close();
+});

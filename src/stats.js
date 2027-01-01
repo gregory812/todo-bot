@@ -2,7 +2,7 @@
 const { pausedIds, isDone, markStats } = require('../tasks');
 const fs = require('fs');
 const { ADMIN_ID, file } = require('./config');
-const { storage, db, save, useZone, today, tr } = require('./users');
+const { storage, db, save, useZone, today, tr, isGuest } = require('./users');
 const { calendarInfo } = require('./days');
 const { tg } = require('./telegram');
 
@@ -11,6 +11,7 @@ const isAdmin = (user) => !!ADMIN_ID && user === ADMIN_ID;
 
 // the dates of the first and the latest visit
 function seen(user) {
+  if (isGuest(user)) return;
   useZone(user);
   const u = db[user];
   const day = today();

@@ -14,12 +14,17 @@ const { seen, reportNewUser, userStatsData } = require('./stats');
 const { sendFeedback } = require('./feedback');
 const { searchTasks } = require('./search');
 const weblogin = require('./weblogin');
+const { openGuest, guestId } = require('./guest');
 const { about } = require('./about');
 const { createLimit } = require('./limit');
 
 const requestLimit = createLimit({ burst: 60, perSecond: 2 });
 // separate and stricter: the daily quota of the translation service is shared by all users
 const translateLimit = createLimit({ burst: 20, perSecond: 20 / 60 });
+// all guests together, on top of the limit of each one
+const guestLimit = createLimit({ burst: 200, perSecond: 20 });
+// what needs Telegram or a shared quota is closed for guests
+const NOT_FOR_GUESTS = new Set(['feedback', 'translate', 'weblink', 'weblogout', 'webexit']);
 
 // Make sure the request really comes from Telegram
 function userFrom(initData) {
@@ -44,6 +49,10 @@ function who(initData) {
     const session = text.slice(4);
     const id = weblogin.sessionUser(session);
     return id && { id, session, from: { id } };
+  }
+  if (text.startsWith('guest:')) {
+    const id = guestId(text.slice(6));
+    return id && { id, guest: true, from: { id } };
   }
   const id = userFrom(text);
   return id && { id, from: JSON.parse(new URLSearchParams(text).get('user')) };
@@ -86,13 +95,28 @@ const startWeb = () => http.createServer((req, res) => {
     });
     return;
   }
+  if (req.method === 'POST' && req.url === '/guest') {
+    let body = '';
+    req.on('data', (c) => { body += c; if (body.length > 500) req.destroy(); });
+    req.on('end', () => {
+      try {
+        const session = openGuest(JSON.parse(body));
+        if (!session) return res.writeHead(429).end();
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify({ session }));
+      } catch (e) { console.error(e.message); res.writeHead(400).end(); }
+    });
+    return;
+  }
   if (req.method === 'POST' && req.url === '/events') {
     let body = '';
     req.on('data', (c) => { body += c; if (body.length > 20000) req.destroy(); });
     req.on('end', () => {
       try {
-        const user = who(JSON.parse(body).initData)?.id;
-        if (!user) return res.writeHead(401).end();
+        const asker = who(JSON.parse(body).initData);
+        const user = asker?.id;
+        // a guest has one device: there is nothing to sync
+        if (!user || asker.guest) return res.writeHead(401).end();
         if (!requestLimit.take(user)) return res.writeHead(429).end();
         subscribe(user, res);
       } catch (e) { console.error(e.message); res.writeHead(400).end(); }
@@ -111,6 +135,11 @@ const startWeb = () => http.createServer((req, res) => {
         const user = asker.id;
         const limit = data.action === 'translate' ? translateLimit : requestLimit;
         if (!limit.take(user)) return res.writeHead(429).end();
+        if (asker.guest) {
+          if (NOT_FOR_GUESTS.has(data.action)) return res.writeHead(403).end();
+          if (body.length > 20000) return res.writeHead(413).end();
+          if (!guestLimit.take('all')) return res.writeHead(429).end();
+        }
         if (data.action === 'list') {
           if (greet(user, asker.from.language_code)) {
             enqueue(user, () => setChatLang(user));
@@ -134,10 +163,10 @@ const startWeb = () => http.createServer((req, res) => {
           : data.action === 'search' ? { found: searchTasks(user, data.tz, data.text) }
           : data.action === 'translate' ? { text: await toEnglish(data.text, { user }) }
           : apply(user, data);
-        if (data.action === 'settings' && LANGS.includes(data.lang)) enqueue(user, () => setChatLang(user));
+        if (!asker.guest && data.action === 'settings' && LANGS.includes(data.lang)) enqueue(user, () => setChatLang(user));
         if (result.tasks) {
           result.version = versionOf(user);
-          if (data.action !== 'list') announce(user); // tell the other devices
+          if (data.action !== 'list' && !asker.guest) announce(user); // tell the other devices
         }
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify(result));

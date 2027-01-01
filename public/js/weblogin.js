@@ -7,8 +7,30 @@ try { webSession = localStorage.getItem(WEB_KEY); } catch {}
 const inBrowser = !window.Telegram.WebApp.initData;
 document.documentElement.classList.toggle('web', inBrowser); // base.css follows the theme of the system then
 
+// Guest mode (/?guest): a temporary list with examples, its session lives in this tab only
+const GUEST_KEY = 'guest';
+const query = new URLSearchParams(location.search);
+const guest = inBrowser && !webToken && query.has('guest');
+let guestSession = null;
+try { guestSession = sessionStorage.getItem(GUEST_KEY); } catch {}
+const GUEST_NOTE = {
+  ru: ['Гостевой режим: список исчезнет через час, напоминаний нет.', 'Открыть в Telegram'],
+  uk: ['Гостьовий режим: список зникне за годину, нагадувань немає.', 'Відкрити в Telegram'],
+  en: ['Guest mode: the list lasts an hour, no reminders.', 'Open in Telegram'],
+};
+const guestLang = (query.get('lang') || navigator.language).slice(0, 2);
+if (guest && !guestSession) {
+  fetch('/guest', { method: 'POST', body: JSON.stringify({ lang: guestLang, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }) })
+    .then((r) => (r.ok ? r.json() : Promise.reject()))
+    .then((data) => {
+      sessionStorage.setItem(GUEST_KEY, data.session);
+      location.reload();
+    })
+    .catch(() => location.replace('/about/'));
+}
+
 function webApp(app) {
-  return inBrowser ? Object.create(app, { initData: { value: `web:${webSession || ''}` } }) : app;
+  return inBrowser ? Object.create(app, { initData: { value: guest ? `guest:${guestSession || ''}` : `web:${webSession || ''}` } }) : app;
 }
 
 // without a valid session there is no list to show: the project site tells how to get a link
@@ -17,6 +39,11 @@ function webGate() {
 }
 
 function webForget() {
+  if (guest) {
+    if (!guestSession) return; // still being created
+    sessionStorage.removeItem(GUEST_KEY); // the hour has passed: a new list
+    return location.reload();
+  }
   if (webToken) return; // the link is still being exchanged: an answer without a session means nothing
   try { localStorage.removeItem(WEB_KEY); } catch {}
   webGate();
@@ -38,7 +65,16 @@ addEventListener('DOMContentLoaded', () => {
   const $id = (id) => document.getElementById(id);
   for (const id of ['webOpen', 'webCopy']) $id(id).hidden = inBrowser;
   $id('webExit').hidden = !inBrowser;
-  if (inBrowser && !webSession && !webToken) webGate();
+  if (inBrowser && !webSession && !webToken && !guest) webGate();
+  if (guest) {
+    document.querySelector('details[data-group="web"]').hidden = true;
+    const [text, open] = GUEST_NOTE[guestLang] || GUEST_NOTE.en;
+    const note = document.createElement('p');
+    note.className = 'guestNote';
+    const link = Object.assign(document.createElement('a'), { href: 'https://t.me/AgendaMyBot', textContent: open });
+    note.append(text + ' ', link);
+    document.querySelector('footer').prepend(note);
+  }
 
   const ask = async (action) => {
     const r = await fetch('/api', { method: 'POST', body: JSON.stringify({ initData: tg.initData, action }) });

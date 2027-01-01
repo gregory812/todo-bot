@@ -46,7 +46,7 @@ module.exports = function openStorage(dbFile, keyHex) {
   sql.exec('PRAGMA secure_delete = ON'); // overwrite replaced data instead of leaving it in the file
   // changes are appended to tasks.db-wal and moved into the database later; needs a local disk
   const { journal_mode: journal } = sql.prepare('PRAGMA journal_mode = WAL').get();
-  if (journal !== 'wal') console.warn('SQLite WAL is not available, journal mode: ' + journal);
+  if (journal !== 'wal' && dbFile !== ':memory:') console.warn('SQLite WAL is not available, journal mode: ' + journal);
   sql.exec('PRAGMA synchronous = FULL'); // a saved change survives a power cut
   sql.exec('PRAGMA journal_size_limit = 8388608'); // do not let the WAL file stay large
   sql.exec(`CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, data TEXT NOT NULL);
@@ -231,6 +231,15 @@ module.exports = function openStorage(dbFile, keyHex) {
   }
   const inTransaction = () => depth > 0;
 
+  // removes the data of a user (a guest of the site)
+  function dropUser(id) {
+    transaction(() => {
+      for (const [table, column] of [['users', 'id'], ['history', 'user'], ['log', 'user'], ['weeks', 'user']]) {
+        sql.prepare(`DELETE FROM ${table} WHERE ${column} = ?`).run(id);
+      }
+    });
+  }
+
   // replaces the whole history of a user
   function replaceLog(id, log) {
     transaction(() => {
@@ -329,5 +338,5 @@ module.exports = function openStorage(dbFile, keyHex) {
   const dropLogin = (hash) => sql.prepare('DELETE FROM weblogins WHERE hash = ?').run(hash);
   const dropLogins = (user) => sql.prepare('DELETE FROM weblogins WHERE user = ?').run(user);
 
-  return { addLogin, sessionUser, takeLink, dropLogin, dropLogins, addOutbox, removeOutbox, loadOutbox, transaction, inTransaction, compressOld, shrink, mostlyUsed, copyTo, loadHistory, saveHistory, loadUser, loadData, loadLog, saveUser, saveDay, replaceLog, importJson, userIds };
+  return { dropUser, addLogin, sessionUser, takeLink, dropLogin, dropLogins, addOutbox, removeOutbox, loadOutbox, transaction, inTransaction, compressOld, shrink, mostlyUsed, copyTo, loadHistory, saveHistory, loadUser, loadData, loadLog, saveUser, saveDay, replaceLog, importJson, userIds };
 };
