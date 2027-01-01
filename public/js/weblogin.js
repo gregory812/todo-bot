@@ -5,6 +5,7 @@ const webToken = new URLSearchParams(location.hash.slice(1)).get('login');
 let webSession = null;
 try { webSession = localStorage.getItem(WEB_KEY); } catch {}
 const inBrowser = !window.Telegram.WebApp.initData;
+document.documentElement.classList.toggle('web', inBrowser); // base.css follows the theme of the system then
 
 function webApp(app) {
   return inBrowser ? Object.create(app, { initData: { value: `web:${webSession || ''}` } }) : app;

@@ -2,6 +2,8 @@
 :root{--bg:var(--tg-theme-bg-color,#fff);--text:var(--tg-theme-text-color,#17212b);
   --mute:var(--tg-theme-hint-color,#8a949d);--accent:var(--tg-theme-button-color,#2481cc);
   --line:color-mix(in srgb,var(--mute) 25%,transparent)}
+/* in an ordinary browser there are no colours of Telegram: the theme of the system is followed */
+@media (prefers-color-scheme:dark){:root.web{color-scheme:dark;--bg:#17212b;--text:#f5f5f5}}
 *{box-sizing:border-box}
 body{margin:0;padding:8px 14px 100px;background:var(--bg);color:var(--text);font:17px/1.35 system-ui,sans-serif}
 h2{font-size:20px;margin:20px 0 4px}
