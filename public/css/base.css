@@ -447,3 +447,6 @@ label.opt>input[type=checkbox]:checked::after{transform:translateX(18px)}
 label.opt>input[type=checkbox]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){label.opt>input[type=checkbox]::after{transition:none}}
 #webLink{width:100%;box-sizing:border-box}
+/* on a wide screen everything stays in a column of 640px in the middle; the bars keep the full width */
+body,footer{padding-left:max(10px,calc(50% - 320px));padding-right:max(10px,calc(50% - 320px))}
+#error{left:max(10px,calc(50% - 320px));right:max(10px,calc(50% - 320px))}
