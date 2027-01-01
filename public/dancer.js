@@ -293,7 +293,7 @@
     pen.fillStyle = '#fff';
     pen.arc(16, 16, 16, 0, Math.PI * 2);
     pen.fill();
-    const confetti = new T.Points(dots, new T.PointsMaterial({ size: 4 * renderer.getPixelRatio(), sizeAttenuation: false, vertexColors: true,
+    const confetti = new T.Points(dots, new T.PointsMaterial({ size: 3 * renderer.getPixelRatio(), sizeAttenuation: false, vertexColors: true,
       map: new T.CanvasTexture(round), alphaTest: 0.5 }));
     confetti.frustumCulled = false;
     group.add(confetti);
