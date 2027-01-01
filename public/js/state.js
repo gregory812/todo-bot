@@ -1,5 +1,5 @@
 // Shared state, view settings and interface language
-const tg = window.Telegram.WebApp;
+const tg = webApp(window.Telegram.WebApp);
 tg.ready(); tg.expand(); tg.disableVerticalSwipes?.();
 const $ = (id) => document.getElementById(id);
 let dragging = false;

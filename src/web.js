@@ -13,6 +13,7 @@ const { setChatLang, enqueue } = require('./telegram');
 const { seen, reportNewUser, userStatsData } = require('./stats');
 const { sendFeedback } = require('./feedback');
 const { searchTasks } = require('./search');
+const weblogin = require('./weblogin');
 const { createLimit } = require('./limit');
 
 const requestLimit = createLimit({ burst: 60, perSecond: 2 });
@@ -32,6 +33,19 @@ function userFrom(initData) {
   const valid = given.length === sign.length && crypto.timingSafeEqual(given, sign);
   const fresh = Date.now() / 1000 - params.get('auth_date') < 86400;
   return valid && fresh ? String(JSON.parse(params.get('user')).id) : null;
+}
+
+// Who asks: the Mini App sends the signature of Telegram, an ordinary browser "web:" and its session.
+// "from" is what Telegram tells about the person; a browser knows only the id.
+function who(initData) {
+  const text = String(initData);
+  if (text.startsWith('web:')) {
+    const session = text.slice(4);
+    const id = weblogin.sessionUser(session);
+    return id && { id, session, from: { id } };
+  }
+  const id = userFrom(text);
+  return id && { id, from: JSON.parse(new URLSearchParams(text).get('user')) };
 }
 
 // Styles and scripts of the page. Only the files found at startup are served,
@@ -57,12 +71,25 @@ const startWeb = () => http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'model/gltf-binary', 'Cache-Control': 'max-age=86400' });
     return fs.createReadStream(model).pipe(res);
   }
+  if (req.method === 'POST' && req.url === '/login') {
+    let body = '';
+    req.on('data', (c) => { body += c; if (body.length > 500) req.destroy(); });
+    req.on('end', () => {
+      try {
+        const session = weblogin.openSession(JSON.parse(body).token);
+        if (!session) return res.writeHead(401).end();
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify({ session }));
+      } catch (e) { console.error(e.message); res.writeHead(400).end(); }
+    });
+    return;
+  }
   if (req.method === 'POST' && req.url === '/events') {
     let body = '';
     req.on('data', (c) => { body += c; if (body.length > 20000) req.destroy(); });
     req.on('end', () => {
       try {
-        const user = userFrom(JSON.parse(body).initData);
+        const user = who(JSON.parse(body).initData)?.id;
         if (!user) return res.writeHead(401).end();
         if (!requestLimit.take(user)) return res.writeHead(429).end();
         subscribe(user, res);
@@ -77,13 +104,13 @@ const startWeb = () => http.createServer((req, res) => {
     req.on('end', async () => {
       try {
         const data = JSON.parse(body);
-        const user = userFrom(data.initData);
-        if (!user) return res.writeHead(401).end();
+        const asker = who(data.initData);
+        if (!asker) return res.writeHead(401).end();
+        const user = asker.id;
         const limit = data.action === 'translate' ? translateLimit : requestLimit;
         if (!limit.take(user)) return res.writeHead(429).end();
         if (data.action === 'list') {
-          const code = JSON.parse(new URLSearchParams(data.initData).get('user')).language_code;
-          if (greet(user, code)) {
+          if (greet(user, asker.from.language_code)) {
             enqueue(user, () => setChatLang(user));
             reportNewUser(user, db[user].lang).catch((e) => console.error(e.message));
           }
@@ -91,9 +118,15 @@ const startWeb = () => http.createServer((req, res) => {
         seen(user);
         // the device already shows this version: there is nothing to send
         const same = data.action === 'list' && !data.offset && data.version && data.version === versionOf(user, data.tz);
+        // a browser cannot give a new link: a stolen session must not prolong itself
+        if (data.action === 'weblink' && asker.session) return res.writeHead(403).end();
+        if (data.action === 'weblogout') weblogin.endAll(user);
+        if (data.action === 'webexit' && asker.session) weblogin.endSession(asker.session);
         const result = same ? { same: true }
+          : data.action === 'weblink' ? { url: weblogin.loginLink(user) }
+          : data.action === 'weblogout' || data.action === 'webexit' ? {}
           : data.action === 'feedback'
-          ? await sendFeedback(JSON.parse(new URLSearchParams(data.initData).get('user')), data.text)
+          ? await sendFeedback(asker.from, data.text)
           : data.action === 'calendar' ? calendarInfo(user, data.tz)
           : data.action === 'stats' ? userStatsData(user, data.tz)
           : data.action === 'search' ? { found: searchTasks(user, data.tz, data.text) }

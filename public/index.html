@@ -110,6 +110,15 @@
   <label class="opt"><span data-t="backupTitle"></span><select id="backup"></select></label>
   <button type="button" class="opt" id="musicOpen"><span data-t="music"></span><span>›</span></button>
   </details>
+  <details class="group" data-group="web"><summary data-t="groupWeb"></summary>
+  <button type="button" class="opt" id="webOpen"><span data-t="webOpen"></span><span>›</span></button>
+  <button type="button" class="opt" id="webCopy"><span data-t="webCopy"></span><span>›</span></button>
+  <input type="text" id="webLink" readonly hidden>
+  <button type="button" class="opt" id="webExit" hidden><span data-t="webExit"></span><span>›</span></button>
+  <button type="button" class="opt" id="webOut"><span data-t="webOut"></span><span>›</span></button>
+  <p class="hint" id="webNote"></p>
+  <p class="hint" data-t="webHint"></p>
+  </details>
   <p class="hint" id="build"></p>
   <div class="row"><button id="feedbackOpen" data-t="feedback" hidden>💬 Отзыв</button><button id="tourStart" data-t="tutorial">❓ Обучение</button><button id="optionsClose" data-t="close">Закрыть</button></div>
 </dialog>
@@ -201,6 +210,7 @@
     <button id="editCancel" data-t="cancel" data-tl="cancel">Отмена</button>
   </div>
 </dialog>
+<script src="/js/weblogin.js"></script>
 <script src="/js/state.js"></script>
 <script src="/js/sync.js"></script>
 <script src="/js/history.js"></script>

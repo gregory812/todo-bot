@@ -446,3 +446,6 @@ label.opt>input[type=checkbox]:checked{background:var(--accent);box-shadow:none}
 label.opt>input[type=checkbox]:checked::after{transform:translateX(18px)}
 label.opt>input[type=checkbox]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){label.opt>input[type=checkbox]::after{transition:none}}
+/* an ordinary browser without a valid sign-in */
+.webgate{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;background:var(--tg-theme-bg-color,Canvas);color:var(--tg-theme-text-color,CanvasText)}
+#webLink{width:100%;box-sizing:border-box}

@@ -26,6 +26,7 @@ async function launch({ chromium }) {
 
 const PORT = 20000 + (process.pid % 20000);
 const MOCK = `
+process.env.WEBAPP_URL = 'https://list.example/';
 // all the tests are one user who taps faster than a person can: no request limit here (test/limits.test.js checks it)
 require('./src/limit').createLimit = () => ({ take: () => true, sweep() {}, size: () => 0 });
 global.fetch = async (url) => (url.endsWith('getUpdates') ? new Promise(() => {})
@@ -1003,7 +1004,7 @@ test('the flash of undo ends in the row\'s own background', async () => {
 test('the settings are in sections that fold, on and off are switches', async () => {
   await page.locator('#settings').tap();
   const headers = page.locator('#options details.group>summary');
-  assert.equal(await headers.count(), 5);
+  assert.equal(await headers.count(), 6);
   for (const header of await headers.all()) await header.tap(); // all were open
   assert.equal(await page.locator('#notify').isVisible(), false);
   await headers.nth(1).tap();
@@ -1160,3 +1161,32 @@ test('a dragged task with subtasks does not go to the last level', async () => {
   });
   assert.equal(level, 2);
 });
+
+test('a link from the app opens the list in an ordinary browser, once', async () => {
+  await send_add('Seen in the browser');
+  await page.locator('#settings').tap();
+  await page.locator('details[data-group="web"] summary').tap();
+  await page.locator('#webCopy').tap();
+  await page.waitForFunction(() => $('webLink').value);
+  const token = new URL(await page.locator('#webLink').inputValue()).hash;
+  const other = await page.context().browser().newContext();
+  const pc = await other.newPage();
+  await pc.route('**/telegram-web-app.js', (route) => route.fulfill({ body: TELEGRAM.replace(/initData: "[^"]*"/, 'initData: ""'), contentType: 'text/javascript' }));
+  const base = new URL(page.url()).origin;
+  await pc.goto(`${base}/${token}`);
+  await pc.goto(`${base}/${token}`);
+  await pc.locator('#list li', { hasText: 'Seen in the browser' }).waitFor();
+  assert.equal(new URL(pc.url()).hash, '');
+  const second = await other.browser().newContext();
+  const stranger = await second.newPage();
+  await stranger.route('**/telegram-web-app.js', (route) => route.fulfill({ body: TELEGRAM.replace(/initData: "[^"]*"/, 'initData: ""'), contentType: 'text/javascript' }));
+  await stranger.goto(`${base}/${token}`);
+  await stranger.locator('.webgate').waitFor();
+  await page.locator('#webOut').tap();
+  await page.waitForFunction(() => $('webNote').textContent);
+  await pc.reload();
+  await pc.locator('.webgate').waitFor();
+  await second.close();
+  await other.close();
+});
+async function send_add(name) { await page.evaluate((n) => send('add', { name: n, atStart: true }), name); }

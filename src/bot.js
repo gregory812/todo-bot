@@ -12,6 +12,7 @@ const { PHONE_WIDTH, PC_WIDTH, textList } = require('./chatlist');
 const { sendBackup, pending, readBackup, restore } = require('./backup');
 const { pressReminder } = require('./reminders');
 const { searchTasks } = require('./search');
+const { loginLink } = require('./weblogin');
 const { createLimit } = require('./limit');
 const { formatter } = require('../dates');
 
@@ -137,6 +138,10 @@ async function handleUpdate(user, q, m) {
     await sendHelp();
   } else if (m.text === '/backup') {
     await sendBackup(user, true);
+  } else if (m.text === '/web') {
+    const url = loginLink(user);
+    // no preview: nothing but the person should open the link
+    await send(url ? t('webMessage', { url }) : t('webNoUrl'), { link_preview_options: { is_disabled: true } });
   } else if (m.text === '/stats') {
     await sendStats();
   } else if (m.text === '/id') {

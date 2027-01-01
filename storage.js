@@ -53,7 +53,8 @@ module.exports = function openStorage(dbFile, keyHex) {
     CREATE TABLE IF NOT EXISTS history (user TEXT PRIMARY KEY, data TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS log (user TEXT NOT NULL, day TEXT NOT NULL, tasks TEXT NOT NULL, PRIMARY KEY (user, day));
     CREATE TABLE IF NOT EXISTS weeks (user TEXT NOT NULL, week TEXT NOT NULL, data BLOB NOT NULL, PRIMARY KEY (user, week));
-    CREATE TABLE IF NOT EXISTS outbox (id INTEGER PRIMARY KEY AUTOINCREMENT, user TEXT NOT NULL, data TEXT NOT NULL);`);
+    CREATE TABLE IF NOT EXISTS outbox (id INTEGER PRIMARY KEY AUTOINCREMENT, user TEXT NOT NULL, data TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS weblogins (hash TEXT PRIMARY KEY, user TEXT NOT NULL, link INTEGER NOT NULL, expires INTEGER NOT NULL);`);
   const getUser = sql.prepare('SELECT data FROM users WHERE id = ?');
   const getDays = sql.prepare('SELECT day, tasks FROM log WHERE user = ?');
   const putUser = sql.prepare('INSERT OR REPLACE INTO users (id, data) VALUES (?, ?)');
@@ -318,5 +319,15 @@ module.exports = function openStorage(dbFile, keyHex) {
     return true;
   }
 
-  return { addOutbox, removeOutbox, loadOutbox, transaction, inTransaction, compressOld, shrink, mostlyUsed, copyTo, loadHistory, saveHistory, loadUser, loadData, loadLog, saveUser, saveDay, replaceLog, importJson, userIds };
+  // one-time links and browser sessions, by the hash of their token
+  function addLogin(hash, user, link, expires) {
+    sql.prepare('DELETE FROM weblogins WHERE expires <= ?').run(Date.now());
+    sql.prepare('INSERT INTO weblogins (hash, user, link, expires) VALUES (?, ?, ?, ?)').run(hash, user, link ? 1 : 0, expires);
+  }
+  const sessionUser = (hash, now) => sql.prepare('SELECT user FROM weblogins WHERE hash = ? AND link = 0 AND expires > ?').get(hash, now)?.user || null;
+  const takeLink = (hash, now) => sql.prepare('DELETE FROM weblogins WHERE hash = ? AND link = 1 AND expires > ? RETURNING user').get(hash, now)?.user || null;
+  const dropLogin = (hash) => sql.prepare('DELETE FROM weblogins WHERE hash = ?').run(hash);
+  const dropLogins = (user) => sql.prepare('DELETE FROM weblogins WHERE user = ?').run(user);
+
+  return { addLogin, sessionUser, takeLink, dropLogin, dropLogins, addOutbox, removeOutbox, loadOutbox, transaction, inTransaction, compressOld, shrink, mostlyUsed, copyTo, loadHistory, saveHistory, loadUser, loadData, loadLog, saveUser, saveDay, replaceLog, importJson, userIds };
 };
