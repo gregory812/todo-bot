@@ -186,10 +186,11 @@ function buildRow(task, day, list) {
   // Two ways, chosen in the settings. 'fold': a tap on the name folds or unfolds the subtasks, and
   // the settings button stands at the edge. 'edit': a tap opens the editor, the button all settings.
   const folding = features.tapMode !== 'edit';
-  // Dead zone: the left quarter of the name ignores taps, so a missed checkbox does nothing.
+  // Dead zone: the left quarter of the name, but no more than 48px, ignores taps, so a missed checkbox does nothing.
+  const dead = () => Math.min(name.offsetWidth / 4, 48);
   name.onclick = (e) => {
     const left = li.getBoundingClientRect().left + name.offsetLeft;
-    if (e.clientX <= left + name.offsetWidth / 4) return;
+    if (e.clientX <= left + dead()) return;
     if (!folding) return openEdit(task);
     const fold = li.querySelector('.fold');
     if (fold) fold.click();
@@ -199,7 +200,7 @@ function buildRow(task, day, list) {
   // while the mascot dances, a tap where the name stands untransformed still works
   li.addEventListener('click', (e) => {
     if (e.target !== li || !name.classList.contains('wall')) return;
-    if (e.clientX - li.getBoundingClientRect().left > name.offsetLeft + name.offsetWidth / 4) name.onclick(e);
+    if (e.clientX - li.getBoundingClientRect().left > name.offsetLeft + dead()) name.onclick(e);
   });
   const kind = el('button', { className: task.daily || task.date || task.time ? 'repeat on' : 'repeat settings',
     title: t('configure'), innerHTML: repeatIcon(task), onclick: () => (folding ? openEdit : openRepeat)(task) });
