@@ -288,7 +288,13 @@
     const dots = new T.BufferGeometry();
     dots.setAttribute('position', new T.BufferAttribute(places, 3));
     dots.setAttribute('color', new T.BufferAttribute(colors, 3));
-    const confetti = new T.Points(dots, new T.PointsMaterial({ size: 4 * renderer.getPixelRatio(), sizeAttenuation: false, vertexColors: true }));
+    // points are squares by default (phones draw them so): a texture with a circle cuts the corners off
+    const round = el('canvas', { width: 32, height: 32 }), pen = round.getContext('2d');
+    pen.fillStyle = '#fff';
+    pen.arc(16, 16, 16, 0, Math.PI * 2);
+    pen.fill();
+    const confetti = new T.Points(dots, new T.PointsMaterial({ size: 4 * renderer.getPixelRatio(), sizeAttenuation: false, vertexColors: true,
+      map: new T.CanvasTexture(round), alphaTest: 0.5 }));
     confetti.frustumCulled = false;
     group.add(confetti);
     scene.add(group);
