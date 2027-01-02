@@ -59,6 +59,19 @@ test('a guest gets a list with a history and stays out of the database', async (
   const inside = (await api('template', { items, id: root, sub: true, atStart: true })).tasks;
   assert.deepEqual(inside.slice(1, 3).map((x) => [x.name, x.level]), [['Root', 1], ['Child', 2]]);
   assert.equal((await api('template', { items, atStart: true })).tasks[0].name, 'Root');
+  // a future day with rearranged tasks: the template goes to the place seen on that day
+  const ahead = 5;
+  const view = async () => (await api('list', { offset: ahead })).tasks;
+  const own = async (name, extra) => (await api('add', { name, ...extra })).tasks.find((x) => x.name === name).id;
+  const a = await own('A'), b = await own('B'), child = await own('A1', { id: a, sub: true });
+  await api('place', { offset: ahead, id: child, parentId: b, level: 1 });
+  const order = async () => (await view()).filter((x) => ['A', 'B', 'A1', 'T', 'T1'].includes(x.name)).map((x) => [x.name, x.level]);
+  const before = await order();
+  const block = [{ name: 'T', level: 0 }, { name: 'T1', level: 1 }];
+  await api('template', { offset: ahead, items: block, id: child });
+  const expected = [...before];
+  expected.splice(expected.findIndex((x) => x[0] === 'A1') + 1, 0, ['T', 1], ['T1', 2]);
+  assert.deepEqual(await order(), expected);
   assert.equal(await post('/events', { initData: first }), 401);
   assert.equal(await api('list', {}, 'guest:nobody'), 401);
 

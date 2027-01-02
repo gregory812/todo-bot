@@ -116,7 +116,7 @@ function act(user, data) {
     }
   } else {
     // a task added on a rearranged day has to appear where it was put on that day
-    const shown = planning && ['add', 'duplicate'].includes(data.action) && movesUntil(db[user], day).length
+    const shown = planning && ['add', 'template', 'duplicate'].includes(data.action) && movesUntil(db[user], day).length
       ? futureTasks(db[user], day) : null;
     // the newer move wins: moving a task today cancels what was planned for it
     if (!planning && data.action === 'place') {
