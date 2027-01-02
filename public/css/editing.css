@@ -152,3 +152,5 @@ body.backdrop #list li{background-color:transparent}
 .template{border-bottom:1px solid color-mix(in srgb,var(--text) 12%,transparent);padding:4px 0}
 .templateName{display:block;width:100%;text-align:left}
 .template p{margin:4px 8px}
+.templateSection summary{padding:10px 4px;font-weight:700;cursor:pointer}
+.templateSection .template{padding-left:10px}
