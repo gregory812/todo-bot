@@ -139,8 +139,11 @@ body.backdrop .head{background:var(--sky)}
 body.backdrop footer{background:var(--grass)}
 body.backdrop #list li{background-color:transparent}
 
-/* in the free room before the "+": the panel keeps its size, and no row is covered */
-.beforeAdd{flex:1;min-width:0;display:flex;justify-content:center}
+/* while a new task is placed, the templates button stands where "redo" was: nothing overlaps or moves */
+#templatesOpen:not([hidden])+#redo{display:none}
+.templateTabs{display:flex;gap:8px}
+.templateTabs button{flex:1}
+#templatesClose{flex:1;text-align:center}
 #templatesOpen[hidden],#saveTemplate[hidden]{display:none}
 #saveTemplate{width:100%;margin-top:8px}
 #templates{width:min(92vw,420px);box-sizing:border-box}
