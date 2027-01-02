@@ -123,18 +123,33 @@ function act(user, data) {
       for (const moves of Object.values(db[user].plans || {})) moves.splice(0, moves.length, ...moves.filter((m) => m.id !== data.id));
     }
     const known = new Set(db[user].tasks.map((t) => t.id));
-    result = change(user, data, day);
+    // A template goes to the end of the real list first: at the level of the chosen place of that list
+    // it could fall apart, as a task may stand deeper there than on the day being viewed.
+    const apart = shown && data.action === 'template';
+    result = change(user, apart ? { ...data, id: undefined, atStart: false } : data, day);
     let plan;
-    const added = shown && db[user].tasks.find((t) => !known.has(t.id));
-    if (added) {
+    const added = shown ? db[user].tasks.filter((t) => !known.has(t.id)) : [];
+    if (added.length) {
       const seen = new Set(shown.map((t) => t.id));
       applyChange(shown, data, day, day);
-      const copy = shown.find((t) => !seen.has(t.id));
-      if (copy) {
+      const copies = shown.filter((t) => !seen.has(t.id));
+      if (copies.length) {
         const u = db[user];
         const moves = u.plans?.[day] || [];
         plan = JSON.stringify(moves);
-        (u.plans ||= {})[day] = [...moves, { ...moveOf(shown, copy.id), id: added.id }].slice(-200);
+        // the ids of the day's view, as the real list has them
+        const real = new Map(added.map((t, i) => [copies[i]?.id, t.id]));
+        const asReal = (ids) => ids.map((id) => real.get(id) || id);
+        // A template gets the shape it has on that day, and every top task of it is moved (there
+        // is more than one where the deepest level made tasks stand side by side).
+        const top = copies[0].level;
+        if (apart) added.forEach((t, i) => Object.assign(t, { level: copies[i].level - top, deferred: copies[i].deferred }));
+        const moved = apart ? copies.filter((t) => t.level === top) : [copies[0]];
+        const fresh = moved.map((t) => {
+          const move = moveOf(shown, t.id);
+          return { id: real.get(t.id), parents: asReal(move.parents), after: asReal(move.after), before: asReal(move.before) };
+        });
+        (u.plans ||= {})[day] = [...moves, ...fresh].slice(-200);
         save(user);
       }
     }

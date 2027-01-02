@@ -72,6 +72,29 @@ test('a guest gets a list with a history and stays out of the database', async (
   const expected = [...before];
   expected.splice(expected.findIndex((x) => x[0] === 'A1') + 1, 0, ['T', 1], ['T1', 2]);
   assert.deepEqual(await order(), expected);
+  // a task moved up on a future day keeps its deeper level in the real list: the template must not fall apart
+  {
+    const offset = 6;
+    const add = async (name, id) => (await api('add', { name, id, sub: !!id })).tasks.find((x) => x.name === name).id;
+    const l1 = await add('L1'), l2 = await add('L2', l1), l3 = await add('L3', l2), l4 = await add('L4', l3);
+    const l11 = await add('L11'), l22 = await add('L22', l11);
+    await api('place', { offset, id: l4, parentId: l11, level: 1 });
+    const block = [{ name: 'H', level: 0 }, { name: 'H1', level: 1 }, { name: 'H2', level: 1 }];
+    const names = ['L1', 'L2', 'L3', 'L4', 'L11', 'L22', 'H', 'H1', 'H2'];
+    const order = async () => (await api('list', { offset })).tasks.filter((x) => names.includes(x.name)).map((x) => [x.name, x.level]);
+    const expect = async (items) => {
+      const list = await order();
+      const at = list.findIndex((x) => x[0] === 'L4') + 1;
+      assert.deepEqual(list.slice(at, at + items.length), items);
+    };
+    await api('template', { offset, items: block, id: l4, sub: true });
+    await expect([['H', 2], ['H1', 3], ['H2', 3]]);
+    await api('undo', { offset });
+    // on the deepest level the tasks of the template stand side by side, in their order
+    await api('place', { offset, id: l4, parentId: l22, level: 2 });
+    await api('template', { offset, items: block, id: l4, sub: true });
+    await expect([['H', 3], ['H1', 3], ['H2', 3]]);
+  }
   assert.equal(await post('/events', { initData: first }), 401);
   assert.equal(await api('list', {}, 'guest:nobody'), 401);
 
