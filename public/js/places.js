@@ -71,25 +71,31 @@ function removeSlots() {
 function closePick(row) {
   if (pick) keepStill(row || anchorRow(), removeSlots);
 }
+// the template whose place is being chosen: the places then carry its name
+let placing = null;
 // a row of the given task's place: next to it (sub = false) or inside it
 function slot(base, id, sub, atStart, level = base.level + (sub ? 1 : 0)) {
   const li = el('li', { className: 'slot' });
   li.dataset.level = level;
   li.style.paddingLeft = level * 22 + 'px';
   // the same words in every place; a screen reader also names the place
-  const button = el('button', { type: 'button', ariaLabel: `${t('newItem')}: ${t(id)}`, onclick: () => choose(li, base, sub, atStart) });
-  button.append($(id).querySelector('svg').cloneNode(true), el('span', { textContent: t('newItem') }));
+  const words = placing?.name || t('newItem');
+  const button = el('button', { type: 'button', ariaLabel: `${words}: ${t(id)}`, onclick: () => choose(li, base, sub, atStart) });
+  button.append($(id).querySelector('svg').cloneNode(true), el('span', { textContent: words }));
   li.append(button);
   return li;
 }
 // A place was tapped. An editor that is open at the same time is saved first.
 function choose(place, base, sub, atStart) {
+  const template = pick?.template; // closing the places forgets it
   if (draft?.editor) {
     let near = place.previousElementSibling; // the visible task above stays where it is
     while (near && (!near.dataset.id || near.matches('.editing, .folded'))) near = near.previousElementSibling;
     keepStill(near, () => { removeSlots(); draft.close(true); });
   } else closePick();
-  startDraft(base, sub, atStart);
+  if (!template) return startDraft(base, sub, atStart);
+  if (sub && collapsed.delete(base.id)) saveView(); // what was added has to be seen
+  send('template', { items: template.items, id: base?.id, sub, atStart });
 }
 // Shows where the new task can go, right in the tree. A collapsed task stays collapsed, so
 // all its places stand right under it; the branch opens when a place inside it is chosen. Without subtasks the start and

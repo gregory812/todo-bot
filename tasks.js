@@ -320,7 +320,13 @@ function applyChange(tasks, { action, id, name, daily, sub, beforeId, parentId, 
   if (action === 'template') {
     const added = cleanItems(items);
     if (tasks.length + added.length > TASK_LIMIT) return 'full';
-    tasks.push(...added.map((item) => ({ id: crypto.randomUUID(), ...item, daily: false, done_on: null, ...(planDate && { date: planDate }) })));
+    // the chosen place is counted as for a new task; without one it is the end of the list
+    const level = task ? Math.min(task.level + (sub ? 1 : 0), 3) : 0;
+    const at = !task ? (atStart ? 0 : tasks.length) : sub && atStart ? i + 1 : i + size(tasks, i);
+    // inside a postponed task the template is postponed too
+    const deferred = tasks.slice(0, at).reverse().find((t) => t.level < level)?.deferred;
+    tasks.splice(at, 0, ...added.map((item) => ({ id: crypto.randomUUID(), ...item, level: Math.min(level + item.level, 3), daily: false,
+      done_on: null, ...(planDate && { date: planDate }), ...(deferred && { deferred: true }) })));
     return;
   }
 

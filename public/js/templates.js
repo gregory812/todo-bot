@@ -51,7 +51,7 @@ function showTemplates(open) {
     const row = el('div', { className: 'row' });
     row.append(el('button', { type: 'button', className: 'add', textContent: t('templateAdd'), onclick: () => {
       $('templates').close();
-      send('template', { items: template.items });
+      placeTemplate(template);
     } }));
     if (ownTab) {
       const remove = el('button', { type: 'button', className: 'danger', textContent: t('remove') });
@@ -65,6 +65,14 @@ function showTemplates(open) {
     box.append(row);
     return box;
   }));
+}
+// shows every place of the list, a tap on one inserts the template there
+function placeTemplate(template) {
+  if (![...$('list').children].some((x) => x.dataset.id)) return send('template', { items: template.items });
+  placing = template;
+  openPick(null, $('add'));
+  placing = null;
+  if (pick) pick.template = template;
 }
 async function openTemplates() {
   if (draft) draft.close(true);
@@ -96,5 +104,5 @@ $('saveTemplate').onclick = async () => {
 };
 // the button is on the screen while a place or a name of a new task is chosen
 new MutationObserver(() => {
-  $('templatesOpen').hidden = offset < 0 || !((pick && !pick.move) || (draft && !draft.editor));
+  $('templatesOpen').hidden = offset < 0 || !((pick && !pick.move && !pick.template) || (draft && !draft.editor));
 }).observe($('list'), { childList: true });

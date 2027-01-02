@@ -55,6 +55,10 @@ test('a guest gets a list with a history and stays out of the database', async (
   assert.equal((await api('templates', {}, second)).templates.length, 0);
   assert.equal((await api('templateDelete', { template: (await api('templates')).templates[0].id })).templates.length, 0);
   assert.ok((await api('template', { items, offset: 2 })).tasks.some((x) => x.name === 'Root'));
+  const root = (await api('list')).tasks[0].id;
+  const inside = (await api('template', { items, id: root, sub: true, atStart: true })).tasks;
+  assert.deepEqual(inside.slice(1, 3).map((x) => [x.name, x.level]), [['Root', 1], ['Child', 2]]);
+  assert.equal((await api('template', { items, atStart: true })).tasks[0].name, 'Root');
   assert.equal(await post('/events', { initData: first }), 401);
   assert.equal(await api('list', {}, 'guest:nobody'), 401);
 
