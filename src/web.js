@@ -14,6 +14,7 @@ const { seen, reportNewUser, userStatsData } = require('./stats');
 const { sendFeedback } = require('./feedback');
 const { searchTasks } = require('./search');
 const weblogin = require('./weblogin');
+const { templates } = require('./templates');
 const { openGuest, guestId } = require('./guest');
 const { about } = require('./about');
 const { createLimit } = require('./limit');
@@ -160,6 +161,7 @@ const startWeb = () => http.createServer((req, res) => {
           ? await sendFeedback(asker.from, data.text)
           : data.action === 'calendar' ? calendarInfo(user, data.tz)
           : data.action === 'stats' ? userStatsData(user, data.tz)
+          : ['templates', 'templateSave', 'templateDelete'].includes(data.action) ? templates(user, data)
           : data.action === 'search' ? { found: searchTasks(user, data.tz, data.text) }
           : data.action === 'translate' ? { text: await toEnglish(data.text, { user }) }
           : apply(user, data);

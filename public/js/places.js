@@ -213,7 +213,7 @@ function moveSlot(id, beforeId, level) {
 }
 // a tap elsewhere (or on the same "+" again) only closes the buttons
 document.addEventListener('click', (e) => {
-  if (!pick || pick.nodes.some((node) => node.contains(e.target))) return;
+  if (!pick || e.target.closest('#templatesOpen') || pick.nodes.some((node) => node.contains(e.target))) return;
   // while moving, branches can be folded and unfolded: the places are then shown anew
   if (pick.move && e.target.closest('.fold, #foldAll')) {
     const { move } = pick;

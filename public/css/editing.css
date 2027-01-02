@@ -138,3 +138,14 @@ body.backdrop::before{content:"";position:fixed;inset:0;z-index:-1;pointer-event
 body.backdrop .head{background:var(--sky)}
 body.backdrop footer{background:var(--grass)}
 body.backdrop #list li{background-color:transparent}
+
+/* in the free room before the "+": the panel keeps its size, and no row is covered */
+.beforeAdd{flex:1;min-width:0;display:flex;justify-content:center}
+#templatesOpen[hidden],#saveTemplate[hidden]{display:none}
+#saveTemplate{width:100%;margin-top:8px}
+#templates{width:min(92vw,420px);box-sizing:border-box}
+#templateList{max-height:55vh;overflow-y:auto;margin:8px 0}
+#templates [aria-pressed="true"]{font-weight:700;border-color:var(--accent)}
+.template{border-bottom:1px solid color-mix(in srgb,var(--text) 12%,transparent);padding:4px 0}
+.templateName{display:block;width:100%;text-align:left}
+.template p{margin:4px 8px}

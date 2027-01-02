@@ -299,10 +299,30 @@ function cleanPlans(plans) {
 
 const UUID = /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 
-function applyChange(tasks, { action, id, name, daily, sub, beforeId, parentId, level: wanted, atStart, newId, every, weekdays, monthdays, date, time, note, early, keep }, day, planDate, now) {
+// names and levels of a template: at most 50, the first one on the top, no gaps in the tree
+function cleanItems(items) {
+  const clean = [];
+  for (const item of Array.isArray(items) ? items.slice(0, 50) : []) {
+    const name = String(item?.name || '').replace(/[\r\n]+/g, ' ').trim().slice(0, NAME_LIMIT);
+    if (!name) continue;
+    const deepest = clean.length ? Math.min(clean[clean.length - 1].level + 1, 3) : 0;
+    clean.push({ name, level: Math.min(Math.max(Math.trunc(item.level) || 0, 0), deepest) });
+  }
+  return clean;
+}
+
+function applyChange(tasks, { action, id, name, daily, sub, beforeId, parentId, level: wanted, atStart, newId, every, weekdays, monthdays, date, time, note, early, keep, items }, day, planDate, now) {
   const clean = String(name || '').replace(/[\r\n]+/g, ' ').trim().slice(0, NAME_LIMIT);
   const i = tasks.findIndex((t) => t.id === id);
   const task = tasks[i];
+
+  // the tasks of a template go to the end of the list
+  if (action === 'template') {
+    const added = cleanItems(items);
+    if (tasks.length + added.length > TASK_LIMIT) return 'full';
+    tasks.push(...added.map((item) => ({ id: crypto.randomUUID(), ...item, daily: false, done_on: null, ...(planDate && { date: planDate }) })));
+    return;
+  }
 
   if (action === 'add' && clean) {
     if (tasks.length >= TASK_LIMIT) return 'full';
@@ -535,4 +555,4 @@ function copyBlock(source, id) {
     ({ ...t, id: crypto.randomUUID(), level: t.level - source[i].level, done_on: null }));
 }
 
-module.exports = { markStats, togglePast, moveOf, applyMoves, cleanPlans, cleanSettings, copyBlock, CHECK_STYLES, cleanTips, tipDue, pickTip, parseTask, due, dueEarly, EARLY, prune, size, isDone, planned, pausedIds, applyChange, cooldown, cleanMonthdays };
+module.exports = { cleanItems, markStats, togglePast, moveOf, applyMoves, cleanPlans, cleanSettings, copyBlock, CHECK_STYLES, cleanTips, tipDue, pickTip, parseTask, due, dueEarly, EARLY, prune, size, isDone, planned, pausedIds, applyChange, cooldown, cleanMonthdays };

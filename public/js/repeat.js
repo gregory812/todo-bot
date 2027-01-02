@@ -68,6 +68,7 @@ async function setRepeat(value) {
 }
 function openRepeat(task) {
   repeated = task;
+  $('saveTemplate').hidden = offset !== 0;
   const label = t(task.deferred ? 'resume' : 'postpone');
   Object.assign($('defer'), { title: label, ariaLabel: label,
     innerHTML: task.deferred ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>' });

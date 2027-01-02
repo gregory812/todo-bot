@@ -62,7 +62,7 @@ function act(user, data) {
     return otherDay(user, offset);
   }
   // otherwise other days are read-only, except for planning a future one
-  const planning = offset > 0 && ['add', 'rename', 'schedule', 'early', 'duplicate', 'delete', 'place', 'undo', 'redo'].includes(data.action);
+  const planning = offset > 0 && ['add', 'template', 'rename', 'schedule', 'early', 'duplicate', 'delete', 'place', 'undo', 'redo'].includes(data.action);
   if (offset && !planning && !(offset < 0 && ['undo', 'redo'].includes(data.action))) return otherDay(user, offset);
   const h = historyOf(user);
   list(user);
@@ -71,7 +71,7 @@ function act(user, data) {
     // every task can be moved on a future day (this changes only the plan of that day),
     // renamed and copied; the rest is for the tasks planned for that day
     const allowed = data.action === 'undo' || data.action === 'redo' ? findStep(h[data.action], day) >= 0
-      : ['add', 'place', 'rename', 'duplicate'].includes(data.action) || editableIds(db[user].tasks, day).has(data.id);
+      : ['add', 'template', 'place', 'rename', 'duplicate'].includes(data.action) || editableIds(db[user].tasks, day).has(data.id);
     if (!allowed) return otherDay(user, offset);
     // only the time of a planned task can be set: it stays on its day
     if (data.action === 'schedule') data = { ...data, date: day };

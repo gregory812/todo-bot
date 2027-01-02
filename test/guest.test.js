@@ -45,6 +45,16 @@ test('a guest gets a list with a history and stays out of the database', async (
   assert.equal((await api('list')).tasks[0].done, true);
   assert.equal((await api('list', {}, second)).tasks[0].done, false); // each guest has a list of his own
   for (const action of ['feedback', 'translate', 'weblink', 'weblogout']) assert.equal(await api(action, { text: 'x' }), 403);
+  // templates: insert, save as own, delete
+  const items = [{ name: 'Root', level: 0 }, { name: 'Child', level: 3 }];
+  const added = (await api('template', { items })).tasks.slice(-2);
+  assert.deepEqual(added.map((x) => [x.name, x.level]), [['Root', 0], ['Child', 1]]);
+  const saved = await api('templateSave', { id: added[0].id });
+  assert.deepEqual(saved.templates[0].items, [{ name: 'Root', level: 0 }, { name: 'Child', level: 1 }]);
+  assert.equal((await api('templateSave', { id: added[0].id })).templates.length, 1);
+  assert.equal((await api('templates', {}, second)).templates.length, 0);
+  assert.equal((await api('templateDelete', { template: (await api('templates')).templates[0].id })).templates.length, 0);
+  assert.ok((await api('template', { items, offset: 2 })).tasks.some((x) => x.name === 'Root'));
   assert.equal(await post('/events', { initData: first }), 401);
   assert.equal(await api('list', {}, 'guest:nobody'), 401);
 

@@ -19,7 +19,7 @@
 </dialog>
 <div id="days"><ul id="list"><li class="empty" data-t="loading">Загрузка…</li></ul></div>
 <footer>
-  <div class="row"><button class="history" id="undo" data-tl="undo" title="Отменить" aria-label="Отменить" disabled>↶</button><button class="history" id="redo" data-tl="redo" title="Вернуть" aria-label="Вернуть" disabled>↷</button><span style="flex:1"></span><button class="add" id="add" data-tl="add" title="Добавить" aria-label="Добавить">+</button><span style="flex:1"></span><button class="history" id="statsOpen" data-tl="statsTitle" title="Статистика" aria-label="Статистика">📊</button><button class="history" id="settings" data-tl="settings" title="Настройки" aria-label="Настройки">⚙</button></div>
+  <div class="row"><button class="history" id="undo" data-tl="undo" title="Отменить" aria-label="Отменить" disabled>↶</button><button class="history" id="redo" data-tl="redo" title="Вернуть" aria-label="Вернуть" disabled>↷</button><span class="beforeAdd"><button class="history" id="templatesOpen" data-tl="templates" title="Шаблоны" aria-label="Шаблоны" hidden>📋</button></span><button class="add" id="add" data-tl="add" title="Добавить" aria-label="Добавить">+</button><span style="flex:1"></span><button class="history" id="statsOpen" data-tl="statsTitle" title="Статистика" aria-label="Статистика">📊</button><button class="history" id="settings" data-tl="settings" title="Настройки" aria-label="Настройки">⚙</button></div>
 </footer>
 <dialog id="dialog">
   <p id="after"></p>
@@ -55,6 +55,7 @@
     <button class="add" id="duplicate" data-tl="duplicate">⧉</button>
     <button class="add" id="moveTask" data-tl="move">⇅</button>
   </div>
+  <button type="button" id="saveTemplate" data-t="saveTemplate">Сохранить как шаблон</button>
   <div class="row confirm">
     <button class="add" id="saveDays" data-t="done">Готово</button>
     <button id="repeatClose" data-t="cancel">Отмена</button>
@@ -192,6 +193,11 @@
   </div>
   <div class="row"><button class="add" id="musicGo" data-t="musicSearch" hidden></button><button class="add" id="aiGo" data-t="aiGo" hidden></button><button id="musicClose" data-t="close"></button></div>
 </dialog>
+<dialog id="templates" tabindex="-1" autofocus>
+  <div class="choices"><button type="button" id="templatesBuiltIn" data-t="builtIn">Встроенные</button><button type="button" id="templatesOwn" data-t="ownTemplates">Мои</button></div>
+  <div id="templateList"></div>
+  <div class="row"><button type="button" id="templatesClose" data-t="cancel">Отмена</button></div>
+</dialog>
 <dialog id="edit">
   <span class="field"><textarea id="editName" class="nameField" data-tp="title" placeholder="Название" maxlength="500" rows="1"></textarea><button type="button" class="copyText" data-for="editName" data-tl="copyText">⧉</button></span>
   <span class="field"><textarea id="editNote" placeholder=" " data-tl="notePlaceholder" maxlength="2000" rows="2"></textarea><button type="button" class="copyText" data-for="editNote" data-tl="copyText">⧉</button></span>
@@ -230,6 +236,7 @@
 <script src="/js/stats.js"></script>
 <script src="/js/search.js"></script>
 <script src="/js/back.js"></script>
+<script src="/js/templates.js"></script>
 <script src="/js/main.js"></script>
 </body>
 </html>
