@@ -452,3 +452,7 @@ label.opt>input[type=checkbox]:focus-visible{outline:2px solid var(--accent);out
 /* on a wide screen everything stays in a column of 640px in the middle; the bars keep the full width */
 body,footer{padding-left:max(10px,calc(50% - 320px));padding-right:max(10px,calc(50% - 320px))}
 #error{left:max(10px,calc(50% - 320px));right:max(10px,calc(50% - 320px))}
+
+/* in a browser a scrollbar could show up for a moment (the letters falling behind the mascot make the
+   page longer) and push the list aside: it is always shown, so the width never changes */
+html.web{overflow-y:scroll}
